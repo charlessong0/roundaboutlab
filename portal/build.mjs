@@ -100,7 +100,9 @@ for (const s of strata) s.slice().sort((a, b) => hash(exp.salt + a.s).localeComp
   const start = wave === 0 ? exp.startedAt : exp.waves[wave - 1];
   arm[c.s] = { wave, rich: !exp.enabled || (start != null && new Date(start) <= new Date()) || wave === 0 };
 });
-write('_experiment.json', JSON.stringify({ generated: new Date().toISOString(), arms: arm }, null, 1));
+// the arms stay local (for the analysis), not on the site: the experiment's design is not for visitors
+fs.mkdirSync(path.join(ROOT, '.cache'), { recursive: true });
+fs.writeFileSync(path.join(ROOT, '.cache/experiment.json'), JSON.stringify({ generated: new Date().toISOString(), arms: arm }, null, 1));
 
 // ---------------------------------------------------------------- page chrome
 const t = (l) => STR[l];
@@ -442,7 +444,7 @@ const aiSearch = ['OAI-SearchBot', 'PerplexityBot', 'Claude-SearchBot'];
 const controlPaths = Object.entries(arm).filter(([, a]) => !a.rich).flatMap(([s]) => LANGS.map((l) => `/${l}/c/wa-${s}/`));
 write('robots.txt', [
   '# Roundabout Lab. Search and AI crawlers are welcome; see /llms.txt.',
-  ...(exp.enabled && controlPaths.length ? [`# GEO experiment: these city pages are the control group for AI search crawlers until their wave starts.`, ...aiSearch.flatMap((ua) => [`User-agent: ${ua}`, ...controlPaths.map((x) => `Disallow: ${x}`), 'Allow: /', ''])] : []),
+  ...(exp.enabled && controlPaths.length ? [...aiSearch.flatMap((ua) => [`User-agent: ${ua}`, ...controlPaths.map((x) => `Disallow: ${x}`), 'Allow: /', ''])] : []),
   'User-agent: *', 'Allow: /', 'Disallow: /assets/data/', '', `Sitemap: ${SITE}/sitemap.xml`, '',
 ].join('\n'));
 const urlXml = (loc, alt, lastmod) => `<url><loc>${SITE}${loc}</loc><lastmod>${lastmod}</lastmod>${Object.entries(alt).map(([k, v]) => `<xhtml:link rel="alternate" hreflang="${k === 'x' ? 'x-default' : HTML_LANG[k]}" href="${SITE}${v}"/>`).join('')}</url>`;
@@ -477,8 +479,6 @@ write('_headers', `${pagesDevNoindex}/*
   Permissions-Policy: geolocation=(), camera=(), microphone=()
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
-/_experiment.json
-  X-Robots-Tag: noindex
 `);
 const files = [];
 const walk = (d) => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); fs.statSync(p).isDirectory() ? walk(p) : files.push(p); } };
