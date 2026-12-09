@@ -3,6 +3,7 @@
 //   one finger:  drag the map
 //   two fingers: pinch to zoom, twist to rotate, move together to pan (all at once, about the fingers)
 //                slide both fingers up or down together to tilt
+//   let go while moving: the map glides on and slows down (as in iOS Maps)
 // Mouse input is left to OrbitControls. Place-free (engine).
 import * as THREE from 'three';
 
@@ -12,6 +13,28 @@ export function mapGestures(r, { enabled = () => true, onMove = () => {} } = {})
   const el = r.renderer.domElement, ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const pts = new Map(); // pointerId -> {x, y}
   let mode = null, startPts = null, last = null;
+  // glide after a fling: the screen velocity of the fingers' centre over the last ~100 ms, decaying after release
+  const TAU = 325, STOP = 0.02, track = []; // ms, px/ms
+  let glide = 0;
+  const centre = (p) => ({ x: p.reduce((a, q) => a + q.x, 0) / p.length, y: p.reduce((a, q) => a + q.y, 0) / p.length });
+  function stopGlide() { if (glide) cancelAnimationFrame(glide); glide = 0; }
+  function startGlide(at) {
+    const now = performance.now(), recent = track.filter((s) => now - s.t < 100);
+    if (recent.length < 2) return;
+    const a = recent[0], b = recent[recent.length - 1], dt = Math.max(16, b.t - a.t);
+    let vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt;
+    if (Math.hypot(vx, vy) < 0.25 || now - b.t > 60) return; // a slow release or a pause before it: no glide
+    let t0 = now, p = { ...at };
+    const step = (t) => {
+      const dt2 = Math.min(40, t - t0); t0 = t;
+      const k = Math.exp(-dt2 / TAU); vx *= k; vy *= k;
+      if (Math.hypot(vx, vy) < STOP || !enabled()) { glide = 0; return; }
+      const q = { x: p.x + vx * dt2, y: p.y + vy * dt2 };
+      solve([p], [q]); p = q; onMove();
+      glide = requestAnimationFrame(step);
+    };
+    glide = requestAnimationFrame(step);
+  }
   const ndc = new THREE.Vector2(), hit = new THREE.Vector3();
   // the ground point under a screen point (null above the horizon)
   function ground(x, y) {
@@ -60,6 +83,7 @@ export function mapGestures(r, { enabled = () => true, onMove = () => {} } = {})
   const list = () => [...pts.values()].map((p) => ({ x: p.x, y: p.y }));
   el.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'touch' || !enabled()) return;
+    stopGlide(); track.length = 0;
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { el.setPointerCapture(e.pointerId); } catch {}
     mode = null; startPts = list(); last = list();
@@ -69,7 +93,7 @@ export function mapGestures(r, { enabled = () => true, onMove = () => {} } = {})
     if (!enabled()) { pts.clear(); return; }
     pts.get(e.pointerId).x = e.clientX; pts.get(e.pointerId).y = e.clientY;
     const cur = list();
-    if (cur.length !== last.length) { last = cur; return; }
+    if (cur.length !== last.length) { last = cur; track.length = 0; return; }
     if (cur.length === 2 && !mode) {
       // decide once per gesture: both fingers moving the same way vertically, spread and angle unchanged -> tilt
       const d = (p) => Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y), ang = (p) => Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x);
@@ -82,10 +106,18 @@ export function mapGestures(r, { enabled = () => true, onMove = () => {} } = {})
     }
     if (cur.length === 2 && mode === 'tilt') tilt(((cur[0].y - last[0].y) + (cur[1].y - last[1].y)) / 2);
     else if (cur.length <= 2) solve(last, cur);
+    if (mode !== 'tilt') { const c = centre(cur); track.push({ t: performance.now(), x: c.x, y: c.y }); if (track.length > 12) track.shift(); }
     last = cur;
     onMove();
   });
-  const up = (e) => { if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); last = list(); startPts = list(); mode = null; };
+  const up = (e) => {
+    if (!pts.has(e.pointerId)) return;
+    const wasTilt = mode === 'tilt', lastAt = pts.get(e.pointerId);
+    pts.delete(e.pointerId); last = list(); startPts = list(); mode = null;
+    // the last finger left while the map was moving: glide on from where it let go
+    if (!pts.size && e.type === 'pointerup' && !wasTilt) startGlide(lastAt);
+    track.length = 0;
+  };
   el.addEventListener('pointerup', up);
   el.addEventListener('pointercancel', up);
   // OrbitControls keeps the mouse; touches are ours

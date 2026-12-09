@@ -170,16 +170,23 @@ function analyse(osm) {
       return [...deg.values()].every((d) => d % 2 === 0);
     })();
     const ringName = main.ways.map((w) => w.tags.name).find(Boolean) || null;
+    // the ring way by way: lanes and turn arrows per piece, in driving order from east (a partial two-lane "2x1" ring
+    // is tagged 2 on some pieces and 1 on others; the summary's "lanes" is only the maximum)
+    const c0 = xy(main.lat, main.lon), angOf = (id) => { const g = main.nodes.get(id); if (!g) return null; const p = xy(g.lat, g.lon); return brg([p[0] - c0[0], p[1] - c0[1]]); };
+    const pieces = main.ways.map((w) => ({ id: `w${w.id}`, from: angOf(w.nodes[0]), to: angOf(w.nodes[w.nodes.length - 1]), lanes: parseInt(w.tags.lanes, 10) || null, turn: w.tags['turn:lanes'] || null }))
+      .sort((a, b) => (a.from ?? 0) - (b.from ?? 0));
+    const refs = [...new Set(main.ways.map((w) => w.tags.ref).filter(Boolean))];
     out.roundabout = {
       ids: main.ways.map((w) => `w${w.id}`), id: `w${Math.min(...main.ways.map((w) => w.id))}`,
       name: short(ringName), centre: { lat: +main.lat.toFixed(6), lon: +main.lon.toFixed(6) },
       distanceFromQuery: Math.round(main.dq), radius: r1(radius), minR: r1(Math.min(...pts.map(len))), maxR: r1(Math.max(...pts.map(len))),
-      elongation: +elong.toFixed(2), majorAxis: axis, lanes, lanesTags, closedLoop: closed,
+      elongation: +elong.toFixed(2), majorAxis: axis, lanes, lanesTags, pieces, refs, closedLoop: closed,
       junction: [...new Set(main.ways.map((w) => w.tags.junction))], highway: [...new Set(main.ways.map((w) => w.tags.highway))],
       maxspeed: [...new Set(main.ways.map((w) => w.tags.maxspeed).filter(Boolean))], shape,
     };
     if (!lanes) out.warnings.push(`ring has no lanes tag: guess ${radius >= 22 ? 2 : 1} from radius ${Math.round(radius)} m and confirm (agency drawing, street-level photo the agency published, or a local)`);
     if (!closed) out.warnings.push('ring ways do not form a closed loop in this extract (a turbo / partial ring, or a mapping gap)');
+    if (lanesTags.length > 1) out.warnings.push(`ring lanes differ by piece (${lanesTags.join(' / ')}): a partial two-lane ("2x1") ring; see PIECES and modeling.md "Checklist: small rings and chains of rings"`);
   }
 
   // ---- index of the non-ring roads
@@ -261,6 +268,7 @@ function analyse(osm) {
         oneway: ins.length && !outs.length ? 'in only' : outs.length && !ins.length ? 'out only' : 'no',
         splitter: a.stubs.length >= 2 && a.stubs.some((s) => s.flow === 'in') && a.stubs.some((s) => s.flow === 'out'),
         maxspeed: [...new Set(chainWays.map((w) => w.tags.maxspeed).filter(Boolean))],
+        refs: [...new Set(chainWays.map((w) => w.tags.ref).filter(Boolean))],
         touch: a.stubs.map((s) => s.touch.map(Math.round)),
         geom: simplify(a.stubs[0].pts, 1).map((p) => p.map(Math.round)),
         chainWays: chainWays.map((w) => `w${w.id}`),
@@ -384,9 +392,11 @@ if (rb) {
   L.push(`ROUNDABOUT ${rb.id}${rb.ids.length > 1 ? ` (+${rb.ids.length - 1} ways)` : ''} ${rb.name ? `"${rb.name}" ` : ''}centre ${rb.centre.lat}, ${rb.centre.lon} (${rb.distanceFromQuery} m from the query point to the ring)`);
   L.push(`  radius ${rb.radius} m (min ${rb.minR}, max ${rb.maxR}), elongation ${rb.elongation} (major axis ${rb.majorAxis}°), lanes ${rb.lanes ?? '? (untagged)'}, ${rb.highway.join('/')}, ${rb.closedLoop ? 'closed loop' : 'NOT a closed loop'}${rb.maxspeed.length ? `, maxspeed ${rb.maxspeed.join('/')}` : ''}`);
   L.push(`  shape (m): ${JSON.stringify(rb.shape)}`);
+  if (rb.refs?.length) L.push(`  route ${rb.refs.join(' / ')} runs through the ring (arms marked [ref] below carry it)`);
+  if (rb.pieces?.length > 1) L.push(`  PIECES (from-to angle, driving order): ${rb.pieces.map((q) => `${q.from}-${q.to}° ${q.lanes ?? '?'} lane${q.lanes === 1 ? '' : 's'}${q.turn ? ` (${q.turn})` : ''}`).join('; ')}`);
   L.push(`ARMS (${res.arms.length}; bearing = where it meets the ring, far = where it heads ~45 m out)`);
   for (const a of res.arms) {
-    L.push(`  ${String(a.bearing).padStart(3)}° (far ${String(a.farBearing).padStart(3)}°) ${a.name || '(unnamed)'} [${a.highway}${a.link ? ', ramp' : ''}]  in ${a.in.lanes ?? '?'} / out ${a.out.lanes ?? '?'}${a.oneway !== 'no' ? `, ${a.oneway}` : ''}${a.splitter ? ', split entry/exit' : ''}${a.in.turnLanes.length ? `, turn:lanes ${a.in.turnLanes.join(' + ')}` : ''}${a.maxspeed.length ? `, ${a.maxspeed.join('/')}` : ''}${a.slip.length ? `, slip ${a.slip.join(', ')}` : ''}`);
+    L.push(`  ${String(a.bearing).padStart(3)}° (far ${String(a.farBearing).padStart(3)}°) ${a.name || '(unnamed)'} [${a.highway}${a.link ? ', ramp' : ''}]${a.refs?.length ? ` [${a.refs.join('/')}]` : ''}  in ${a.in.lanes ?? '?'} / out ${a.out.lanes ?? '?'}${a.oneway !== 'no' ? `, ${a.oneway}` : ''}${a.splitter ? ', split entry/exit' : ''}${a.in.turnLanes.length ? `, turn:lanes ${a.in.turnLanes.join(' + ')}` : ''}${a.maxspeed.length ? `, ${a.maxspeed.join('/')}` : ''}${a.slip.length ? `, slip ${a.slip.join(', ')}` : ''}`);
   }
   if (res.slipWays.length) L.push(`SLIP WAYS: ${res.slipWays.map((s) => `${s.from} -> ${s.to} (${s.length} m, ${s.ways.join('+')})`).join('; ')}`);
 } else L.push('NO junction=roundabout way found within r.');

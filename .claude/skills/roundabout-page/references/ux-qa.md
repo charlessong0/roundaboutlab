@@ -19,14 +19,28 @@ and run the Kirkland regression.
 - **Level one**: designs, play / timeline / speed (one button cycling 1x / 5x / 20x), the what-if switch, side by side,
   stage a crash, Lab. **Level two (Lab)**: rush period, restart, sliders, fixes, camera, legend, options.
 - **Opens busy but not jammed**, at the opening clock, and the jam forms while you watch (about 3 minutes at 5x).
-  Exception: when the answer is that today's design flows (story.md, "When the answer is: today's design is fine"),
-  the opened design never jams; then the what-if world must be busy at the opening clock and jam within ~3 minutes,
-  and the first frame's job is to point at side by side.
+  Second form, when the answer is that today's design flows (story.md, "When the answer is: today's design is
+  fine"), per form factor: **wide screens** open side by side, today's design beside the what-if
+  (`config.openCompare`); **portrait phones** open the what-if design alone (`config.openSingle`), because a
+  top/bottom split leaves two thin strips of road between the cards and the dock. On the phone the what-if must be
+  unmistakable to someone who reads only the status card and the dock: its design card is lit with its "what if"
+  sub-label, and the status card's comparison line names it and shows today first ("With a light: hill road 12 s ->
+  3:41"); today's design is one tap away (its card). Either way the design that jams is busy at the opening clock with
+  its line still forming, and jammed within ~3 minutes at 5x. Restart returns to this opening scene; the first
+  scenario card (the page's question) lands on the comparison. `pack-check` reports it as `opening`.
 - **No onboarding**; explanations one tap away (`?` on the status card, tap a number for its definition, "Why?" on
   the scenario card).
 - **Scenario banner**: one line by default ("1/5", the short question, ‹ ›); tap to open; "Fold ▴" and tapping the
   question fold it back.
-- **Scroll hint** under the sim until the first scroll, worded as a teaser.
+- **Scroll hint** (desktop) under the sim until the first scroll, worded as a teaser.
+- **Phones are an app, not a web page** (Dec 2026): the sim gets the whole screen under the page's bar; maps-app
+  gestures (one finger drags; two fingers pinch, twist and pan about the fingers; two fingers sliding up or down tilt);
+  nothing inside the frame scrolls the page (the Lab and the end card scroll themselves). View controls sit on the
+  right edge: turn 45 degrees, 2D / 3D, a compass needle (tap straightens); they must not cover the dock or a queue
+  tag. The text opens from the sim's buttons ("Why?", a card's answer) and "↑ Back to the sim" returns. In the text,
+  claims show the question plus one line and open on tap; numbers and method fold, each section on its own.
+- **Language menu**: the page header's language control is a menu ("🌐 current language"); it keeps `&pack=`. No
+  page.json field drives it.
 - **Labels never cover the road**; map tags avoid each other and the panels; on phones only tags with a real queue
   (>= 5 cars or jammed).
 - **Zoom to cursor / pinch centre**; a "Recenter" pill appears after zooming or panning away.
@@ -39,11 +53,15 @@ and run the Kirkland regression.
 ## Review checklist (per language, per size)
 
 First frame (`*-first`):
-- [ ] A local could name the place: road names visible on the exits at 1280 and 390 px; the place's feature visible.
+- [ ] A local could name the place: road names visible on the exits at 1280 px; the place's feature visible. (Phones
+      show only tags with a real line, so road names may be missing there; that is by design.)
 - [ ] Traffic is moving and visibly busy, not jammed; the status word is "Busy" or "Slow", not "Jammed".
 - [ ] Status card, banner, dock and recenter pill inside the viewport, not overlapping each other or the road's centre.
-- [ ] The scroll hint shows and reads as a teaser.
+- [ ] View controls on the right edge, clear of the dock and of every queue tag (`pack-check` row `viewctl`).
+- [ ] Desktop: the scroll hint shows and reads as a teaser. Phone: the sim fills the screen under the page's bar.
 - [ ] Portrait: main road runs up the screen; nothing cut off at 360x640.
+- [ ] Places that open on the contrast: wide screens side by side, both cards readable; phones on the what-if design
+      with its card lit and the status card's comparison line naming it (390x844 and 360x640).
 
 Hero scene (`*-hero`) and each card's scene:
 - [ ] Every suspect is visible at the hero clock (the queue on each leg the answer talks about).
@@ -54,7 +72,9 @@ Hero scene (`*-hero`) and each card's scene:
 Other states:
 - [ ] Lab open: covers the dock by design, closes cleanly.
 - [ ] Side by side: both halves readable; small cards do not cover the road.
-- [ ] Text section: headings are questions; first sentences answer; tables wrap on phones; no raw `{{...}}` left.
+- [ ] Text section (`*-text`): headings are questions; first sentences answer; claims show the question plus one line;
+      numbers and method fold; tables wrap on phones; no raw `{{...}}` left; "↑ Back to the sim" shows and works
+      (`pack-check` row `backtosim`).
 - [ ] zh vs en at the same size: same controls in the same places.
 
 ## Judging "the jam forms while you watch"
@@ -76,6 +96,14 @@ hero clock. For a "today's design is fine" place, check the same in the what-if 
   repo's server sends `Cache-Control: no-store`; if you use another server, hard-reload or add a query string.
 - **Stale snapshots**: after any model change, re-run `snapshots.mjs --pack <id>` before judging the first frame.
 - **The user's own server on 8085**: never kill it; run yours on 8086 (`PORT=8086 node tools/serve.mjs`).
+- **Previewing**: automated checks (`pack-check`, `pack-perf`) start their own `tools/serve.mjs` on their own port;
+  an agent never needs to start a preview server for them. A person previews with `PORT=8086 node tools/serve.mjs`
+  in their own terminal (8085 is often the user's server). Some agent harnesses forbid starting servers from a shell
+  and refuse edits to the shared `.claude/launch.json`: do not work around that; say which checks ran on the tools'
+  own server.
+- **Frame rate**: `node tools/pack-perf.mjs --pack <id>` measures frames per second and simulated seconds per second
+  at 5x and 20x on a desktop and a phone viewport. On a loaded machine a pass still counts; a slow row says "not
+  reliable" and is re-run on a quiet machine.
 - **No queue tags on phones when nothing is queued**: phones show only tags with a real line, so a place whose opened
   design flows shows none. `pack-check`'s ride test then rides along through a named scene that follows a car (a
   card's `follow` scene) instead of a tag; give the page at least one such scene.

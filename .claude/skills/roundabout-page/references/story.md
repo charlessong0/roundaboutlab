@@ -116,10 +116,15 @@ five seconds. What changes:
 
 - **The two worlds are two designs**, not a variant: `hero.worlds` names today's design and the what-if design, both
   with `variant: null`; `config.variants` stays empty (no gate needed, none invented).
-- **The hook is the contrast, so it lives in side by side.** Today's design never jams, so the first frame reads
-  "Flowing" whatever the clock. Pick the opening clock so the what-if design is already busy and fills within ~3
-  minutes at 5x, make the first card open the what-if world, and say in `hero.short` to open side by side. The phone's
-  side by side (one world above the other) is the still people will forward: check `*-390x844-compare.png` first.
+- **The page opens on the contrast**, not on today's calm road, in two forms: wide screens side by side
+  (`config.openCompare: '<what-if design>'`), portrait phones the what-if design alone (`config.openSingle: { design,
+  t? }`), because a phone split leaves two thin strips of road. On the phone it must read as a what-if: its design
+  card is lit with the "what if" sub-label and the status card's comparison line names it, today's numbers first
+  (`strings.cmpDesign`); today's design is one tap away. Pick the opening clock so the what-if design is busy and its
+  line is still forming (jammed within ~3 minutes at 5x). Restart returns there. The first scenario card (the page's
+  question) lands on the comparison: give world 0 of `hero.worlds` a scene with `compare: '<what-if design>'` (side
+  by side on wide screens, the what-if alone on phones; its numbers are still today's). The phone's side by side, one
+  world above the other, is still a good still to forward: check `*-390x844-compare.png`.
 - **Find who pays in the what-if world.** "Lights would be slower" alone is the textbook answer. The per-approach
   numbers usually show one camp that a fixed-time signal treats worst (Woodinville: the small hill road, ~4 minutes
   per car under a light against ~12 s today); that camp is the headline and the receipt.

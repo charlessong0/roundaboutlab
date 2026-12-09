@@ -98,6 +98,9 @@ const partnerVar = () => (state.variant ? null : Object.keys(VARIANTS).find((v) 
 function liveKeys() {
   const ks = new Set([poolKey(state.scenario), poolKey(state.scenario, partnerVar())]);
   if (state.compare && state.compareWith) ks.add(poolKey(state.compareWith));
+  // places that open on the contrast (config.openSingle): today's design stays live beside another design, for the
+  // status card's "today -> this design" line (two worlds, like Kirkland's what-if partner)
+  if (CFG.openSingle && state.scenario !== pack.defaultDesign) ks.add(poolKey(pack.defaultDesign, null));
   for (const k of keep) ks.add(poolKey(k.design, k.variant || null));
   if (!PHONE || ranking) for (const id of DESIGN_ORDER) ks.add(poolKey(id));
   return ks;
@@ -231,7 +234,19 @@ function rebuild({ keepTime = true, targetT = null } = {}) {
   buildTimeline();
   refreshUI();
 }
+// the place's opening scene (config.openCompare / openSingle), or null: open the default design at the opening clock.
+// Wide screens: side by side with openCompare; portrait phones (frame <= 640 px, where a split leaves two thin strips
+// of road): openSingle's design alone at its clock (default: the opening clock), today's design one tap away
+function openingScene() {
+  const narrow = innerWidth <= 640, one = CFG.openSingle;
+  if (narrow && one && DESIGN_ORDER.includes(one.design)) return { design: one.design, period: state.period, t: one.t || START[state.period] };
+  if (!narrow && DESIGN_ORDER.includes(CFG.openCompare) && CFG.openCompare !== pack.defaultDesign) return { design: pack.defaultDesign, period: state.period, t: START[state.period], compare: CFG.openCompare };
+  return null;
+}
 function restart(empty = false) {
+  // a place that opens on the contrast restarts there too (Kirkland has no opening scene: same moment, same design)
+  const os = empty ? null : openingScene();
+  if (os) { api.go(os); state.playing = true; syncPlay(); closeEnd(); toast(t().restartToast(fmtClock(toSec(os.t)))); return; }
   sim = null;
   if (empty) rebuild({ keepTime: false });
   else rebuild({ keepTime: false, targetT: startT() });
@@ -323,7 +338,8 @@ function buildFixes() {
 function updateSliderLabels() {
   const L = t();
   const veh = Math.round((PEAK_VOL[state.period] * tf(state.traffic)) / 10) * 10;
-  $('#trafficVal').textContent = `${state.traffic ? `${state.traffic > 0 ? '+' : '−'}${Math.abs(state.traffic)}%` : L.trafficStops[0]} · ${veh.toLocaleString()} ${L.vehPerHour}`;
+  // at 0% the label names the place's data rung (pack strings: trafficStops; a neutral default otherwise)
+  $('#trafficVal').textContent = `${state.traffic ? `${state.traffic > 0 ? '+' : '−'}${Math.abs(state.traffic)}%` : sb().trafficStops[0]} · ${veh.toLocaleString()} ${L.vehPerHour}`;
   $('#badVal').textContent = `${Math.round(state.bad * 100)}%${Math.abs(state.bad - 0.1) < 0.001 ? ' · ' + L.badRealistic : ''}`;
 }
 document.querySelectorAll('#rushSeg button').forEach((b) => b.addEventListener('click', () => {
@@ -609,19 +625,23 @@ function refreshUI() {
   $('#mClose').textContent = `${Math.round(ov.nearMiss)} ${B.perHourShort}`;
   // in the what-if world: the lines that changed most against real life, side by side
   const v = effVar(state.variant), cl = $('#cmpLine');
-  const real = v ? pool.get(poolKey(state.scenario, null)) : null;
+  // places that open on the contrast (config.openSingle): another design against today's, same cars, same clock
+  const vd = !v && CFG.openSingle && !state.compare && state.scenario !== pack.defaultDesign ? state.scenario : null;
+  const real = v ? pool.get(poolKey(state.scenario, null)) : vd ? pool.get(poolKey(pack.defaultDesign, null)) : null;
+  // the line names the world it shows first (Kirkland: "With I-405 flowing"); a design: the pack's cmpDesign or its name
+  const worldName = v ? B.cmpWorld : vd ? B.cmpDesign?.[vd] || L.designs?.[vd]?.[0] || vd : '';
   const gate = v ? Object.values(VARIANTS[v].drop).map((g) => real?.sc.gates?.[g]?.[state.period]).find(Boolean) : null;
   if (v && gate && sim.t < gate.from) {
     // the jam has not started yet: both worlds are still the same
     cl.innerHTML = `<b>${B.cmpWorld}</b>: ${B.notYet(fmtClock(gate.from))}`; cl.hidden = false;
-  } else if (v && real && !real.pending && Math.abs(real.sim.t - sim.t) < 2) {
+  } else if ((v || vd) && real && !real.pending && Math.abs(real.sim.t - sim.t) < 2) {
     const ro = real.sim.overall();
     const legs = ORDER.map((l) => ({ l, a: ov.live[l].delay, b: ro.live[l].delay })).sort((x, y) => Math.abs(y.b - y.a) - Math.abs(x.b - x.a)).slice(0, 2);
     // "from 120th 2:37 → 24 s": real life first, then this world
     const cell = (name, a, b, fmt) => `${name} <s>${fmt(b)} →</s> <span class="${a < 0.75 * b ? 'good' : 'v'}">${fmt(a)}</span>`;
-    cl.innerHTML = `<b>${B.cmpWorld}</b>: ${legs.map((x) => cell(L.approach[x.l], x.a, x.b, fmtWait)).join(' · ')} · ${cell(B.mk.queue, ov.totalQ, ro.totalQ, (n) => `${n}`)}`;
+    cl.innerHTML = `<b>${worldName}</b>: ${legs.map((x) => cell(L.approach[x.l], x.a, x.b, fmtWait)).join(' · ')} · ${cell(B.mk.queue, ov.totalQ, ro.totalQ, (n) => `${n}`)}`;
     cl.hidden = false;
-  } else if (v) { cl.innerHTML = `<b>${B.cmpWorld}</b>`; cl.hidden = false; } else cl.hidden = true;
+  } else if (v || vd) { cl.innerHTML = `<b>${worldName}</b>`; cl.hidden = false; } else cl.hidden = true;
   syncVar();
   for (const l of ORDER) {
     const a = ov.live[l], el = $(`#tg-${l}`);
@@ -1013,7 +1033,12 @@ const api = {
   setScene(s) { return restoreScene(s); },
   status() { return { ready: !!sim && catchUp == null && !restoring, t: sim ? sim.t : 0, playing: state.playing, design: state.scenario, variant: effVar(state.variant), period: state.period, seed: SEED, pack: PACK_ID }; },
   // a named scene from the page: the default world (no slider changes) at that moment, so the page's numbers match the screen
-  go(scene) { return restoreScene({ ...scene, base: SNAP_DEFAULTS, log: [], crash: [], opts: scene.opts || {}, playing: scene.playing !== false }); },
+  go(scene) {
+    // places that open on a single design on phones (config.openSingle): a scene that compares designs opens there as
+    // the compared design alone (its card lit), not as a top/bottom split
+    if (CFG.openSingle && innerWidth <= 640 && scene?.compare && DESIGN_ORDER.includes(scene.compare)) scene = { ...scene, design: scene.compare, compare: null };
+    return restoreScene({ ...scene, base: SNAP_DEFAULTS, log: [], crash: [], opts: scene.opts || {}, playing: scene.playing !== false });
+  },
   // the page's what-if switch: the same cars in a world where an assumed boundary is gone (instant when kept)
   setVariant(v) { setVariant(v); return effVar(state.variant); },
   // switch design and/or world at the current clock (no replay)
@@ -1055,5 +1080,6 @@ try { opening = q.get('scene') ? JSON.parse(q.get('scene')) : null; } catch {}
 if (opening) { state.period = PERIODS.includes(opening.period) ? opening.period : CFG.defaultPeriod; syncRush(); }
 rebuild({ keepTime: true, targetT: startT() });
 if (opening) api.go(opening);
+else { const os = openingScene(); if (os) api.go(os); } // a place whose answer is "today's design is fine" opens on the contrast
 requestAnimationFrame(() => { syncInsets(); fitOverview(); });
 startLoop();

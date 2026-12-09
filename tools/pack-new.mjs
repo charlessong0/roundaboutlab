@@ -3,7 +3,8 @@
 // (by OSM way id, else the nearest roundabout within 150 m).
 //   node tools/pack-new.mjs <id> --lat <lat> --lon <lon> [--osm w123] [--name "NE 85th St & 114th Ave NE"] [--force]
 // Writes places/<id>/{pack.js, demand.js, strings.js, manifest.json, page.json, content.*.md, place.json (only if
-// absent), data/}. Nothing under sim/ or packs/: the draft is invisible to the site until tools/pack-promote.mjs.
+// absent), data/}. The folder may already exist with research only (data/osm.json from osm-junction --out, place.json,
+// dossier.md, story.md). Nothing under sim/ or packs/: the draft is invisible to the site until tools/pack-promote.mjs.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +21,11 @@ if (id === 'kirkland' || fs.existsSync(path.join(ROOT, 'sim/packs', id)) || fs.e
 const lat = +opt('lat'), lon = +opt('lon');
 if (!Number.isFinite(lat) || !Number.isFinite(lon)) die('--lat and --lon are required (WGS84 degrees)');
 const dir = path.join(ROOT, 'places', id);
-if (fs.existsSync(dir) && !argv.includes('--force')) die(`places/${id}/ exists (pass --force to overwrite the starter files; place.json, dossier.md, story.md and data/ are kept)`);
+// a folder that only holds research (data/ from osm-junction --out, place.json, dossier.md, story.md) is fine: the
+// skill's intake writes data/osm.json before this runs. Refuse only when starter files are already there.
+const starterFiles = fs.readdirSync(STARTER).filter((f) => fs.statSync(path.join(STARTER, f)).isFile() && f !== 'place.json');
+const clash = fs.existsSync(dir) && starterFiles.some((f) => fs.existsSync(path.join(dir, f)));
+if (clash && !argv.includes('--force')) die(`places/${id}/ already has starter files (pass --force to overwrite them; place.json, dossier.md, story.md and data/ are kept)`);
 
 // the catalog entry
 let cat = null;

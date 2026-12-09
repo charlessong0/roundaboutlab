@@ -6,6 +6,7 @@ export const SB = {
     period: '时段', speed: '速度', restartFrom: (t) => `从 ${t} 重来`, restartEmpty: (t) => `从 ${t} 空路开始`,
     camera: '视角', advanced: '更多', colourBad: '问题司机车顶上色', reroute: '队太长时有人绕路',
     allNumbers: '全部数字和方法', variant: {},
+    trafficStops: ['基准'], // the Lab's traffic label at 0%; a place names its data rung in its own strings (实测 / 估算 / 合成)
     twoFinger: '两指拖动、缩放地图', perCar: '每车多等', inLine: '排队',
     endTitle: (p) => `${p}跑完了`, endSub: '同一批车、同一批司机，每种设计各跑了一遍', endWatching: '你在看的',
     endWait: '高峰每车多等', endQueue: '高峰平均排队', endAgain: '再来一局', endFinishing: '计算中',
@@ -27,6 +28,7 @@ export const SB = {
     period: 'Rush', speed: 'Speed', restartFrom: (t) => `Restart at ${t}`, restartEmpty: (t) => `Empty roads at ${t}`,
     camera: 'Camera', advanced: 'More', colourBad: 'Colour the bad drivers', reroute: 'Drivers reroute around very long lines',
     allNumbers: 'All numbers and method', variant: {},
+    trafficStops: ['Base'], // the Lab's traffic label at 0%; a place names its data rung in its own strings (Counted / Estimated / Synthetic)
     twoFinger: 'Use two fingers to move the map', perCar: 'extra wait per car', inLine: 'in line',
     endTitle: (p) => `${p} is over`, endSub: 'The same cars and drivers went through every design', endWatching: 'watching',
     endWait: 'Peak extra wait', endQueue: 'Cars in line', endAgain: 'Run it again', endFinishing: 'finishing',

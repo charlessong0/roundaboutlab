@@ -47,8 +47,17 @@ files.
 | `buildScenario(designId, opts)` | builds a fresh scenario (below). Called many times; must be deterministic |
 | `demand` | `{ periods: ['PM', 'AM'], odTable(period), rows?(period) }` (below) |
 | `view` | how the place is shown (below) |
-| `config` | `{ seed, heroT: { PM: '17:40' }, start: { PM: '15:50' }, defaultPeriod: 'PM', variants: { name: { drop: [gate sink ids], periods: ['PM'] } } }` |
+| `config` | `{ seed, heroT: { PM: '17:40' }, start: { PM: '15:50' }, defaultPeriod: 'PM', variants: { name: { drop: [gate sink ids], periods: ['PM'] } }, openCompare?, openSingle? }` |
 | `strings` | `{ zh: {...}, en: {...} }`: the place's text in the frame (keys listed at the top of the starter's `strings.js`) |
+
+`config.openCompare: '<design>'` and `config.openSingle: { design, t? }` are for places whose answer is "today's
+design is fine" (story.md): with them the page opens on the contrast. Wide screens open side by side, today's design
+beside `openCompare`; portrait phones (frame width <= 640 px) open `openSingle.design` alone at `t` (default: the
+opening clock), with today's design one tap away. Restart returns to that opening scene. With `openSingle` set, a
+named scene carrying `compare` opens on phones as the compared design alone, and while a design other than today's is
+shown the status card's comparison line shows today's numbers first, then this design's, named by
+`strings.cmpDesign[design]` (default: the design's name; today's world stays live alongside, even on phones). Leave
+both out otherwise (Kirkland does).
 
 `config.variants` are what-if worlds: the same design with the named gates removed (one question = one world =
 one difference). The dock's switch goes to the first variant valid in the current period; its labels are
@@ -131,12 +140,9 @@ signalNode(net, { id: 'A', legs: [
 - `rStop`: stop bar distance from the centre. Every leg may have its own `center` (a signal spread over a wide area).
 - `phases`: the phase ids the lane is green in. A lane green in two phases is an overlap (right-turn overlap). The sim
   times the cycle with Webster's method from the busiest hour (turning lanes at 1,450 veh/h of green, through 1,750).
-- `free: true`: no stop bar (a free right turn). Give it `phases: []` as well: the sim reads every box lane's
-  `phases` when it pairs crossing movements, and a free lane without them stops the run with "Cannot read properties
-  of undefined (reading 'includes')".
-- Signal legs always use a 1.8 m median (`median` is ignored). A signal design linked to a ring whose legs use a wider
-  median jogs its link lanes sideways where the two meet; harmless, but keep the rings' medians rather than narrowing
-  them to match (that brings back the clipping above).
+- `free: true`: no stop bar and no phases (a free right turn); the cycle never holds it.
+- `median` per leg, as on roundabout legs (default 1.8 m on signal legs). A signal leg that is one end of a link must
+  use the same median as the other end (usually a ring's 4-6 m), or the link's lanes jog sideways where they meet.
 - **No permissive left-turn gap logic**: two crossing movements green at the same time are resolved first-come inside
   the box (they never drive through each other, but a left does not wait for oncoming traffic as it should). Give
   lefts their own phase, or use split phasing (each approach its own phase, as the starter's "lights instead").
@@ -191,15 +197,18 @@ From the Woodinville test (three rings on one road, a partial two-lane main ring
   circulating lane all round (an option in `defaultOpts` that no design lists). If the answer flips inside the bound,
   the lane layout is a question for a local, with the threshold.
 - **`twoLane: false`** when the chain mixes single- and two-lane rings (see the scenario object).
-- **Route search caps**: at most 14 ring pieces and 40 segments per route. A trip three-quarters of the way round
-  several rings can come out unroutable; `pack-sanity` names the pair. Drop it in `demand.js` with a comment (a few
-  vehicles an hour), never by changing the cap (that changes Kirkland's routes).
+- **Route search limits**: by default at most 14 ring pieces and 40 segments per route. A trip three-quarters of the
+  way round several rings can come out unroutable; `pack-sanity` names the pair. Either drop it in `demand.js` with a
+  comment (a few vehicles an hour), or raise the limits for this pack only: `finishNet(net, { ..., routeLimits: {
+  maxRings: 20, maxDepth: 60 } })`. Raising them also adds longer alternatives for other trips, so re-run
+  `pack-sanity` and compare the knockouts; never change the defaults (every live place was built with them).
 - **Portrait camera for a long corridor**: `view.portrait.dist` from the starter is for one ring. Aim `target` at the
   middle of the chain and raise `dist` until both end rings and their arms fit at 390x844 (Woodinville: ~360 m of
   corridor needed 980). Look at `*-390x844-first.png` before anything else on the phone.
-- **The data rung in the Lab**: the frame's traffic slider shows the rung at 0%; its default reads "Counted". Set
-  `strings.<lang>.trafficStops` to the place's rung in both languages (the starter's `strings.js` sets the synthetic
-  wording; change it when the rung changes: `['Estimated']`, `['Counted']`, and their zh forms).
+- **Signal designs linked to rings**: give the signal's link legs the rings' median (see Signal node).
+- **The data rung in the Lab**: the frame's traffic slider names the place's data rung at 0% from
+  `strings.<lang>.trafficStops` (the frame's own default is a neutral "Base"). The starter's `strings.js` sets the
+  synthetic wording; change it with the rung (`['Estimated']`, `['Counted']`, and their zh forms).
 
 ## Gates (boundaries that hold traffic back)
 
@@ -271,8 +280,9 @@ smoother: `pack-sanity` reports cars waiting off-map.
 - Turbo roundabouts (spiral markings), three-lane rings (the code allows more ring lanes; untested), mini-roundabouts
   with a traversable island (a small circle works; trucks mounting the island do not).
 - Ring lanes that exist on part of the circle only (partial two-lane, "2x1" rings) and lane changes inside a ring:
-  approximate as in the checklist above.
-- A median on signal legs (fixed 1.8 m).
+  approximate as in the checklist above. (Adding them is a few hours of engine work: per-lane arcs in
+  `roundaboutNode`, a merge or a lane drop where an arc ends, yields that see only the lanes present, the renderer's
+  ring markings, and the Kirkland regression; ask before starting it.)
 - U-turns (routes never use the same ring segment twice, and origin = destination is skipped).
 - Periods other than `AM` / `PM`; more than one what-if switch on the dock (more variants work in scenes and cause
   runs); decorative layers other than `overpass`.

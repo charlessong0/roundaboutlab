@@ -52,7 +52,8 @@ demand, `page.mjs` re-checks every claim at each `--demand` scale; a claim that 
 - `hero.banner`: the short form shown in the one-line scenario banner. "Roundabout or I-405 to blame?" / "环岛还是
   I-405 的锅？" (en 29, zh 14). Hard limit: one line at 360 px, so en <= ~30, zh <= ~15.
 - `hero.kicker`: place line above the question: "Kirkland · NE 85th St × 114th Ave NE × I-405" (city · roads).
-- `hero.worlds`: exactly two, `{ id, scene, design, variant, label, sub }`. The first is reality (`variant: null`,
+- `hero.worlds`: exactly two, `{ id, scene, design, variant, label, sub }`. World 0's scene is also where the first
+  scenario card (the page's question) lands: for a "today's design is fine" place give it `compare: '<what-if>'`. The first is reality (`variant: null`,
   sub "as usual" / "现实"); the second is the what-if (sub "what if" / "假设"): a variant of the same design, or,
   when the question compares designs, another design with `variant: null` (Woodinville: "Three rings" / "A light").
   Labels short: "I-405 jammed" / "I-405 flowing" (en <= ~14, zh <= ~9).
@@ -66,7 +67,9 @@ demand, `page.mjs` re-checks every claim at each `--demand` scale; a claim that 
 - `hero.short`: what to do now, for the opened scenario card: "Watch it jam up. Tap 'I-405 flowing' below ..."
   (en <= ~140, zh <= ~50).
 - `hero.cta`: the jump button: "Jump to 5:40 PM" / "直接看 5:40 PM" (en <= ~18, zh <= ~12).
-- `scenes`: named scenes `{ design, variant?, period, t: 'HH:MM', cam?: 'overview', follow?: { leg, pos: 'back' } | { leg: '<queue tag>' } }`.
+- `scenes`: named scenes `{ design, variant?, period, t: 'HH:MM', cam?: 'overview', follow?: { leg, pos: 'back' } | { leg: '<queue tag>' }, compare?: '<design>' }`.
+  `compare` opens side by side with that design on wide screens; on phones, for places with `config.openSingle`, it
+  opens the compared design alone. The scene's numbers (`{{scene.<name>.*}}`) are always the scene's own `design`.
   Always `hero` (reality at the hero clock) and the what-if twin (Kirkland `heroFlow`); then one per card.
 - `cards`: 4-6 claim cards, ordered by how often locals ask, each `{ id, scene, q, short, a, now, avg, cta }`:
   - `q`: a question locals ask, in their words. "Why is the Kirkland Way line so long?" (en <= ~50, zh <= ~22).

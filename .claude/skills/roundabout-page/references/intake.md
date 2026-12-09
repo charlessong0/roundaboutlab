@@ -52,9 +52,14 @@ schools, lane-count changes, crossings, stop / give-way signs, plus the catalog 
 Rate limits: it tries three public endpoints and exits with a clear message. If all are busy, wait a minute or two
 and retry; do not loop fast. Use `--fresh` only when you need newer OSM data than the cache.
 
-Read the `HINT` and `WARN` lines. They are flags, not verdicts.
+Read the `HINT` and `WARN` lines. They are flags, not verdicts. Two lines added after the Woodinville test: `route`
+names the state or county route that runs through the ring (arms that carry it are marked `[SR 202]`: that is
+usually the peak movement), and `PIECES` lists the ring way piece by piece (angle range, lanes, turn arrows) when it
+is mapped in several pieces, which is how a partial two-lane ("2x1") ring shows up (a `WARN` says so).
 
-`pack-new` then scaffolds the place: `node tools/pack-new.mjs <id> --lat <lat> --lon <lon> [--osm w123]`.
+`pack-new` then scaffolds the place: `node tools/pack-new.mjs <id> --lat <lat> --lon <lon> [--osm w123]`. It accepts
+the folder `osm-junction --out` created (research only: `data/`, `place.json`, `dossier.md`, `story.md`) and refuses
+only when starter files are already there.
 
 ## Step 3. Check OSM against reality
 

@@ -6,6 +6,7 @@
 // (tools/page.mjs) and, to be quick, its snapshots (tools/snapshots.mjs).
 // Checks per language and size:
 //   load       the frame posts ready; no console errors, no failed requests
+//   opening    (places with config.openCompare / openSingle) wide screens open side by side, phones on that design
 //   overflow   no horizontal scroll on the page or in the frame
 //   layout     status card, scenario banner, dock (and the recenter pill once shown) inside the frame, not overlapping
 //   scenes     every named scene in page.json opens: status() reports its design, variant and clock
@@ -14,9 +15,13 @@
 //   compare    side by side opens and closes
 //   crash      stage a crash: a car stops (or the frame says no car is moving)
 //   lab        Lab opens and Esc closes it
-//   ride       a queue tag starts ride-along; Esc exits
+//   ride       a queue tag starts ride-along (no tag on screen: a named scene that follows a car); Esc exits
+//   viewctl    the view controls (right edge: turn, 2D/3D, compass) are in view, clear of the dock and of every
+//              queue tag on screen
 //   story      the scenario card opens and folds
-//   cards      each claim card's "see it" button scrolls up to the sim and opens its scene
+//   cards      each claim card's "see it" button scrolls up to the sim and opens its scene (a scene with `compare`:
+//              side by side on wide screens; on phones, for places with config.openSingle, the compared design alone)
+//   backtosim  in the text, "Back to the sim" shows and brings the sim back to the top
 //   controls   zh and en show the same set of controls (compared across languages at the end; the recenter pill and
 //              the ride card's exit depend on the camera, so they are left out)
 import fs from 'node:fs';
@@ -41,6 +46,9 @@ const SHOTS = P.paths.shots;
 fs.mkdirSync(SHOTS, { recursive: true });
 const toSec = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 3600 + m * 60; };
 const variantFor = (v, period) => (v && pack.config.variants[v]?.periods.includes(period) ? v : null);
+// what a named scene should show: a scene with `compare` is side by side on wide screens; on narrow frames of a place
+// that opens single on phones (config.openSingle) it is the compared design alone
+const expectOf = (s, narrow) => (s.compare && narrow && pack.config.openSingle ? { ...s, design: s.compare, compare: null } : { ...s, compare: s.compare || null });
 
 const server = spawn(process.execPath, [path.join(ROOT, 'tools/serve.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 800));
@@ -70,6 +78,17 @@ async function run(lang, [w, h]) {
     rec('load', true, `ready (${(await app(() => window.app.status().pack)) || DEFAULT_PACK})`);
     await pg.waitForTimeout(1500);
     await shot('first', pg);
+    // a place may open on the contrast (config.openCompare: side by side on wide screens; config.openSingle: that
+    // design alone on phones). Check it opened that way, then leave side by side so the checks below see one design.
+    const oc = pack.config.openCompare, os1 = pack.config.openSingle;
+    if (oc || os1) {
+      const op = await app(() => window.app.getScene());
+      const narrow = await app(() => innerWidth <= 640);
+      const want = narrow ? (os1 ? `${os1.design}` : `${pack.defaultDesign}`) : oc ? `side by side with ${oc}` : `${pack.defaultDesign}`;
+      const got = op.compare ? `side by side with ${op.compare}` : `${op.design}`;
+      rec('opening', got === want, `${narrow ? 'narrow' : 'wide'}: ${got}${got === want ? '' : ` (want ${want})`}`);
+      if (op.compare) { await fr.click('#cmpBtn'); await pg.waitForTimeout(800); }
+    }
     await app(() => window.app.pause());
     // overflow
     const ov = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -86,6 +105,15 @@ async function run(lang, [w, h]) {
     const out = named.filter((k) => !inside(boxes[k]));
     const over = [['status', 'story'], ['status', 'dock'], ['story', 'dock']].filter(([a, b]) => hit(boxes[a], boxes[b]));
     rec('layout', !out.length && !over.length, `${out.length ? `outside or missing: ${out.join(', ')}; ` : ''}${over.length ? `overlap: ${over.map((x) => x.join('/')).join(', ')}` : 'status, banner, dock in view, apart'}`);
+    // view controls on the right edge: in view, clear of the dock and of every queue tag on screen
+    const vcb = await app(() => {
+      const box = (e) => { if (!e || e.style.display === 'none' || getComputedStyle(e).display === 'none') return null; const b = e.getBoundingClientRect(); return b.width && b.height ? { x0: b.left, y0: b.top, x1: b.right, y1: b.bottom } : null; };
+      return { vc: box(document.getElementById('viewCtl')), tags: [...document.querySelectorAll('#tags .tag')].map((e) => ({ id: e.id, b: box(e) })).filter((x) => x.b) };
+    });
+    if (vcb.vc) {
+      const under = vcb.tags.filter((x) => hit(vcb.vc, x.b)).map((x) => x.id.replace(/^tg-/, ''));
+      rec('viewctl', inside(vcb.vc) && !hit(vcb.vc, boxes.dock) && !under.length, !inside(vcb.vc) ? 'outside the frame' : hit(vcb.vc, boxes.dock) ? 'covers the dock' : under.length ? `covers queue tag(s): ${under.join(', ')}` : `in view, clear of the dock and ${vcb.tags.length} tag(s)`);
+    } else rec('viewctl', false, 'view controls missing');
     // recenter pill: zoom the camera in, the pill shows, inside and clear of the dock
     const pill = await app(async () => {
       const r = window.app.debug().renderer, c = r.camera.position, t = r.controls.target;
@@ -97,13 +125,15 @@ async function run(lang, [w, h]) {
     rec('recenter', !!pill && inside(pill) && !hit(pill, boxes.dock) && !hit(pill, boxes.status), pill ? 'shown after zooming in' : 'did not show after zooming in');
     if (pill) await fr.click('#recenter');
     // scenes
+    const narrowF = await app(() => innerWidth <= 640);
     const sceneOK = async (s) => {
       await app((x) => window.app.go(x), s);
-      await fr.waitForFunction((x) => { const st = window.app.status(); return st.ready && st.design === x.design && (st.variant || null) === (x.variant || null) && st.period === x.period && Math.abs(st.t - x.T) < 3; }, { ...s, variant: variantFor(s.variant, s.period), T: toSec(s.t) }, { timeout: T_SCENE });
+      const e = expectOf(s, narrowF);
+      await fr.waitForFunction((x) => { const st = window.app.status(); return st.ready && st.design === x.design && (st.variant || null) === (x.variant || null) && st.period === x.period && Math.abs(st.t - x.T) < 3 && (window.app.getScene().compare || null) === x.compare; }, { ...e, variant: variantFor(s.variant, s.period), T: toSec(s.t) }, { timeout: T_SCENE });
       await app(() => window.app.pause());
     };
     for (const [name, s] of Object.entries(page.scenes)) {
-      try { await sceneOK(s); rec(`scene ${name}`, true, `${s.design}${s.variant ? `/${s.variant}` : ''} ${s.period} ${s.t}`); if (name === page.hero.worlds[0].scene) await shot('hero', pg); }
+      try { await sceneOK(s); const e = expectOf(s, narrowF); rec(`scene ${name}`, true, `${e.design}${s.variant ? `/${s.variant}` : ''}${e.compare ? ` + ${e.compare} side by side` : ''} ${s.period} ${s.t}`); if (name === page.hero.worlds[0].scene) await shot('hero', pg); }
       catch (e) { rec(`scene ${name}`, false, `did not reach ${s.design} ${s.period} ${s.t}: ${String(e.message).split('\n')[0]}`); }
       await pg.keyboard.press('Escape').catch(() => {});
     }
@@ -182,7 +212,7 @@ async function run(lang, [w, h]) {
       await pg.waitForTimeout(300);
       await pg.click(`.card .go[data-id="${c.id}"]`);
       try {
-        await fr.waitForFunction((x) => { const st = window.app.status(); return st.ready && st.design === x.design && (st.variant || null) === (x.variant || null) && Math.abs(st.t - x.T) < 3; }, { ...s, variant: variantFor(s.variant, s.period), T: toSec(s.t) }, { timeout: T_SCENE });
+        await fr.waitForFunction((x) => { const st = window.app.status(); return st.ready && st.design === x.design && (st.variant || null) === (x.variant || null) && Math.abs(st.t - x.T) < 3; }, { ...expectOf(s, narrowF), variant: variantFor(s.variant, s.period), T: toSec(s.t) }, { timeout: T_SCENE });
         await pg.waitForTimeout(900);
         const top = await pg.evaluate(() => Math.abs(document.getElementById('simbox').getBoundingClientRect().top));
         rec(`card ${c.id}`, top < 80, `scene ${c.scene} open, sim ${Math.round(top)} px from the top`);
@@ -195,6 +225,13 @@ async function run(lang, [w, h]) {
     await pg.evaluate(() => document.getElementById('hero')?.scrollIntoView({ block: 'start' }));
     await pg.waitForTimeout(400);
     await shot('text', pg);
+    // "Back to the sim": shows once the sim is scrolled away, and brings it back to the top
+    const bts = await pg.evaluate(() => { const e = document.getElementById('backToSim'); return !!e && !e.hidden && e.getBoundingClientRect().height > 0; });
+    if (bts) {
+      await pg.click('#backToSim'); await pg.waitForTimeout(900);
+      const top = await pg.evaluate(() => Math.abs(document.getElementById('simbox').getBoundingClientRect().top));
+      rec('backtosim', top < 80, `shown in the text; sim ${Math.round(top)} px from the top after the tap`);
+    } else rec('backtosim', false, 'not shown with the text in view');
   } catch (e) {
     rec('run', false, String(e.message).split('\n')[0]);
   }

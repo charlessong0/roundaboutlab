@@ -271,26 +271,28 @@ function signalNode(net, spec) {
   for (const L of spec.legs) {
     const f = frame(L.center, L.ang); out.legs[L.id] = { f, L };
     for (const x of L.exit) {
-      const off = laneOff(x.k, 1.8);
+      const off = laneOff(x.k, L.median ?? 1.8);
       const str = net.seg([P(f, L.rStop, -off), P(f, L.far, -off)], { kind: 'exit', node: spec.id, leg: L.id, lane: x.k, vmax: L.vmax, sink: L.link ? null : L.id });
       exitStr[`${L.id}:${x.k}`] = str; out.exitLast[`${L.id}:${x.k}`] = str;
       net.render.boxes.push({ node: spec.id, p: P(f, L.rStop, -off - LANE_W / 2) });
     }
-    if (!L.exit.length) net.render.boxes.push({ node: spec.id, p: P(f, L.rStop, -1.8) });
-    net.render.legBodies.push({ pts: [P(f, L.rStop - 1, 0), P(f, L.far, 0)], wIn: 1.8 + L.entry.length * LANE_W + 0.4, wOut: 1.8 + L.exit.length * LANE_W + 0.4, f });
+    const med = L.median ?? 1.8; // the gap between directions (roundabout legs: 2.6 by default)
+    if (!L.exit.length) net.render.boxes.push({ node: spec.id, p: P(f, L.rStop, -med) });
+    net.render.legBodies.push({ pts: [P(f, L.rStop - 1, 0), P(f, L.far, 0)], wIn: med + L.entry.length * LANE_W + 0.4, wOut: med + L.exit.length * LANE_W + 0.4, f });
   }
   for (const L of spec.legs) {
     const f = out.legs[L.id].f;
     out.approachSegs[L.id] = [];
     for (const e of L.entry) {
-      const off = laneOff(e.k, 1.8);
+      const off = laneOff(e.k, L.median ?? 1.8);
       const pS = P(f, L.rStop, off);
       const ap = net.seg([P(f, L.far, off), pS], { kind: 'approach', node: spec.id, leg: L.id, lane: e.k, vmax: L.vmax, origin: L.link ? null : L.id });
       out.approachSegs[L.id].push(ap); out.approachFirst[`${L.id}:${e.k}`] = ap;
       const gname = `${spec.id}:${L.id}${e.k}`;
-      out.groups[gname] = { node: spec.id, phases: e.phases, leg: L.id, lane: e.k, allow: e.allow, turns: [] };
+      // a free lane (no stop bar) may leave out phases: the cycle never holds it
+      out.groups[gname] = { node: spec.id, phases: e.phases || [], leg: L.id, lane: e.k, allow: e.allow, turns: [] };
       if (e.free) {} else net.stop(ap, ap.len, 'signal', { group: gname, leg: L.id, node: spec.id });
-      net.render.stopBars.push({ p: pS, dir: f.din, w: LANE_W, group: gname });
+      if (!e.free) net.render.stopBars.push({ p: pS, dir: f.din, w: LANE_W, group: gname }); // a free lane has no bar (it would show red)
       net.render.boxes.push({ node: spec.id, p: P(f, L.rStop, off + LANE_W / 2) });
       for (const dst of e.allow) {
         const D = out.legs[dst]; if (!D) continue;
@@ -304,7 +306,7 @@ function signalNode(net, spec) {
         const same = L.entry.filter((q) => q.allow.includes(dst)).map((q) => q.k).sort((a, b) => a - b);
         const idx = same.indexOf(e.k);
         let xk = turn === 'R' ? ks[Math.max(0, ks.length - same.length + idx)] : ks[Math.min(ks.length - 1, idx)];
-        const p1 = P(D.f, D.L.rStop, -laneOff(xk, 1.8));
+        const p1 = P(D.f, D.L.rStop, -laneOff(xk, D.L.median ?? 1.8));
         const box = net.seg(connector(pS, f.din, p1, D.f.u, turn === 'T' ? 0.33 : 0.5), { kind: 'box', node: spec.id, leg: L.id, lane: e.k, vmax: L.vmax, alat: 2.6, exitLeg: `${spec.id}:${dst}`, allow: new Set([`${spec.id}:${dst}`]) });
         box.group = gname;
         net.link(ap, box); net.link(box, exitStr[`${dst}:${xk}`]);
@@ -413,10 +415,12 @@ function queueLaneChanges(net, sinkId, span = 150, step = 25) {
 const lanesOf = (map, legId) => Object.fromEntries(Object.entries(map).filter(([k]) => k.startsWith(legId + ':')).map(([k, v]) => [k.split(':')[1], v]));
 
 // ------------------------------------------------------------------ route enumeration
-function enumerateRoutes(net, originFirst, sinks) {
+function enumerateRoutes(net, originFirst, sinks, limits = {}) {
   // originFirst: { origin: [segs] } ; sinks: { dest: Set(segId) }
+  // limits: { maxDepth: segments per route (40), maxRings: ring pieces per route (14) }; a pack may raise them for a
+  // chain of rings (finishNet's routeLimits); the defaults are what every live place was built with
   const routes = {};
-  const maxDepth = 40;
+  const maxDepth = limits.maxDepth ?? 40, maxRings = limits.maxRings ?? 14;
   for (const [o, firsts] of Object.entries(originFirst)) {
     for (const first of firsts) {
       const stack = [{ seg: first, path: [first.id], allow: null, lc: 0, rings: 0 }];
@@ -437,7 +441,7 @@ function enumerateRoutes(net, originFirst, sinks) {
           if (ns.dyn) continue; // queue-balancing lane changes are chosen on the fly (sim.js balanceLane)
           if (ns.kind === 'lanechange') { lc += ns.lcost || 1; if (lc > 3) continue; }
           if (ns.kind === 'ring' && cur.path.includes(nid)) continue; // at most once around
-          let rings = cur.rings; if (ns.kind === 'ring') rings++; if (rings > 14) continue;
+          let rings = cur.rings; if (ns.kind === 'ring') rings++; if (rings > maxRings) continue;
           stack.push({ seg: ns, path: cur.path.concat(nid), allow, lc, rings });
         }
       }
@@ -556,14 +560,14 @@ function loopPts(p0, d0, p1, d1) {
 //   gates: { sinkId: { PERIOD: { vph, from, to } | { cycle, green, offset, from, to } } }
 //   heightAt: (x, y) -> road height in m, or null for flat
 //   gradeSeparated: (a, b) -> true when two overlap samples are on different levels (see computeOverlaps)
-function finishNet(net, { nodes, origins, gates = {}, heightAt = null, gradeSeparated }) {
+function finishNet(net, { nodes, origins, gates = {}, heightAt = null, gradeSeparated, routeLimits }) {
   const segs = net.segs;
   const approachSegs = {};
   const originFirst = {};
   for (const s of segs) if (!s.dead && s.origin && s.kind === 'approach' && !s.prev.length) (originFirst[s.origin] = originFirst[s.origin] || []).push(s);
   const sinks = {};
   for (const s of segs) if (!s.dead && s.sink && !s.next.length) (sinks[s.sink] = sinks[s.sink] || new Set()).add(s.id);
-  const routes = enumerateRoutes(net, originFirst, sinks);
+  const routes = enumerateRoutes(net, originFirst, sinks, routeLimits);
   for (const s of segs) if (s.dead) { s.vehicles = []; }
   // approach segments per origin (for queues) = the origin's own node approach + entry segs
   for (const o2 of origins) {

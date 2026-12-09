@@ -10,7 +10,9 @@
 //   decor { decorId }          toggle labels of decorative layers (view.decor)
 //   variant { name }, varLbl, varTip, varOff, cmpWorld, notYet(t)   the what-if switch (config.variants)
 //   explain.wait               what "extra wait per car" includes here; endSub: the end-of-rush card's subline
-//   trafficStops               the Lab's traffic slider label at 0%: the data rung (the frame's default says "counted").
+//   cmpDesign { design }       places that open on the contrast (config.openSingle): names the shown design at the start
+//                              of the status card's "today -> this design" line (default: the design's name)
+//   trafficStops               the Lab's traffic slider label at 0%: the data rung (the frame's default is neutral).
 //                              Synthetic here; zh 估算 / en Estimated for AADT-based demand, 实测 / Counted for counts
 const zh = {
   place: '__NAME__',

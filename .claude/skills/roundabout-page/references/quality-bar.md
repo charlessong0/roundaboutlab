@@ -57,7 +57,8 @@ work is not a goal unless the user asks. So the bar is about recognition, honest
 |---|---|---|
 | One reading direction: live numbers top, road middle, controls bottom, text below; no side column | screenshots | owner ruling after comparing two page versions on a phone: the sidebar layout was a wrong design because the eye had to circle |
 | Some controls on level one (designs, play/timeline/speed, the what-if switch, side by side, stage a crash, Lab); detail on level two (Lab) | screenshot of the dock | owner ruling after comparing two page versions on a phone |
-| Opens busy but not jammed; the jam forms within ~3 minutes at 5x (when today's design flows: the what-if world does, and the first frame points at side by side) | first-frame screenshot + `status()` after 3 min at 5x | owner ruling (phone comparison); AGENTS.md (Kirkland 3:50 PM); Woodinville test (today's design never jams) |
+| Opens busy but not jammed; the jam forms within ~3 minutes at 5x. Second form when today's design flows, per form factor: wide screens side by side with the what-if; portrait phones the what-if design alone, unmistakably a what-if (lit card, status line naming it, today first), today one tap away; the what-if line still forming; Restart and the first scenario card land there | first-frame screenshots at 1280x800, 390x844 and 360x640 + `status()` after 3 min at 5x; `pack-check` `opening` row | owner ruling (phone comparison); AGENTS.md (Kirkland 3:50 PM); Woodinville test (today's design never jams); page owner (a phone split shows only strips of road) |
+| Phones behave like an app: the sim fills the screen, maps-app gestures, nothing in the frame scrolls the page, view controls on the right edge clear of the dock and tags, text opens from the sim and "Back to the sim" returns, claims fold to question plus one line | 390x844 / 360x640 screenshots; `pack-check` rows `viewctl`, `backtosim`, `cards` | owner ruling after using the live page on a phone (Dec 2026) |
 | No onboarding, no lecturing; explanations one tap away | first frame has no modal | Project owner: "nobody likes being lectured"; make the explanations easy to reach instead |
 | Close calls visible on the status card, definition one tap away | status card | Owner ruling: close calls are a very topical number; it is a simulation anyway, so it need not be strictly precise |
 | Scenario banner is one line, opens on tap, folds back | pack-check banner state | AGENTS.md "Page B" |
@@ -77,7 +78,7 @@ work is not a goal unless the user asks. So the bar is about recognition, honest
 | Check | How to verify | Origin |
 |---|---|---|
 | Design switch is instant (all designs run in lockstep in the background) | click through designs | Owner review: every switch froze the page for a second, and the page is meant to be published for others to play |
-| 60 fps at 5x and 20x | `tools/perf.mjs` if it supports the pack; frame counts over sim time on a loaded machine | AGENTS.md "Responsiveness" |
+| 60 fps at 5x and 20x | `node tools/pack-perf.mjs --pack <id>` (frames and sim speed at 5x / 20x, desktop and phone; says "not reliable" for slow rows on a loaded machine) | AGENTS.md "Responsiveness"; Woodinville test (no pack-aware tool existed) |
 | Snapshots regenerated after any model change | `snapshots.mjs --pack` run after the last model edit | AGENTS.md |
 
 If the machine is loaded (other sessions running), wall-clock timing is not trustworthy: report "not measured

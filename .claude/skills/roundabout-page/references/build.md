@@ -19,11 +19,16 @@ existing folder (pass `--force` to overwrite the starter files; research files a
 ## 2. Preview while you model
 
 ```
-npm run serve                       # tools/serve.mjs on :8085 -> http://localhost:8085/?pack=<id>&lang=zh
+npm run serve                       # tools/serve.mjs on :8085
 PORT=8086 node tools/serve.mjs      # if 8085 is already the user's server
+# while modelling (phases 3-5): the sim frame alone   http://localhost:8085/app.html?pack=<id>&lang=zh
+# from step 6 on (after tools/page.mjs): the page      http://localhost:8085/?pack=<id>&lang=zh
+                                    # (a person runs these in their own terminal; agents whose harness forbids
+                                    # starting servers rely on pack-check / pack-perf, which start their own)
 ```
 
-The preview is the real page: `sim/index.html` around the frame `sim/app.html?pack=<id>`. Drafts are served at
+A fresh draft has no `data.json`, so the page URL shows nothing useful until `tools/page.mjs` has run (step 6); the
+frame URL works from the first `pack.js`. The page is `sim/index.html` around the frame `sim/app.html?pack=<id>`. Drafts are served at
 `/packs/<id>/` from `places/<id>/` (runtime files only: .js, .json, images). Responses are `no-store`, but reload
 with the cache disabled if a fix seems to do nothing. The frame can open without page data; the page needs
 `places/<id>/data.json` (step 6). The app's Browser pane throttles when hidden: check visuals headless (step 7).
@@ -81,12 +86,20 @@ Kirkland and live places: the latest release), fills the `{{placeholders}}`, che
 ## 7. Page QA: `node tools/pack-check.mjs --pack <id> [--sizes 1600x900,390x844] [--langs zh,en]`
 
 Headless Chrome on the preview page, zh and en at 1600x900, 1280x800, 390x844 and 360x640 (the last two as touch
-phones). ~2 min for a single junction, 10+ min for Kirkland. Checks: load (ready, no console errors, no failed
-requests), overflow, layout (status card, banner, dock and the recenter pill in view and apart), every named scene,
-every design, the what-if switch, side by side, stage a crash, Lab open / Esc, ride along / Esc, the scenario card
-open / fold, each claim card's button, and the same controls in zh and en. Screenshots:
+phones). ~2 min for a single junction, 10+ min for Kirkland or a chain of rings on a loaded machine. Checks: load
+(ready, no console errors, no failed requests), the opening (places with `config.openCompare` / `openSingle`: side by
+side on wide screens, that design alone on phones), overflow, layout (status card, banner, dock and the recenter
+pill in view and apart), every named scene, every design, the what-if switch, side by side, stage a crash, Lab open /
+Esc, ride along / Esc (from a queue tag, or, when none is on screen, from a named scene that follows a car), the
+scenario card open / fold, each claim card's button, and the same controls in zh and en. It starts its own
+`tools/serve.mjs` on its own port (8099; `--port`), so no preview server is needed for it. Screenshots:
 `.cache/places/<id>/shots/<lang>-<w>x<h>-<state>.png` (first, hero, card-<id>, compare, lab, text). **Look at them**
 against `ux-qa.md`: a passing table does not mean the page reads well.
+
+Frame rate (quality bar 5): `node tools/pack-perf.mjs --pack <id>` (its own server, port 8097): frames per second
+and simulated seconds per second at 5x and 20x, desktop and phone viewports. Pass: median frame <= 20 ms, 90th
+percentile <= 34 ms, at least 90% of the chosen speed. On a loaded machine a pass counts and a slow row is reported as
+"not reliable"; re-run those on a quiet machine.
 
 A scene that does not open in time is usually a clock outside the period, a variant not valid in that period, or a
 missing snapshot on a slow machine (run step 5). A layout failure at 360x640 usually means a long design name: use
