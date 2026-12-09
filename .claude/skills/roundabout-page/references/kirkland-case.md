@@ -1,9 +1,9 @@
 # Worked example: Kirkland NE 85th (6-8 Dec 2026)
 
 How the first page was actually made, mapped onto this skill's phases, with the mistakes and what each cost. Numbers
-come from AGENTS.md; the project owner's remarks are paraphrased. Time costs were not logged precisely; each failure
+come from the project's notes; review remarks are paraphrased. Time costs were not logged precisely; each failure
 below cost hours. Do not copy Kirkland's specifics (the peanut, the I-405 gate, its counts, its question);
-copy the logic. Do not reopen Kirkland Way's real-world wait: the project owner closed that topic.
+copy the logic. This case does not validate Kirkland Way's real-world wait; do not reopen it.
 
 ## The place
 
@@ -15,9 +15,9 @@ right-turn slip lanes, in a trench. Both opened 11 May 2026, replacing signals a
 
 ## Phase 0, intake: what happened
 
-The project owner asked about a newly built, unfinished roundabout in Kirkland that is hard to drive. The research
+The project began with a newly opened, unfinished roundabout in Kirkland that locals find hard to drive. The research
 identified the project. The first model covered one junction, the one with City counts. **Mistake: modelling the
-junction that had data, not the structure locals mean.** The owner's review: the main roundabout (the peanut) was
+junction that had data, not the structure locals mean.** Review found that the main roundabout (the peanut) was
 missing, and the whole structure was required. The rebuild to a corridor (two nodes, the link, eight ramp
 movements, two boundaries) came after the UI work had started on the wrong scope.
 Skill rule: scope first, from what locals call the place (`intake.md` step 4).
@@ -25,7 +25,7 @@ Skill rule: scope first, from what locals call the place (`intake.md` step 4).
 ## Phase 1, dossier: what happened
 
 A hostile-auditor deep dive before any code: origin, budget history, schedule, procurement, design decisions, who
-decided what. The project owner's framing: research with hostile assumptions, but let the conclusion land neutral; later, keep
+decided what. Framing: research with hostile assumptions, but let the conclusion land neutral; later, keep
 digging until nothing more can be found, with a red-flag checklist and comparables. Output: an audit document with three
 Major findings, a 22-row red-flag checklist, grades A / B / C / Cleared, comparables, a records table and an
 engineering verdict section.
@@ -33,13 +33,13 @@ engineering verdict section.
 Mistakes and fixes:
 - **Search snippets as facts.** "Summer 2027" belonged to another project; another megaproject's figures were wrong;
   several cited pages were dead. Caught only by opening the primary source. Rule: open it before it reaches the page.
-- **A surface-level first conclusion.** The project owner found the conclusions superficial: an ordinary citizen with
+- **A surface-level first conclusion.** Review found the conclusions superficial: an ordinary citizen with
   an engineering background could not take away anything definite. Rule: end with definite statements, including what is guesswork and whether it is salvageable.
-- **An overstated finding.** The project owner pointed out that the large tech tenant was not part of the original
+- **An overstated finding.** Review pointed out that the large tech tenant was not part of the original
   justification; verified against a city memo and downgraded. Another finding was downgraded after the contractor's
   proposal showed the enforceable goals were exceeded. Rule: test every finding; keep "cleared" rows.
 - **PDFs.** Web fetches returned raw PDF bytes; local PDFKit extraction worked; scanned change orders had to be
-  rendered to images. The 117 MB proposal was downloaded only after the project owner approved.
+  rendered to images. The 117 MB proposal was downloaded only after approval; large downloads need approval first.
 
 ## Phase 2, story: what happened
 
@@ -65,7 +65,7 @@ would have saved the detour of a page built around "which design is best".
   inside the cloverleaf, where the old "longest line at an entry" metric could not see it.
 - The stance settled in steps: use real data only where it helps the story, and keep the original synthetic numbers
   where real data adds no shareability (网感); then simulate real behaviour and do not optimise. When real data flipped
-  the ranking, the session did not tune toward any result; it explained where the waiting had moved and added a
+  the ranking, the model was not tuned toward any result; the run explained where the waiting had moved and added a
   total-queue metric.
 
 Skill rules: climb the ladder only as far as the story needs; when real data flips a result, run cause runs first and
@@ -73,7 +73,7 @@ measure whole-trip wait and total cars in line (`demand.md`).
 
 ## Phase 4, model: what happened (the expensive part)
 
-Each of these was found by the project owner, a local driver or by looking, not by a test, and each changed numbers:
+Each of these was found by review, by local drivers or by looking, not by a test, and each changed numbers:
 - **Recognisability**: make the peanut read as a peanut, so locals recognise it and feel how hard it is to drive, with
   bigger lobes and a longer narrow middle (the waist is exaggerated on purpose); the peanut sits lowest with both ends
   higher (a 7 m trench with graded climbs); the link between the two roundabouts is not straight.
@@ -81,7 +81,7 @@ Each of these was found by the project owner, a local driver or by looking, not 
   lanes in 2026. The model had assumed one lane and reported
   ~280 s on Kirkland Way for the interim layout; it was not real. Rule: never headline a number that rests on an
   unverified lane layout.
-- **Cars passing through each other**: the owner's review found heavy overlap and judged that without it the jams
+- **Cars passing through each other**: review found heavy overlap and judged that without it the jams
   would be much worse; it had to be fixed for good. The
   physical-occupancy rewrite (merge / cross zones, no overlap, keep-clear, gridlock breaker) changed every number; jams
   had been too mild. Rule: check overlap early (`pack-sanity`), not after the text is written.
@@ -107,25 +107,24 @@ jam, so what did the model miss?" has no shareability at all.
 
 ## Phase 7, UI and QA: what happened
 
-- UI v1 was too technical. The project owner: "it looks too geeky, with too much information and too many options; a
-  city clerk who is not technical should be able to click in, understand it and even want to try changing things".
+- UI v1 read as too technical for a non-expert visitor: too much information and too many options. A city clerk who
+  is not technical should be able to click in, understand it and even want to try changing things.
 - Switching designs froze the page for a second, and the page was meant to be published for others to play ->
   lockstep background designs, snapshots, warm workers.
 - Page B round one (a right-hand sidebar) was rejected after a phone comparison as a wrong design, because the eye
-  had to circle; round two settled the top-to-bottom layout. Further rulings: keep close calls (a very topical number,
+  had to circle; round two settled the top-to-bottom layout. Further design rules from that review: keep close calls (a very topical number,
   and a simulation need not be strictly precise); nobody likes being lectured, so explanations go one tap away; a
   scroll hint, since otherwise visitors do not know the page scrolls; guide words for people who came to play
   ("question / answer / numbers" were not); the same layout in zh and en; text must not block the view; an obvious
   exit from follow mode; an obvious restart; not starting too early.
-- Gamified ideas were rejected for the story page. The project owner: "many roundabouts may not have a conflict as
-  sharp as Kirkland's", and the other ideas felt like "design for its own sake".
-- Timing tests misled on a loaded machine; the app's browser pane throttled when hidden and looked frozen.
+- Gamified ideas were rejected for the story page: many roundabouts may not have a conflict as sharp as Kirkland's,
+  and the other ideas felt like design for its own sake.
+- Timing tests misled on a loaded machine; an embedded browser preview throttled when hidden and looked frozen.
 
 ## Phase 8, hand-off: what happened
 
-The page went live on roundaboutlab.com through the site container, which is owned and released separately (page vs
-container split). For a new place the skill stops at a committed draft; publishing is the user's call and goes
-through the site container.
+The page went live on roundaboutlab.com through the site, which is released separately. For a new place the skill
+stops at a committed draft; publishing is a separate decision and goes through the site's release.
 
 ## The five things that would have saved the most time
 

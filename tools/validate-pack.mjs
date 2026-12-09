@@ -63,9 +63,9 @@ if (!argv.includes('--no-browser')) {
   const port = 8097, server = spawn(process.execPath, [path.join(ROOT, 'tools/serve-dist.mjs'), String(port)], { stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 600));
   const { chromium } = await import('playwright');
-  const { chromeExe } = await import('./browser.mjs');
+  const { chromeExe, chromeArgs } = await import('./browser.mjs'); // software GL unless RL_GPU=1: these only need pixels
   const exe = chromeExe();
-  const browser = await chromium.launch({ executablePath: fs.existsSync(exe) ? exe : undefined, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+  const browser = await chromium.launch({ executablePath: fs.existsSync(exe) ? exe : undefined, args: chromeArgs() });
   try {
     for (const id of packs) {
       const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'packs', id, 'manifest.json'), 'utf8'));

@@ -76,7 +76,7 @@ export function mapGestures(r, { enabled = () => true, onMove = () => {} } = {})
   function tilt(dy) {
     const c = r.camera.position, g = r.controls.target, off = c.clone().sub(g), d = off.length();
     const el0 = Math.asin(Math.min(1, off.y / d)), az = Math.atan2(-off.z, off.x);
-    const el1 = Math.min(EL_MAX, Math.max(EL_MIN, el0 + dy * 0.006)); // fingers up -> lower, more 3D
+    const el1 = Math.min(EL_MAX, Math.max(EL_MIN, el0 + dy * 0.005)); // fingers up -> lower, more 3D
     c.set(g.x + d * Math.cos(el1) * Math.cos(az), g.y + d * Math.sin(el1), g.z - d * Math.cos(el1) * Math.sin(az));
     r.camera.lookAt(g);
   }
@@ -95,14 +95,15 @@ export function mapGestures(r, { enabled = () => true, onMove = () => {} } = {})
     const cur = list();
     if (cur.length !== last.length) { last = cur; track.length = 0; return; }
     if (cur.length === 2 && !mode) {
-      // decide once per gesture: both fingers moving the same way vertically, spread and angle unchanged -> tilt
+      // decide once per gesture, from the fingers' centre: it moved mostly up or down while the spread and the
+      // angle between the fingers stayed about the same -> tilt; anything else -> move / zoom / turn the map
       const d = (p) => Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y), ang = (p) => Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x);
-      const dy0 = cur[0].y - startPts[0].y, dy1 = cur[1].y - startPts[1].y, dx = Math.abs(cur[0].x - startPts[0].x) + Math.abs(cur[1].x - startPts[1].x);
-      const moved = Math.abs(dy0) + Math.abs(dy1) + dx;
-      if (moved < 12) return;
-      const sameWay = Math.sign(dy0) === Math.sign(dy1) && Math.min(Math.abs(dy0), Math.abs(dy1)) > 0.5 * Math.max(Math.abs(dy0), Math.abs(dy1));
-      const steady = Math.abs(d(cur) - d(startPts)) < 0.12 * d(startPts) && Math.abs(ang(cur) - ang(startPts)) < 0.15;
-      mode = sameWay && steady && dx < 0.6 * (Math.abs(dy0) + Math.abs(dy1)) ? 'tilt' : 'map';
+      const c0 = centre(startPts), c1 = centre(cur), dy = c1.y - c0.y, dx = c1.x - c0.x;
+      const spread = Math.abs(d(cur) - d(startPts)) / d(startPts), turn = Math.abs(Math.atan2(Math.sin(ang(cur) - ang(startPts)), Math.cos(ang(cur) - ang(startPts))));
+      // fingers report one at a time, so one finger a step ahead looks like a small twist: wait until the centre has
+      // moved, unless the spread or the angle has clearly changed (a real pinch or twist)
+      if (Math.hypot(dx, dy) < 10 && spread < 0.12 && turn < 0.15) return;
+      mode = Math.abs(dy) >= 10 && Math.abs(dy) > 1.4 * Math.abs(dx) && spread < 0.15 && turn < 0.2 ? 'tilt' : 'map';
     }
     if (cur.length === 2 && mode === 'tilt') tilt(((cur[0].y - last[0].y) + (cur[1].y - last[1].y)) / 2);
     else if (cur.length <= 2) solve(last, cur);

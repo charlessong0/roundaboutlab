@@ -73,7 +73,7 @@ function render() {
 function openSheet(id) {
   const r = CAT.find((x) => x.id === id);
   if (!r) return;
-  if (r.s) { location.href = `/${B.lang}/r/${r.s}/`; return; }
+  if (r.s) { (window.top || window).location.href = `/${B.lang}/r/${r.s}/`; return; } // the whole tab, also from the Near you panel
   const V = L.vote, c = cityOf(r.c), state = voteState(r.id);
   sheet.innerHTML = `<div class="sh-in" role="dialog" aria-modal="true"><button class="x" type="button" aria-label="close">✕</button>
     <div class="sh-top">${thumb(r, 96)}<div><h2>${esc(nameOf(r))}</h2><p>${esc(cityLabel(c))} · ${esc(L.explore.type[r.t])}${r.r ? ` · ⌀ ${r.r * 2} m` : ''}</p></div></div>

@@ -8,7 +8,7 @@ description: Turn the rough address of any roundabout into a finished draft Roun
 You take the rough address of a roundabout and finish with a draft place in `places/<id>/` that a local would
 recognise and want to forward: one question about the place, answered by a live side-by-side simulation, in Chinese
 and English, clean on a phone. Kirkland (`packs/kirkland/`, live on roundaboutlab.com) is the finished example; it
-took five conversations and many detours. This skill is that process with the detours removed.
+took several days and many detours. This skill is that process with the detours removed.
 
 The project's stance, in one line: **a shareable (网感) simulation set in a real, named place; not an engineering
 study.** Real data where it helps the story, our own labelled assumptions elsewhere, and the mechanics always honest.
@@ -56,7 +56,7 @@ node tools/osm-junction.mjs --lat .. --lon .. [--r 600] --out places/<id>/data/o
 node tools/pack-new.mjs <id> --lat .. --lon .. [--osm w123]    # accepts the folder osm-junction just created
 npm run serve            # modelling: http://localhost:8085/app.html?pack=<id>&lang=zh (the sim frame; no page data yet)
                          # after page.mjs: http://localhost:8085/?pack=<id>&lang=zh   (or &lang=en; the whole page)
-                         # if 8085 is the user's own server: PORT=8086 node tools/serve.mjs -> http://localhost:8086/?pack=<id>&lang=..
+                         # if port 8085 is already in use: PORT=8086 node tools/serve.mjs -> http://localhost:8086/?pack=<id>&lang=..
                          # (for a person's terminal; an agent that may not start servers relies on pack-check)
 node tools/pack-sanity.mjs --pack <id>
 node tools/pack-metrics.mjs --pack <id> [--demand 0.8,1.2]
@@ -75,7 +75,7 @@ is `assets/starter/`; `pack-new` copies it.
 ### Phase notes that are easy to get wrong
 
 - **Phase 0 scope.** "The roundabout" is what locals mean, not the one junction that has data. Kirkland's first model
-  covered one junction, and the project owner's review was that the peanut was missing and the whole structure was
+  covered one junction, and review found that the peanut was missing and the whole structure was
   needed. OSM lags construction: a roundabout opened this year may still be mapped as a signal.
 - **Phase 1 depth scales** with the project: one page for an ordinary roundabout, a hostile-audit treatment for a
   megaproject. Research with a sceptical prior; write a neutral, definite conclusion.
@@ -87,7 +87,7 @@ is `assets/starter/`; `pack-new` copies it.
 
 ## When to stop and ask
 
-The user wants runs that finish on their own; they decide topics and timing, not details. Ask only when:
+Runs should finish on their own; whoever asked decides topics and timing, not details. Ask only when:
 
 1. the address matches more than one plausible roundabout, including one under construction or newly opened that
    OSM does not show yet (search the agencies' projects at intake: `references/intake.md` step 1); list them with OSM
@@ -134,6 +134,6 @@ smaller scope, a shallower dossier tier. Say what you cut and why in the hand-of
 - `references/ux-qa.md`: layout rules and the screenshot review checklist.
 - `references/kirkland-case.md`: the worked example, phase by phase, with the mistakes and what each cost.
 - `references/lessons.md`: append-only log. **Read it at the start of every run; append one entry at the end.**
-  The skill's files are published: write the entry in English, paraphrase what people said, never quote the project
-  owner or a private individual. Research notes with names or unverified claims belong in `places/<id>/dossier.md`
-  (never published), not in the skill's files.
+  The skill's files are published: write the entry in English, paraphrase what people said, never quote the person
+  who asked for the run or any private individual. Research notes with names or unverified claims belong in
+  `places/<id>/dossier.md` (never published), not in the skill's files.

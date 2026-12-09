@@ -9,7 +9,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { webkit, chromium } from 'playwright';
-import { chromeExe } from './browser.mjs';
+import { chromeExe, chromeArgs } from './browser.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OUT = path.join(ROOT, '.cache/smoke'); fs.mkdirSync(OUT, { recursive: true });
@@ -38,7 +38,7 @@ let reference = null;
 for (const c of cases) {
   const errors = [], checks = [];
   const ok = (cond, what) => checks.push([!!cond, what]);
-  const browser = c.engine === 'webkit' ? await webkit.launch() : await chromium.launch({ executablePath: chromeExe(), args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+  const browser = c.engine === 'webkit' ? await webkit.launch() : await chromium.launch({ executablePath: chromeExe(), args: chromeArgs() });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: c.engine === 'chromium', hasTouch: true, userAgent: c.ua, locale: 'zh-CN' });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(e.message));

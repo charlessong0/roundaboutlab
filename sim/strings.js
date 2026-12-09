@@ -11,7 +11,7 @@ export const SB = {
     endTitle: (p) => `${p}跑完了`, endSub: '同一批车、同一批司机，每种设计各跑了一遍', endWatching: '你在看的',
     endWait: '高峰每车多等', endQueue: '高峰平均排队', endAgain: '再来一局', endFinishing: '计算中',
     crashDone: '发生剪擦：两辆车停在原地 3 分钟',
-    mk: { wait: '每车多等', queue: '总排队', close: '险情' }, perHourShort: '次/时',
+    mk: { wait: '每车多等', queue: '总排队', close: '险情' }, mkShort: { wait: '每车多等', queue: '排队', close: '险情' }, perHourShort: '次/时',
     explain: {
       wait: '每车多等：比路上没车时，每辆车整趟多花的时间（含路段里和边界处的等待）。',
       queue: '总排队：整段路上停着或爬行的车，加上还没开进来、在外面排着的车。',
@@ -33,7 +33,7 @@ export const SB = {
     endTitle: (p) => `${p} is over`, endSub: 'The same cars and drivers went through every design', endWatching: 'watching',
     endWait: 'Peak extra wait', endQueue: 'Cars in line', endAgain: 'Run it again', endFinishing: 'finishing',
     crashDone: 'A fender-bender: two cars stop for 3 minutes',
-    mk: { wait: 'Extra wait / car', queue: 'Cars in line', close: 'Close calls' }, perHourShort: '/hr',
+    mk: { wait: 'Extra wait / car', queue: 'Cars in line', close: 'Close calls' }, mkShort: { wait: 'Wait/car', queue: 'In line', close: 'Close calls' }, perHourShort: '/hr',
     explain: {
       wait: 'Extra wait per car: how much longer each car takes for its whole trip than on an empty road (including waits along the road and at its boundaries).',
       queue: 'Cars in line: cars stopped or crawling anywhere on the road, plus cars still waiting to get in.',

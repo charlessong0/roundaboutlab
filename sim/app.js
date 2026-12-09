@@ -301,7 +301,9 @@ function applyText() {
   $('#labLbl').innerHTML = two(B.labBtn); $('#labTitle').textContent = B.labTitle;
   $('#lkPeriod').textContent = B.period; $('#lkCam').textContent = B.camera;
   $('#crashBtn').innerHTML = two(B.crash); $('#crashBtn').title = L.crashTip;
-  $('#mkWait').textContent = B.mk.wait; $('#mkQ').textContent = B.mk.queue; $('#mkClose').textContent = B.mk.close;
+  // phones get the short labels (the status card is one row there)
+  const two2 = (k) => `<span class="long">${B.mk[k]}</span><span class="short">${(B.mkShort || B.mk)[k]}</span>`;
+  $('#mkWait').innerHTML = two2('wait'); $('#mkQ').innerHTML = two2('queue'); $('#mkClose').innerHTML = two2('close');
   document.querySelectorAll('.met').forEach((b) => (b.title = B.explain[b.dataset.k]));
   $('#recenterLbl').textContent = B.recenter; $('#vcRot').title = B.vcRotate; $('#vcNorth').title = B.vcNorth; $('#varLbl').textContent = B.varLbl; $('#speedBtn').title = B.speedTip; syncSpeed();
   $('#syMore').textContent = B.storyMore; $('#storyPill').textContent = B.storyPill; paintStory();
@@ -483,7 +485,7 @@ $('#vcRot').addEventListener('click', () => { if (state.cam === 'orbit') setCam(
 $('#vcTilt').addEventListener('click', () => {
   if (state.cam === 'orbit') setCam('overview');
   const home = homePose ? Math.asin(Math.min(1, (homePose.pos.y - homePose.target.y) / homePose.pos.distanceTo(homePose.target))) : 0.96;
-  animCam({ el: cameraAngles(renderer).el > 1.25 ? Math.min(home, 1.05) : 1.5 });
+  animCam({ el: cameraAngles(renderer).el > 1.25 ? (home < 1.22 ? home : 0.87) : 1.5 });
 });
 $('#vcNorth').addEventListener('click', () => {
   if (state.cam === 'orbit') setCam('overview');
@@ -619,7 +621,7 @@ function refreshUI() {
   $('#stWord').textContent = L.status[lv];
   $('#stWord').style.color = LEVEL_COL[lv];
   const dot = $('#stDot'); dot.style.background = LEVEL_COL[lv]; dot.style.boxShadow = `0 0 0 5px ${LEVEL_COL[lv]}26, 0 0 16px ${LEVEL_COL[lv]}`; dot.className = 'dot' + (lv === 3 ? ' l3' : '');
-  $('#stClock').textContent = `${fmtClock(sim.t)} · ${state.period === 'AM' ? L.rushAM : L.rushPM}`;
+  $('#stClock').innerHTML = `${fmtClock(sim.t)}<span class="long"> · ${state.period === 'AM' ? L.rushAM : L.rushPM}</span>`;
   $('#mWait').textContent = fmtWait(ov.delay);
   $('#mTotal').textContent = `${ov.totalQ} ${L.cars}`;
   $('#mClose').textContent = `${Math.round(ov.nearMiss)} ${B.perHourShort}`;

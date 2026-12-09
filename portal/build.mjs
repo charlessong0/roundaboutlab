@@ -129,6 +129,7 @@ function clientStr(l, extra = {}) {
   const L = t(l);
   return { lang: l, brand: L.brand, loading: L.loading, play: L.play, sharedScene: L.sharedScene, videoScene: L.videoScene('{code}'), restoring: L.restoring, restart: L.restartScene,
     noWebgl: L.noWebgl, loadFailed: L.loadFailed, oldRel: L.oldRel, share: L.shareSheet,
+    panel: { about: L.aboutShort, near: L.nearShort, close: L.close, aboutUrl: `/${l}/about/`, nearUrl: `/${l}/map/` },
     explore: { ...L.explore, unnamedTpl: L.explore.unnamed('{c}'), widenedTpl: L.explore.widened('{mi}'), resultsTpl: L.explore.results('{n}'), cityAllTpl: L.explore.cityAll('{c}', '{n}'), milesTpl: l === 'zh' ? '{d} 英里' : '{d} mi', votesTpl: L.explore.votes('{n}') },
     vote: { ...L.vote, doneTpl: L.vote.done('{n}') }, ...extra };
 }
@@ -136,7 +137,7 @@ const strTag = (l, extra) => `<script type="application/json" id="rl-str">${JSON
 const homeUrl = (l) => (l === 'zh' ? '/zh/' : '/');
 function footer(l, otherUrl) {
   const L = t(l), lang = otherUrl ? `<a lang="${HTML_LANG[other(l)]}" hreflang="${HTML_LANG[other(l)]}" data-lang-link="${other(l)}" href="${otherUrl}">${L.langOther}</a>` : '';
-  return `<footer class="foot"><nav><a href="${homeUrl(l)}">${L.brand}</a><a href="/${l}/map/">${L.findNearby}</a><a href="/${l}/method/">${L.footer.method}</a><a href="/${l}/about/">${L.footer.about}</a><a href="/${l}/privacy/">${L.footer.privacy}</a>${lang}</nav>
+  return `<footer class="foot"><nav><a href="${homeUrl(l)}">${L.brand}</a><a href="/${l}/map/" data-panel="near">${L.findNearby}</a><a href="/${l}/method/">${L.footer.method}</a><a href="/${l}/about/" data-panel="about">${L.footer.about}</a><a href="/${l}/privacy/">${L.footer.privacy}</a>${lang}</nav>
 <p class="fine">${esc(L.disclaimer)}</p><p class="fine">${esc(L.footer.osm)} · ${l === 'zh' ? '地图瓦片' : 'Map tiles'} © OpenFreeMap / OpenMapTiles</p></footer>`;
 }
 
@@ -157,22 +158,27 @@ const dist = (a, b) => { const k = Math.PI / 180, x = (b.lo - a.lo) * k * Math.c
 // the language button shows only the current language ("🌐 EN"); its menu lists every language in its own name, so
 // more languages are just more rows. Where the URL doesn't pin a language, the browser's decides (root.js, alias.js).
 const LANG_MENU = [['en', 'EN', 'English'], ['zh', '中文', '中文']];
-const langMenu = (l, urlFor) => `<span class="lang-menu"><button class="tb-lang" type="button" aria-haspopup="true" aria-expanded="false">🌐 ${LANG_MENU.find(([k]) => k === l)[1]}</button><span class="menu" hidden>${
+const langMenu = (l, urlFor) => `<span class="lang-menu"><button class="tb-lang" type="button" aria-haspopup="true" aria-expanded="false" aria-label="${LANG_MENU.find(([k]) => k === l)[2]}">🌐<span class="lc"> ${LANG_MENU.find(([k]) => k === l)[1]}</span></button><span class="menu" hidden>${
   LANG_MENU.map(([k, , name]) => (k === l ? `<b aria-current="true" lang="${HTML_LANG[k]}">✓ ${name}</b>` : `<a lang="${HTML_LANG[k]}" hreflang="${HTML_LANG[k]}" data-lang-link="${k}" href="${urlFor(k)}">${name}</a>`)).join('')}</span></span>`;
 function stage(p, l, extra = {}) {
   const m = (n) => relUrl(`media/${p.id}/${n}-${l}.jpg`), L = t(l);
   const frames = Object.fromEntries(rels.map((r) => [r, frameOf(r, p.id)]));
   const story = p.pg ? { story: pageText(p, l).story, pack: packUrl(p, l) } : null;
   return `<header class="topbar"><a class="pk-brand" href="${homeUrl(l)}">${esc(L.brand)}</a><nav>
-<a class="tb-about" href="${extra.about || `/${l}/method/`}" title="${esc(L.aboutShort)}"><span class="long">${esc(L.aboutShort)}</span><span class="short" aria-hidden="true">?</span></a><a class="tb-near" href="/${l}/map/">${esc(L.nearShort)}</a>${langMenu(l, () => extra.otherUrl)}<button class="pk-share" type="button" data-act="share">${esc(L.share)}</button></nav></header>
+<a class="tb-read" href="#read" data-up="${esc(L.readUp)}" data-down="${esc(L.readDown)}">${esc(L.readDown)}</a><a class="tb-about" href="/${l}/about/" data-panel="about" title="${esc(L.aboutShort)}"><span class="long">${esc(L.aboutShort)}</span><span class="short" aria-hidden="true">?</span></a><a class="tb-near" href="/${l}/map/" data-panel="near">${esc(L.nearShort)}</a>${langMenu(l, () => extra.otherUrl)}<button class="pk-share" type="button" data-act="share">${esc(L.share)}</button></nav></header>
 <section class="stage" id="stage" ${cfgAttrs(l, { app: `${relUrl(`app/${p.frame}`)}?lang=${l}`, frames: JSON.stringify(frames), pack: p.id, scene: extra.scene || '', code: extra.code || '', video: p.videoUrl?.[l] || '', place: p.place.citySlug })}>
 <picture class="poster"><source media="(orientation: portrait)" srcset="${m('poster-p')}"><img src="${m('poster-l')}" alt="${esc(p.name[l])}" fetchpriority="high" decoding="async"></picture>
 <div class="stage-ui"><div class="bar" hidden><i></i></div><button class="play" type="button" hidden>▶ ${esc(L.play)}</button><p class="note" role="status" hidden></p></div>
-${strTag(l, { place: p.short[l], typeable: `${SITE.replace(/^https?:\/\//, '')}/${p.aliases?.[0] || ''}` })}</section>
+${strTag(l, { place: p.short[l], typeable: `${SITE.replace(/^https?:\/\//, '')}/${p.aliases?.[0] || ''}`, tags: shareTags(p, l) })}</section>
 <a class="scroll-hint" href="#read"><span class="arr">↓</span><span>${esc(extra.hint || L.packHint)}</span></a>
 <button class="back-sim" type="button" hidden>${esc(L.backToSim)}</button>
 ${story ? `<script type="application/json" id="rl-page">${JSON.stringify(story).replace(/</g, '\\u003c')}</script>` : ''}`;
 }
+// a few hashtags for share captions: the brand, the topic, the city (Chinese posts use more of them)
+const shareTags = (p, l) => (l === 'zh' ? ['#环岛实验室', '#环岛', '#堵车', `#${p.place.cityZh || p.place.city}`] : ['#roundabout', '#traffic', `#${p.place.city.replace(/\s+/g, '')}`]).join(' ');
+// secondary pages (about, method, privacy, map, city): an app-style bar whose back button returns to the sim you came
+// from (shell.js remembers it; lang.js wires the button), else to the home page
+const subBar = (l, otherUrl) => `<header class="topbar sub"><a class="tb-back" href="${homeUrl(l)}" data-back><span class="chev" aria-hidden="true">‹</span><span class="lbl">${esc(t(l).brand)}</span></a><nav>${otherUrl ? langMenu(l, () => otherUrl) : ''}</nav></header>`;
 const posterPreload = (p, l) => [`<link rel="preload" as="image" href="${relUrl(`media/${p.id}/poster-l-${l}.jpg`)}" media="(orientation: landscape)">`, `<link rel="preload" as="image" href="${relUrl(`media/${p.id}/poster-p-${l}.jpg`)}" media="(orientation: portrait)">`];
 
 function verdict(p, l) {
@@ -286,7 +292,7 @@ function packPageB(p, l) {
   const tables = ['PM', 'AM'].filter((per) => p.metrics[per]).map((per) => `<h4>${esc(per === 'PM' ? U.pm : U.am)}</h4><div class="tbl"><table><thead><tr><th>${esc(U.th.design)}</th><th>${esc(U.th.delay)}</th><th>${esc(U.th.worst)}</th><th>${esc(U.th.queue)}</th></tr></thead><tbody>${
     p.designs.filter((d) => p.metrics[per][d.id]).map((d) => { const x = p.metrics[per][d.id]; return `<tr><td>${esc(d.label[l])}</td><td>${fmtDelay(x.delay, l)}</td><td>${esc(p.approaches[l][x.worstLeg] || x.worstLeg)} · ${fmtDelay(x.worstDelay, l)}</td><td>${x.queueAvg} ${esc(U.cars)}</td></tr>`; }).join('')}</tbody></table></div>`).join('');
   const html = head({ l, title: `${X.meta.title} · ${L.brand}`, desc: X.meta.description, path: url, alt, og, ld, preload: posterPreload(p, l), scripts: [`${P}/shell.js`] })
-    + `<body class="page-pack page-b">${stage(p, l, { otherUrl: packUrl(p, other(l)), about: '#how', hint: U.scrollHint })}
+    + `<body class="page-pack page-b sim-page">${stage(p, l, { otherUrl: packUrl(p, other(l)), hint: U.scrollHint })}
 <main id="read" class="doc doc-b"><p class="crumbs"><a href="${homeUrl(l)}">${L.brand}</a> › <a href="/${l}/c/${p.place.state.toLowerCase()}-${p.place.citySlug}/">${esc(l === 'zh' ? p.place.cityZh : p.place.city)}</a></p>
 <section class="hero" id="hero"><p class="kicker">${esc(X.hero.kicker)}</p><h1>${esc(X.hero.question)}</h1><p class="answer">${X.hero.answer}</p>
 <div class="worlds">${worlds}<button class="go" type="button" data-story="hero">▶ ${esc(X.hero.cta)}</button></div></section>
@@ -296,7 +302,7 @@ function packPageB(p, l) {
 <section id="numbers"><details id="numbersBox" class="box"><summary><h2>${esc(U.dataTitle)}</h2><span class="sum-sub">${esc(U.dataSub || L.dataSub(p.designs.length))}</span></summary>
 <p class="seed">${esc(U.seedNote)}</p><h3>${esc(U.designsTitle)}</h3>${tables}<div id="how">${foldSections(X.doc)}</div></details></section>
 ${p.videoUrl?.[l] ? `<section><video class="story" src="${p.videoUrl[l]}" controls muted playsinline preload="none" poster="${relUrl(`media/${p.id}/poster-p-${l}.jpg`)}"></video></section>` : ''}
-<section><h2>${esc(L.sections.nearby)}</h2>${nearbyList(p, l)}<p><a class="btn" href="/${l}/map/">${esc(L.sections.cta)} →</a></p></section>
+<section><h2>${esc(L.sections.nearby)}</h2>${nearbyList(p, l)}<p><a class="btn" href="/${l}/map/" data-panel="near">${esc(L.sections.cta)} →</a></p></section>
 <p class="fine">${esc(U.disclaimer)}</p><p class="fine">${esc(L.updated(p.updated || p.published, relId))}</p></main>
 ${footer(l, packUrl(p, other(l)))}</body></html>`;
   write(url + 'index.html', html);
@@ -313,14 +319,14 @@ function packPage(p, l) {
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: L.brand, item: SITE + homeUrl(l) }, { '@type': 'ListItem', position: 2, name: p.place.state === 'WA' ? (l === 'zh' ? p.place.cityZh : p.place.city) : p.place.city, item: `${SITE}/${l}/c/${p.place.state.toLowerCase()}-${p.place.citySlug}/` }, { '@type': 'ListItem', position: 3, name: p.short[l], item: SITE + url }] }];
   if (p.videoUrl?.[l]) ld.push({ '@context': 'https://schema.org', '@type': 'VideoObject', name: C.meta.title, description: C.meta.description, thumbnailUrl: SITE + og, uploadDate: p.published, contentUrl: SITE + p.videoUrl[l] });
   const html = head({ l, title: `${C.meta.title} · ${L.brand}`, desc: C.meta.description, path: url, alt, og, ld, preload: posterPreload(p, l), scripts: [`${P}/shell.js`] })
-    + `<body class="page-pack">${stage(p, l, { otherUrl: packUrl(p, other(l)) })}
+    + `<body class="page-pack sim-page">${stage(p, l, { otherUrl: packUrl(p, other(l)) })}
 <main id="read" class="doc"><p class="crumbs"><a href="${homeUrl(l)}">${L.brand}</a> › <a href="/${l}/c/${p.place.state.toLowerCase()}-${p.place.citySlug}/">${esc(l === 'zh' ? p.place.cityZh : p.place.city)}</a></p>
 <h1>${esc(p.name[l])}</h1><p class="lede"><b>${esc(L.sections.question)}：</b>${esc(p.question[l])}</p>
 <section><h2>${esc(L.sections.verdict)}</h2><p class="verdict">${esc(verdict(p, l))}</p></section>
 <section><h2>${esc(L.sections.designs)}</h2>${designTable(p, l)}</section>
 ${md(C.body)}
 ${p.videoUrl?.[l] ? `<section><video class="story" src="${p.videoUrl[l]}" controls muted playsinline preload="none" poster="${relUrl(`media/${p.id}/poster-p-${l}.jpg`)}"></video></section>` : ''}
-<section><h2>${esc(L.sections.nearby)}</h2>${nearbyList(p, l)}<p><a class="btn" href="/${l}/map/">${esc(L.sections.cta)} →</a></p></section>
+<section><h2>${esc(L.sections.nearby)}</h2>${nearbyList(p, l)}<p><a class="btn" href="/${l}/map/" data-panel="near">${esc(L.sections.cta)} →</a></p></section>
 <p class="fine">${esc(L.disclaimer)}</p><p class="fine">${esc(L.updated(p.updated || p.published, relId))}</p></main>
 ${footer(l, packUrl(p, other(l)))}</body></html>`;
   write(url + 'index.html', html);
@@ -336,8 +342,8 @@ function homePage(l) {
   const desc = l === 'zh' ? `在浏览器里实时仿真真实的环岛：同一批车，换一种设计，排队会不会消掉？先从 Kirkland 的花生环岛开始，再给你家附近的环岛 +1。` : `Live, in-browser simulations of real roundabouts: same cars, different design — does the queue clear? Start with Kirkland's peanut roundabout, then +1 the one near you.`;
   const ld = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Roundabout Lab', alternateName: '环岛实验室', url: SITE + url, inLanguage: HTML_LANG[l] };
   const html = head({ l, title, desc, path: url, alt, og: relUrl(`media/${p.id}/og-${l}.jpg`), ld, preload: posterPreload(p, l), scripts: [`${P}/shell.js`, ...(l === 'en' ? [`${P}/root.js`] : [])] })
-    + `<body class="page-home">${stage(p, l, { otherUrl: homeUrl(other(l)), about: `/${l}/about/`, hint: L.homeHint })}
-<main id="read" class="doc"><h1>${esc(L.brand)} <small>${esc(L.brandSub)}</small></h1><p class="lede">${esc(L.invite)}</p>
+    + `<body class="page-home sim-page">${stage(p, l, { otherUrl: homeUrl(other(l)), hint: L.homeHint })}
+<main id="read" class="doc"><h1>${esc(L.brand)}${L.brandSub ? ` <small>${esc(L.brandSub)}</small>` : ''}</h1><p class="lede">${esc(L.invite)}</p>
 <section><h2>${esc(p.short[l])}</h2><p class="verdict">${esc(verdict(p, l))}</p><p><a class="btn" href="${packUrl(p, l)}">${esc(L.more)} →</a></p></section>
 <section><h2>${esc(L.findNearby)}</h2><form class="search" action="/${l}/map/" method="get" data-search><input name="q" inputmode="search" autocomplete="postal-code" placeholder="${esc(L.explore.placeholder)}" aria-label="${esc(L.explore.placeholder)}"><button>${esc(L.explore.go)}</button></form>
 <ul class="chips">${wa.map((c) => `<li><a href="/${l}/c/wa-${c.s}/">${esc(cityName(c, l))} <small>${c.k}</small></a></li>`).join('')}</ul></section>
@@ -353,7 +359,7 @@ function scenePage(code, c, l) {
   const title = `${c.title[l]} · ${p.short[l]} · ${L.brand}`;
   const desc = l === 'zh' ? `${c.title.zh}：打开视频结束的那一刻，在 ${p.short.zh} 的实时仿真里自己换个设计试试。${p.question.zh}` : `${c.title.en}: open the moment the video ends and try another design yourself in the live simulation of ${p.short.en}. ${p.question.en}`;
   const html = head({ l, title, desc, path: packUrl(p, l), og: relUrl(`media/${p.id}/og-${l}.jpg`), preload: posterPreload(p, l), scripts: [`${P}/shell.js`] }).replace(`<link rel="canonical" href="${SITE}${packUrl(p, l)}">`, `<link rel="canonical" href="${SITE}${packUrl(p, l)}"><meta property="og:url" content="${SITE}${url}">`)
-    + `<body class="page-scene">${stage(p, l, { scene, code, otherUrl: `/${other(l)}/s/${code}/`, hint: p.pg?.ui[l].scrollHint })}
+    + `<body class="page-scene sim-page">${stage(p, l, { scene, code, otherUrl: `/${other(l)}/s/${code}/`, hint: p.pg?.ui[l].scrollHint })}
 <main id="read" class="doc"><h1>${esc(c.title[l])}</h1><p class="lede">${esc(p.question[l])}</p><p class="verdict">${esc(verdict(p, l))}</p><p><a class="btn" href="${packUrl(p, l)}">${esc(L.more)} →</a></p></main>${footer(l, `/${other(l)}/s/${code}/`)}</body></html>`;
   write(url + 'index.html', html);
 }
@@ -370,7 +376,7 @@ function cityPage(c, l) {
   const richBlock = rich ? `<section class="rich"><h2>${esc(L.city.rich.h)}</h2>${L.city.rich.p.map((x) => `<p>${esc(x)}</p>`).join('')}
 <p>${l === 'zh' ? `${name} 的 ${c.k} 个环岛里：${Object.entries(counts).map(([k, v]) => `${L.explore.type[k]} ${v} 个`).join('，')}。` : `Of ${name}'s ${c.k} roundabouts: ${Object.entries(counts).map(([k, v]) => `${v} ${L.explore.type[k].toLowerCase()}`).join(', ')}.`}</p></section>` : '';
   const html = head({ l, title, desc, path: url, alt, noindex: !indexable, ld, scripts: [`${P}/city.js`] })
-    + `<body class="page-city" ${cfgAttrs(l, { city: c.s })}><main class="doc wide"><p class="crumbs"><a href="${homeUrl(l)}">${esc(L.brand)}</a> › WA</p><h1>${esc(L.city.title(name))}</h1><p class="lede">${esc(desc)}</p>
+    + `<body class="page-city" ${cfgAttrs(l, { city: c.s })}>${subBar(l, alt[other(l)])}<main class="doc wide"><h1>${esc(L.city.title(name))}</h1><p class="lede">${esc(desc)}</p>
 <p><a class="btn" href="/${l}/map/#city=${c.s}">${esc(L.city.onMap)} →</a></p>${richBlock}
 <ul class="rb-list" data-votes>${list.map((r) => rbItem(r, l, null)).join('')}</ul>
 <p class="fine">${esc(L.vote.howPicked)}</p><p class="fine">${esc(L.disclaimer)}</p></main>${strTag(l)}${footer(l, alt[other(l)])}</body></html>`;
@@ -381,8 +387,8 @@ function cityPage(c, l) {
 function mapPage(l) {
   const L = t(l), url = `/${l}/map/`;
   const html = head({ l, title: `${L.explore.title} · ${L.brand}`, desc: L.explore.hint, path: url, alt: { zh: '/zh/map/', en: '/en/map/' }, noindex: true, scripts: [`${P}/explore.js`] })
-    + `<body class="page-map" ${cfgAttrs(l, { cat: DATA.cat, cities: DATA.cities, zips: DATA.zips })}><main class="explore">
-<header class="ex-head"><a class="pk-brand" href="${homeUrl(l)}">${esc(L.brand)}</a><h1>${esc(L.explore.title)}</h1>
+    + `<body class="page-map" ${cfgAttrs(l, { cat: DATA.cat, cities: DATA.cities, zips: DATA.zips })}>${subBar(l, `/${other(l)}/map/`)}<main class="explore">
+<header class="ex-head"><h1>${esc(L.explore.title)}</h1>
 <form class="search" data-search><input name="q" inputmode="search" autocomplete="postal-code" placeholder="${esc(L.explore.placeholder)}" aria-label="${esc(L.explore.placeholder)}"><button>${esc(L.explore.go)}</button></form>
 <div class="filters"><select name="status" aria-label="${esc(L.explore.filters.status)}"><option value="">${esc(L.explore.filters.status)}: ${esc(L.explore.filters.all)}</option>${Object.entries(L.explore.status).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>
 <select name="type" aria-label="${esc(L.explore.filters.type)}"><option value="">${esc(L.explore.filters.type)}: ${esc(L.explore.filters.all)}</option>${Object.entries(L.explore.type).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>
@@ -397,7 +403,7 @@ function mapPage(l) {
 function docPage(name, l) {
   const L = t(l), { meta, body } = frontmatter(read(`portal/content/${name}.${l}.md`)), url = `/${l}/${name}/`;
   const html = head({ l, title: `${meta.title} · ${L.brand}`, desc: meta.description, path: url, alt: { zh: `/zh/${name}/`, en: `/en/${name}/` } })
-    + `<body class="page-doc"><main class="doc"><p class="crumbs"><a href="${homeUrl(l)}">${esc(L.brand)}</a></p><h1>${esc(meta.title)}</h1>${md(body)}</main>${footer(l, `/${other(l)}/${name}/`)}</body></html>`;
+    + `<body class="page-doc">${subBar(l, `/${other(l)}/${name}/`)}<main class="doc"><h1>${esc(meta.title)}</h1>${md(body)}</main>${footer(l, `/${other(l)}/${name}/`)}</body></html>`;
   write(url + 'index.html', html);
   addSitemap({ zh: `/zh/${name}/`, en: `/en/${name}/` });
 }
@@ -436,7 +442,7 @@ const aiSearch = ['OAI-SearchBot', 'PerplexityBot', 'Claude-SearchBot'];
 const controlPaths = Object.entries(arm).filter(([, a]) => !a.rich).flatMap(([s]) => LANGS.map((l) => `/${l}/c/wa-${s}/`));
 write('robots.txt', [
   '# Roundabout Lab. Search and AI crawlers are welcome; see /llms.txt.',
-  ...(exp.enabled && controlPaths.length ? [`# GEO experiment (docs/architecture.md): these city pages are the control group for AI search crawlers until their wave starts.`, ...aiSearch.flatMap((ua) => [`User-agent: ${ua}`, ...controlPaths.map((x) => `Disallow: ${x}`), 'Allow: /', ''])] : []),
+  ...(exp.enabled && controlPaths.length ? [`# GEO experiment: these city pages are the control group for AI search crawlers until their wave starts.`, ...aiSearch.flatMap((ua) => [`User-agent: ${ua}`, ...controlPaths.map((x) => `Disallow: ${x}`), 'Allow: /', ''])] : []),
   'User-agent: *', 'Allow: /', 'Disallow: /assets/data/', '', `Sitemap: ${SITE}/sitemap.xml`, '',
 ].join('\n'));
 const urlXml = (loc, alt, lastmod) => `<url><loc>${SITE}${loc}</loc><lastmod>${lastmod}</lastmod>${Object.entries(alt).map(([k, v]) => `<xhtml:link rel="alternate" hreflang="${k === 'x' ? 'x-default' : HTML_LANG[k]}" href="${SITE}${v}"/>`).join('')}</url>`;

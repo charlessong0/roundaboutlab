@@ -43,7 +43,24 @@ function boot(el) {
   document.querySelectorAll('a[href="#how"], a[href="#numbers"]').forEach((a) => a.addEventListener('click', () => openFor(a.getAttribute('href'))));
   if (/^#(c-[\w-]+|how|numbers)$/.test(location.hash)) requestAnimationFrame(() => showText(location.hash));
   // the language links (bar and footer) are wired by lang.js: they keep the scene and remember the choice
-  document.querySelector('[data-act="share"]')?.addEventListener('click', () => openShare());
+  document.querySelector('[data-act="share"]')?.addEventListener('click', async () => {
+    beacon.touch('share_open');
+    const scene = ready ? win.app.getScene() : null;
+    const url = `${location.origin}${location.pathname}${scene ? `#${encodeScene(asShared(scene), relLoaded)}` : ''}`;
+    const { openShare } = await import('./share.js');
+    openShare({ win: ready ? win : null, doc: ready ? doc : null, url, S, qrSrc: `${cfg.qr}/qrcode.js`, inApp, beacon });
+  });
+  // the bar's Read: one tap from the sim to the text and back (scrolling past a full-screen sim is hard on phones)
+  const read = document.querySelector('.tb-read');
+  if (read) {
+    let inText = false;
+    new IntersectionObserver(([e]) => { inText = e.intersectionRatio < 0.15; read.textContent = inText ? read.dataset.up : read.dataset.down; read.classList.toggle('up', inText); }, { threshold: [0, 0.15, 0.5] }).observe(el);
+    read.addEventListener('click', (e) => { e.preventDefault(); (inText ? el : document.getElementById('read'))?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  }
+  // a secondary page's back button returns here, to this scene (lang.js)
+  const remember = () => { try { sessionStorage.setItem('rl.from', JSON.stringify({ url: location.pathname + location.hash, name: S.place, lang })); } catch {} };
+  remember(); addEventListener('pagehide', remember);
+  wirePanels();
 
   const say = (text, ms = 0) => { note.textContent = text; note.hidden = !text; if (ms) setTimeout(() => { if (note.textContent === text) note.hidden = true; }, ms); };
   const fail = (key) => {
@@ -181,37 +198,62 @@ function boot(el) {
     win.requestAnimationFrame(tick);
   }
 
-  // ---------------------------------------------------------------- share sheet
-  async function openShare() {
-    const SS = S.share;
-    const scene = ready ? win.app.getScene() : null;
-    const url = `${location.origin}${location.pathname}${scene ? `#${encodeScene(asShared(scene), relLoaded)}` : ''}`;
-    beacon.touch('share_open');
-    const dlg = document.createElement('dialog');
-    dlg.className = 'share';
-    dlg.innerHTML = `<form method="dialog" class="sh-close"><button aria-label="close">✕</button></form><h2>${SS.title}</h2>
-      <label class="sh-link"><span>${SS.link}</span><input readonly value="${url.replace(/"/g, '&quot;')}"></label>
-      <div class="sh-row"><button type="button" data-a="copy">${SS.copy}</button>${navigator.share ? `<button type="button" data-a="sys">${SS.system}</button>` : ''}</div>
-      ${ready ? `<h3>${SS.card}</h3><div class="sh-row"><label><input type="radio" name="qr" value="1" checked> ${SS.withQr}</label><label><input type="radio" name="qr" value="0"> ${SS.withoutQr}</label></div>
-      <div class="sh-row"><button type="button" data-a="card" class="primary">${SS.makeCard}</button></div><div class="sh-card"></div>` : ''}`;
-    document.body.appendChild(dlg);
-    dlg.addEventListener('close', () => dlg.remove());
-    dlg.showModal();
-    const input = dlg.querySelector('input[readonly]');
-    dlg.querySelector('[data-a="copy"]').addEventListener('click', async (e) => {
-      try { await navigator.clipboard.writeText(url); } catch { input.select(); document.execCommand?.('copy'); }
-      e.target.textContent = SS.copied; beacon.set('share', 'copy');
+  // ---------------------------------------------------------------- About / Near you: panels over the sim
+  // The sim sleeps under them and is exactly where it was when they close (✕, Esc, a tap outside, a swipe down or the
+  // browser's back); the pages inside are the site's own, in embedded mode (lang.js: no bar, links leave the panel).
+  function wirePanels() {
+    const P = S.panel;
+    if (!P) return;
+    let d = null, tab = null;
+    const frames = {};
+    const build = () => {
+      d = document.createElement('dialog');
+      d.className = 'panel';
+      d.innerHTML = `<div class="pn-head"><span class="grab" aria-hidden="true"></span><div class="seg pn-tabs" role="tablist"><button type="button" role="tab" data-tab="about">${P.about}</button><button type="button" role="tab" data-tab="near">${P.near}</button></div><button type="button" class="pn-x" aria-label="${P.close}">✕</button></div><div class="pn-body"></div>`;
+      document.body.appendChild(d);
+      d.querySelector('.pn-x').addEventListener('click', () => close());
+      d.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+      d.addEventListener('click', (e) => { if (e.target === d) close(); });
+      d.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => show(b.dataset.tab)));
+      import('./share.js').then(({ swipeToClose }) => swipeToClose(d, d.querySelector('.pn-head'), () => close()));
+    };
+    const show = (t, src) => {
+      tab = t;
+      d.querySelectorAll('[data-tab]').forEach((b) => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', String(b.dataset.tab === t)); });
+      const want = `${src || (t === 'about' ? P.aboutUrl : P.nearUrl)}${(src || '').includes('?') ? '&' : '?'}embed`;
+      if (!frames[t]) { frames[t] = Object.assign(document.createElement('iframe'), { title: t === 'about' ? P.about : P.near, src: want }); d.querySelector('.pn-body').appendChild(frames[t]); }
+      else if (src) frames[t].src = want;
+      for (const [k, f] of Object.entries(frames)) f.hidden = k !== t;
+    };
+    const open = (t, src) => {
+      if (!d) build();
+      show(t, src);
+      if (d.open) return;
+      d.showModal();
+      document.documentElement.classList.add('sheet-open');
+      history.pushState({ ...(history.state || {}), rlPanel: 1 }, '');
+      pauseFor('panel', true);
+      beacon.touch(`panel_${t}`);
+    };
+    const close = (fromHistory) => {
+      if (!d?.open) return;
+      d.close();
+      document.documentElement.classList.remove('sheet-open');
+      pauseFor('panel', false);
+      if (!fromHistory && history.state?.rlPanel) history.back();
+    };
+    addEventListener('popstate', () => { if (d?.open && !history.state?.rlPanel) close(true); });
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[data-panel]');
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault(); open(a.dataset.panel);
     });
-    dlg.querySelector('[data-a="sys"]')?.addEventListener('click', () => { navigator.share({ url, title: document.title }).then(() => beacon.set('share', 'system')).catch(() => {}); });
-    dlg.querySelector('[data-a="card"]')?.addEventListener('click', async (e) => {
-      e.target.disabled = true;
-      const { makeCard } = await import('./share.js');
-      const withQr = dlg.querySelector('input[name="qr"]:checked').value === '1';
-      const dataUrl = await makeCard({ win, doc, url, withQr, S, qrSrc: `${cfg.qr}/qrcode.js` });
-      const box = dlg.querySelector('.sh-card');
-      box.innerHTML = `<img alt="" src="${dataUrl}"><p class="hint">${SS.saveHint}</p>${inApp ? '' : `<a class="btn" download="roundabout-lab.jpg" href="${dataUrl}">${SS.download}</a>`}`;
-      e.target.disabled = false; beacon.set('poster', 1); beacon.set('share', 'card');
+    // the home page's search opens Near you with the query; a link inside a panel to the other one switches tabs
+    document.querySelector('#read form[data-search]')?.addEventListener('submit', (e) => {
+      e.preventDefault(); const q = new FormData(e.target).get('q') || '';
+      open('near', `${P.nearUrl}?q=${encodeURIComponent(q)}`);
     });
+    addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.source === 'rl-panel' && d?.open && (e.data.tab === 'about' || e.data.tab === 'near')) show(e.data.tab); });
   }
 }
 

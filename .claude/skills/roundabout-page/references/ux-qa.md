@@ -6,16 +6,16 @@ saves screenshots to `.cache/places/<id>/shots/<lang>-<w>x<h>-<state>.png`. A pa
 sufficient: **open the screenshots and review them yourself** against this checklist (use the Read tool on the PNGs).
 Fix, rebuild (`snapshots.mjs`, `page.mjs`), re-run `pack-check`, look again.
 
-The page layout itself is the engine's (inherited from Kirkland; see AGENTS.md "Page B"). Your levers are the pack's
+The page layout itself is the engine's (inherited from Kirkland; see the layout rules below). Your levers are the pack's
 geometry, labels, camera fit, scenes and text. If a layout problem can only be fixed in the frame, fix it generically
 and run the Kirkland regression.
 
-## Layout rules (from the project owner's rulings on Kirkland)
+## Layout rules (design rules from the Kirkland review)
 
 - **One reading direction, top to bottom**: the status card (word, clock, extra wait per car, cars in line, close
   calls) and the one-line scenario banner on top; the road in the middle; designs, play + timeline + speed, and the
   level-one actions at the bottom; the text below the sim. Never a side column: after comparing two versions on a phone, the
-  project owner called the sidebar version a wrong design, because the eye had to circle.
+  review judged the sidebar version a wrong design, because the eye had to circle.
 - **Level one**: designs, play / timeline / speed (one button cycling 1x / 5x / 20x), the what-if switch, side by side,
   stage a crash, Lab. **Level two (Lab)**: rush period, restart, sliders, fixes, camera, legend, options.
 - **Opens busy but not jammed**, at the opening clock, and the jam forms while you watch (about 3 minutes at 5x).
@@ -39,6 +39,11 @@ and run the Kirkland regression.
   right edge: turn 45 degrees, 2D / 3D, a compass needle (tap straightens); they must not cover the dock or a queue
   tag. The text opens from the sim's buttons ("Why?", a card's answer) and "↑ Back to the sim" returns. In the text,
   claims show the question plus one line and open on tap; numbers and method fold, each section on its own.
+- **The map keeps most of a phone screen**: on portrait phones the page bar is 44 px; the status card is one row
+  (word and clock, three numbers with short labels, `?`), the scenario banner one line, the dock three thin rows; the
+  road between them keeps at least 55% of the frame's height (`pack-check` reports it as `mapshare`). Desktop keeps the
+  full labels and the two-row status card. Two fingers sliding up tilt to 3D and down back towards top-down; the
+  2D / 3D button goes to a clearly 3D view (the place's own view, or 50 degrees when that view is nearly top-down).
 - **Language menu**: the page header's language control is a menu ("🌐 current language"); it keeps `&pack=`. No
   page.json field drives it.
 - **Labels never cover the road**; map tags avoid each other and the panels; on phones only tags with a real queue
@@ -57,7 +62,8 @@ First frame (`*-first`):
       show only tags with a real line, so road names may be missing there; that is by design.)
 - [ ] Traffic is moving and visibly busy, not jammed; the status word is "Busy" or "Slow", not "Jammed".
 - [ ] Status card, banner, dock and recenter pill inside the viewport, not overlapping each other or the road's centre.
-- [ ] View controls on the right edge, clear of the dock and of every queue tag (`pack-check` row `viewctl`).
+- [ ] View controls on the right edge, clear of the status card, the banner, the dock and every queue tag
+      (`pack-check` row `viewctl`).
 - [ ] Desktop: the scroll hint shows and reads as a teaser. Phone: the sim fills the screen under the page's bar.
 - [ ] Portrait: main road runs up the screen; nothing cut off at 360x640.
 - [ ] Places that open on the contrast: wide screens side by side, both cards readable; phones on the what-if design
@@ -73,8 +79,8 @@ Other states:
 - [ ] Lab open: covers the dock by design, closes cleanly.
 - [ ] Side by side: both halves readable; small cards do not cover the road.
 - [ ] Text section (`*-text`): headings are questions; first sentences answer; claims show the question plus one line;
-      numbers and method fold; tables wrap on phones; no raw `{{...}}` left; "↑ Back to the sim" shows and works
-      (`pack-check` row `backtosim`).
+      numbers and method fold; tables wrap on phones; no raw `{{...}}` left; the text opens from the sim ("Why?" on the
+      scenario card, `pack-check` row `opentext`) and "↑ Back to the sim" shows and works (row `backtosim`).
 - [ ] zh vs en at the same size: same controls in the same places.
 
 ## Judging "the jam forms while you watch"
@@ -87,20 +93,23 @@ hero clock. For a "today's design is fine" place, check the same in the what-if 
 5-minute samples from a headless run, are enough).
 
 ## Known traps
+- **Headless Chrome uses software GL** (`chromeArgs()` in `tools/browser.mjs`): forcing the GPU on a loaded laptop once
+  hung the whole machine. pack-check is slower for it; run one heavy browser or snapshot job at a time, and only the
+  frame-rate tools (`pack-perf.mjs`, `perf.mjs`) use the GPU.
 
-- **The Claude app's browser pane throttles when its window is in the background** (~1 fps, 1 s timers): a frozen
+- **An embedded browser preview throttles when its window is in the background** (~1 fps, 1 s timers): a frozen
   sim there is not a bug. Do visual checks headless (`pack-check`, `tools/browser.mjs`).
-- **Loaded machine**: other sessions may be running. Wall-clock fps and timing are unreliable; measure frames over sim
+- **Loaded machine**: other jobs may be running. Wall-clock fps and timing are unreliable; measure frames over sim
   time, or write "not measured reliably".
 - **Cached modules**: a stale `pack.js` or `data.json` in the browser cache makes a fix look like it did nothing. The
   repo's server sends `Cache-Control: no-store`; if you use another server, hard-reload or add a query string.
 - **Stale snapshots**: after any model change, re-run `snapshots.mjs --pack <id>` before judging the first frame.
-- **The user's own server on 8085**: never kill it; run yours on 8086 (`PORT=8086 node tools/serve.mjs`).
+- **Port 8085 may already be in use**: start yours with `PORT=8086 node tools/serve.mjs`; never kill a server you did
+  not start.
 - **Previewing**: automated checks (`pack-check`, `pack-perf`) start their own `tools/serve.mjs` on their own port;
   an agent never needs to start a preview server for them. A person previews with `PORT=8086 node tools/serve.mjs`
-  in their own terminal (8085 is often the user's server). Some agent harnesses forbid starting servers from a shell
-  and refuse edits to the shared `.claude/launch.json`: do not work around that; say which checks ran on the tools'
-  own server.
+  in their own terminal (port 8085 may already be in use). If your environment does not let you start servers, rely
+  on pack-check: do not work around that; say which checks ran on the tools' own server.
 - **Frame rate**: `node tools/pack-perf.mjs --pack <id>` measures frames per second and simulated seconds per second
   at 5x and 20x on a desktop and a phone viewport. On a loaded machine a pass still counts; a slow row says "not
   reliable" and is re-run on a quiet machine.

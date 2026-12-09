@@ -5,6 +5,7 @@ export const STR = {
     invite: '切换设计，看排队能不能消掉？',
     findNearby: '找你家附近的环岛', share: '分享', more: '看结论', langOther: 'EN', langOtherName: 'English',
     nearShort: '附近环岛', aboutShort: '说明', homeHint: '往下滑：这个仿真说明了什么？你家附近的环岛呢？', packHint: '往下滑：为什么会堵？换个设计会怎样？', backToSim: '↑ 回到仿真', unfold: '展开',
+    readDown: '↓ 解读', readUp: '↑ 仿真', back: '返回', close: '关闭',
     dataSub: (n) => `${['', '一', '两', '三', '四', '五', '六', '七', '八'][n] || `${n} `}种设计的数字、数据来源、模型没算什么`,
     loading: '正在加载实时仿真…', play: '开始仿真', sharedScene: '这是分享给你的那一刻 · 现在换个设计试试',
     videoScene: (code) => `这是视频 ${code} 结束的那一刻 · 现在换个设计试试`, restoring: '正在还原这个场景…',
@@ -17,9 +18,15 @@ export const STR = {
     updated: (d, v) => `更新于 ${d} · 模型版本 ${v}`,
     footer: { method: '方法与数据', about: '关于', privacy: '隐私', osm: '路网与环岛目录 © OpenStreetMap 贡献者（ODbL）' },
     shareSheet: {
-      title: '分享这个场景', link: '链接', copy: '复制链接', copied: '已复制', system: '用系统分享', card: '结果海报', makeCard: '生成海报',
-      withQr: '海报带二维码（发微信）', withoutQr: '不带二维码（发小红书）', saveHint: '长按图片保存', download: '下载图片',
-      scan: '长按识别二维码，打开这个场景', typeable: '手机浏览器打开',
+      title: '分享这一刻', link: '链接', copy: '复制链接', copied: '已复制', copyText: '复制文案', textCopied: '文案已复制', saved: '图片已保存，文案已复制。', system: '更多…', card: '结果海报', making: '正在生成海报…',
+      withQr: '海报带二维码', shareImage: '分享图片', saveImage: '保存图片', saveHint: '长按图片保存', download: '下载图片',
+      scan: '扫码打开这个场景', typeable: '手机浏览器打开', tryIt: '换个设计，自己试试',
+      // {placeholders} are filled in the browser (portal/static/share.js)
+      imageApp: '图片已准备好，文案已复制：打开{app}，选这张图，粘贴文案。', imageAppLong: '长按上面的图片保存，文案已复制：打开{app}发布。',
+      waits: '每车多等', queued: '{n} 辆车在排队', swap: '同一批车换成', unofficial: '示意性仿真 · 非官方', changed: '我改了：',
+      caption: '{when}，{place}（{design}）：每车多等 {delay}，{queued} 辆车在排队。{alt}你觉得哪种设计更好？自己换着试 👉 {url}',
+      captionAlt: '同一批车换成{name}：每车多等 {delay}。',
+      short: '{place}：每车多等 {delay}{alt}。换个设计自己试试：', shortAlt: '，换成{name}只要 {delay}',
     },
     explore: {
       title: '找你家附近的环岛', placeholder: '输入 ZIP（如 98033）或城市（如 贝尔维尤）', go: '搜索',
@@ -54,10 +61,11 @@ export const STR = {
     notFound: { h: '这个页面不存在', p: '可能链接打错了，或者这个场景已经下线。', home: '回首页' },
   },
   en: {
-    brand: 'Roundabout Lab', brandSub: '环岛实验室',
+    brand: 'Roundabout Lab', brandSub: '', // an English page shows no Chinese (the language menu names 中文 in its own script)
     invite: 'Switch designs. Does the queue clear?',
     findNearby: 'Find a roundabout near you', share: 'Share', more: 'Read the verdict', langOther: '中文', langOtherName: '中文',
     nearShort: 'Near you', aboutShort: 'About', homeHint: 'Scroll down: what does it show? What about the roundabout near you?', packHint: 'Scroll down: why does it jam? What would another design do?', backToSim: '↑ Back to the sim', unfold: 'More',
+    readDown: '↓ Read', readUp: '↑ Sim', back: 'Back', close: 'Close',
     dataSub: () => 'every design in numbers, the data, what the model leaves out',
     loading: 'Loading the live simulation…', play: 'Start the simulation', sharedScene: 'This is the moment someone shared · now try another design',
     videoScene: (code) => `This is where video ${code} ends · now try another design`, restoring: 'Restoring this scene…',
@@ -70,9 +78,15 @@ export const STR = {
     updated: (d, v) => `Updated ${d} · model version ${v}`,
     footer: { method: 'Method & data', about: 'About', privacy: 'Privacy', osm: 'Road network and roundabout catalog © OpenStreetMap contributors (ODbL)' },
     shareSheet: {
-      title: 'Share this scene', link: 'Link', copy: 'Copy link', copied: 'Copied', system: 'Share…', card: 'Result card', makeCard: 'Make a card',
-      withQr: 'With QR code', withoutQr: 'Without QR code', saveHint: 'Press and hold the image to save it', download: 'Download image',
-      scan: 'Scan to open this scene', typeable: 'Open in a browser',
+      title: 'Share this moment', link: 'Link', copy: 'Copy link', copied: 'Copied', copyText: 'Copy text', textCopied: 'Text copied', saved: 'Image saved and the text copied.', system: 'More…', card: 'Result card', making: 'Making the card…',
+      withQr: 'QR code on the card', shareImage: 'Share image', saveImage: 'Save image', saveHint: 'Press and hold the image to save it', download: 'Download image',
+      scan: 'Scan to open this scene', typeable: 'Open in a browser', tryIt: 'Switch the design, try it yourself',
+      // {placeholders} are filled in the browser (portal/static/share.js)
+      imageApp: 'Image ready and the text is copied: open {app}, pick the image, paste the text.', imageAppLong: 'Press and hold the image to save it; the text is copied. Then post it in {app}.',
+      waits: 'extra per car', queued: '{n} cars in line', swap: 'Same cars with', unofficial: 'Illustrative simulation · unofficial', changed: 'I changed: ',
+      caption: '{when} at {place} ({design}): {delay} extra per car, {queued} cars in line. {alt}Which design would you pick? Try it yourself 👉 {url}',
+      captionAlt: 'Same cars with {name}: {delay}. ',
+      short: '{place}: {delay} extra per car{alt}. Switch the design and see for yourself:', shortAlt: ', {delay} with {name}',
     },
     explore: {
       title: 'Find a roundabout near you', placeholder: 'ZIP (e.g. 98033) or city (e.g. Bellevue)', go: 'Search',

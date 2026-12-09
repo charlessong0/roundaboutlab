@@ -1,7 +1,7 @@
 # Building and checking a place
 
 The commands in order, what each writes, how long it takes, what "pass" looks like and what to do when it fails.
-Timings are from a busy 10-core laptop (load ~25); a quiet machine is 2-4x faster. Never judge performance from
+Timings are from a busy laptop; a quiet machine is 2-4x faster. Never judge performance from
 wall-clock time on a loaded machine.
 
 ## 1. Start the draft
@@ -20,18 +20,18 @@ existing folder (pass `--force` to overwrite the starter files; research files a
 
 ```
 npm run serve                       # tools/serve.mjs on :8085
-PORT=8086 node tools/serve.mjs      # if 8085 is already the user's server
+PORT=8086 node tools/serve.mjs      # if port 8085 is already in use (never kill a server you did not start)
 # while modelling (phases 3-5): the sim frame alone   http://localhost:8085/app.html?pack=<id>&lang=zh
 # from step 6 on (after tools/page.mjs): the page      http://localhost:8085/?pack=<id>&lang=zh
-                                    # (a person runs these in their own terminal; agents whose harness forbids
-                                    # starting servers rely on pack-check / pack-perf, which start their own)
+                                    # (a person runs these in their own terminal; if your environment does not
+                                    # let you start servers, rely on pack-check / pack-perf, which start their own)
 ```
 
 A fresh draft has no `data.json`, so the page URL shows nothing useful until `tools/page.mjs` has run (step 6); the
 frame URL works from the first `pack.js`. The page is `sim/index.html` around the frame `sim/app.html?pack=<id>`. Drafts are served at
 `/packs/<id>/` from `places/<id>/` (runtime files only: .js, .json, images). Responses are `no-store`, but reload
 with the cache disabled if a fix seems to do nothing. The frame can open without page data; the page needs
-`places/<id>/data.json` (step 6). The app's Browser pane throttles when hidden: check visuals headless (step 7).
+`places/<id>/data.json` (step 6). An embedded browser preview throttles when hidden: check visuals headless (step 7).
 
 ## 3. Model checks: `node tools/pack-sanity.mjs --pack <id>`
 
@@ -131,9 +131,9 @@ Kirkland's results should change.
 
 ## Before a draft can go live
 
-Going live is the user's decision and is done through the site container, never by the skill.
+Going live is the user's decision and goes through the site's release, which is done separately, never by the skill.
 `node tools/pack-promote.mjs <id>` prints what it would copy (`--yes` copies: runtime files to `sim/packs/<id>/`,
-manifest / page / content to `packs/<id>/`; it does not commit, release or deploy). The site container must first
+manifest / page / content to `packs/<id>/`; it does not commit, release or deploy). The site must first
 support packs other than Kirkland. As of December 2026 it does not; these are the exact places:
 
 - `tools/release.mjs`

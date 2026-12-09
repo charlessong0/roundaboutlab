@@ -26,8 +26,8 @@ one card's scene.
 
 **Engine:** <no engine change | changed <files>, generic; Kirkland regression passes> ; could not do: <list or "nothing">
 
-**To publish (your call, goes through the site container):** run `node tools/pack-promote.mjs <id> --yes` there, then the
-site's release; see `references/build.md` "what the container needs". Nothing was pushed or published.
+**To publish (your call, goes through the site's release):** run `node tools/pack-promote.mjs <id> --yes`, then the
+site's release; see `references/build.md` "Before a draft can go live". Nothing was pushed or published.
 
 **Committed:** <commit hash> — `places/<id>/` <+ engine files>.
 

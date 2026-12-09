@@ -1,7 +1,7 @@
 // Frame rate of a place in headless Chrome, measured on the page's sim frame (app.html?pack=<id>): frames per wall
 // second and simulated seconds per wall second while it plays at 5x and at 20x, on a desktop and a phone viewport.
 // It prints a verdict, not only numbers. On a loaded machine (1-minute load average above half the cores, as when
-// other sessions run simulations) a pass still counts (load only slows things down), but a slow row is reported as
+// other processes run simulations) a pass still counts (load only slows things down), but a slow row is reported as
 // "not reliable" instead of a failure: re-run it on a quiet machine.
 //   node tools/pack-perf.mjs --pack <id> [--port 8097] [--secs 6] [--sizes 1280x800,390x844]
 // Starts its own tools/serve.mjs (drafts in places/<id>/ are served at /packs/<id>/). Snapshots make it start fast.
@@ -11,7 +11,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
-import { chromeExe } from './browser.mjs';
+import { chromeExe, chromeArgs } from './browser.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { loadPack, packArg, DEFAULT_PACK } = await import(pathToFileURL(path.join(ROOT, 'tools/lib/pack.mjs')));
@@ -27,7 +27,7 @@ const load0 = os.loadavg()[0];
 
 const server = spawn(process.execPath, [path.join(ROOT, 'tools/serve.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 800));
-const browser = await chromium.launch({ executablePath: chromeExe(), args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ executablePath: chromeExe(), args: chromeArgs(true) });
 const rows = [];
 try {
   for (const [w, h] of SIZES) {

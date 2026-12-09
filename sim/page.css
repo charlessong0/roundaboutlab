@@ -141,9 +141,10 @@ details.sec[open] > summary::after { content: ' ▾'; }
   .doc { padding-top: 18px; }
 }
 
-/* the top bar on small phones: About becomes "?", everything a little tighter, so EN | 中文 and Share fit */
+/* the top bar on phones (any portrait phone, up to 480 px): thinner, About becomes "?", everything a little tighter */
 #helpLink .short { display: none; }
-@media (max-width: 420px) {
+@media (max-width: 480px) {
+  :root { --bar: 44px; }
   .bar { gap: 6px; padding: 0 8px; } .bar nav { gap: 5px; }
   .brand { gap: 7px; } .brand b { font-size: 14.5px; }
   #helpLink .long { display: none; } #helpLink .short { display: inline; } #helpLink { padding: 6px 10px; }

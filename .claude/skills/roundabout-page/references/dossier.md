@@ -11,18 +11,18 @@ appear on the page has an A or B source that you opened yourself.
 
 ## Stance
 
-- **Sceptical prior, neutral conclusion.** The project owner's instruction for Kirkland: research with a hostile
+- **Sceptical prior, neutral conclusion.** The framing for Kirkland: research with a hostile
   assumption; the conclusion can end up neutral. Look for what went wrong; then
   write what the evidence supports, including "tested and cleared".
-- **Definite statements, not a survey.** The project owner found the first Kirkland report too superficial: a citizen
+- **Definite statements, not a survey.** Review found the first Kirkland report too superficial: a citizen
   with an engineering background could not take a single definite conclusion from it. End with a short list of plain claims: which decisions were made on what evidence, which were
   guesswork, what is unfinished, whether it is salvageable and by what concrete change.
 - **Open the primary source** for anything that may reach the page. In Kirkland, search snippets were wrong several
   times: "summer 2027" belonged to a different project; figures for another megaproject were misquoted; several
   pages were dead (404/403/empty) and had to be removed. A snippet is a lead, not a source.
 - **Corrections from people who know the place are evidence.** When the user, or someone who drives it daily,
-  contradicts a finding, check it and regrade. In Kirkland the project owner pointed out that the big tech tenant was not part of the original justification; the
-  finding was verified against a city memo and downgraded.
+  contradicts a finding, check it and regrade. In Kirkland, review pointed out that the big tech tenant was not part
+  of the original justification; the finding was verified against a city memo and downgraded.
 
 ## The question list (answer every one)
 
@@ -136,7 +136,7 @@ Optional rows from Kirkland: labour commitments, relationships between contracto
 ## Practical handling
 
 - **Ask before downloading large files** (more than ~10 MB): state the file name, source and size. In Kirkland the
-  contractor's proposal was 117 MB and the project owner approved it explicitly.
+  contractor's proposal was 117 MB; it was downloaded only after approval.
 - **PDF text**: web fetchers often return raw PDF bytes. Download (after asking, if large) into a fresh, empty
   directory in the scratchpad and extract locally. On macOS without extra tools, PDFKit through JXA works:
   ```bash

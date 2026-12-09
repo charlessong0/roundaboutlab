@@ -1,7 +1,8 @@
 // Turn a draft place into a live one: copies places/<id>/'s runtime files (pack.js and every other .js / .json it
 // needs, data.json, images) to sim/packs/<id>/ and its manifest.json, page.json and content.*.md to packs/<id>/.
-// Prints the plan and does nothing without --yes. Publishing is the user's decision and needs the site container's
-// session (the container must support non-Kirkland packs first: references/build.md, "Before a draft can go live").
+// Prints the plan and does nothing without --yes. Publishing is the user's decision and goes through the site's
+// release, which is done separately (the site must support non-Kirkland packs first: references/build.md, "Before a
+// draft can go live").
 //   node tools/pack-promote.mjs <id>          show what would be copied
 //   node tools/pack-promote.mjs <id> --yes    copy (does not commit, release or deploy)
 import fs from 'node:fs';

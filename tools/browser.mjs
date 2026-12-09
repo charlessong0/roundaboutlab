@@ -12,3 +12,11 @@ export function chromeExe() {
   if (fs.existsSync(old)) return old;
   throw new Error('no Chrome for Playwright: run npx playwright install chromium');
 }
+
+// How the tools render. Forcing the GPU (Metal, blocklist ignored) once hung this laptop into a watchdog
+// reset (9 Dec 2026, during a pack-check run on a loaded machine), so tools that only need pixels (screenshots, layout
+// checks, videos, posters) use software GL. Slower, but it never touches the GPU driver. RL_GPU=1 opts back in;
+// frame-rate measurements (perf.mjs, pack-perf.mjs) pass gpu = true because software GL would measure the wrong thing.
+export function chromeArgs(gpu = process.env.RL_GPU === '1') {
+  return gpu ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+}

@@ -15,7 +15,7 @@ In WSDOT's terms it is an oblong roundabout: round at both ends with a long, nar
 
 ## Is this an official analysis?
 
-No. Roundabout Lab's simulation is an illustrative model made by a local resident, not affiliated with WSDOT or the City of Kirkland. It is for comparing designs side by side, not an engineering finding.
+No. Roundabout Lab's simulation is an independent, illustrative model, not affiliated with WSDOT or the City of Kirkland. It is for comparing designs side by side, not an engineering finding.
 
 ## Why does my drive feel different?
 

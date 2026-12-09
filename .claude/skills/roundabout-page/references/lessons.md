@@ -1,18 +1,19 @@
 # Lessons log (append-only)
 
 Every run of the skill reads this file at the start and appends one entry at the end, newest last. Do not edit or
-delete earlier entries; if a lesson turns out wrong, add a new entry that says so. Keep each entry short: what
-happened, what it cost, the rule it suggests, and whether the skill was changed (file and section). If a lesson
-should change the skill itself, say so in the hand-off report; the user decides.
+delete earlier entries; if a lesson turns out wrong, add a new entry that says so. (Redacting private details from an
+earlier entry is allowed.) Keep each entry short: what happened, what it cost, the rule it suggests, and whether the
+skill was changed (file and section). If a lesson should change the skill itself, say so in the hand-off report; the
+user decides.
 
 This file is published with the skill. Write entries in English; paraphrase what people said and never quote the
-project owner or any private individual; no names, addresses or personal details. (The public export refuses to run
-if a skill narrative file contains Chinese other than the term 网感.)
+person who asked for the run or any private individual; no names, addresses or personal details. (The public export
+refuses to run if a skill narrative file contains Chinese other than the term 网感.)
 
 ## Entry format
 
 ```
-## <place id>, <YYYY-MM-DD> (<agent / model>)
+## <place id>, <YYYY-MM-DD>   (add "(unattended run)" if no one reviewed it)
 - Result: <draft committed | too-odd | not worth a page yet> ; time <h> (intake / dossier / story / demand / model / numbers / text / QA)
 - Went well: <one or two lines>
 - Went wrong: <what, what it cost>
@@ -20,12 +21,12 @@ if a skill narrative file contains Chinese other than the term 网感.)
 - Skill change: <none | proposed: file §section | made: file §section>
 ```
 
-## kirkland, 2026-12-06..08 (five sessions; the page this skill was distilled from)
-- Result: live on roundaboutlab.com (via the site container); time not logged; several days across five conversations.
+## kirkland, 2026-12-06..08 (several days; the page this skill was distilled from)
+- Result: live on roundaboutlab.com (through the site's release); time not logged; several days.
 - Went well: hostile-auditor dossier before code; driver testimony turned into gates and then into the question;
   cause runs explained a surprising flip instead of tuning; placeholders + machine-checked claims; 3-seed averages with
   an on-screen seed closest to the mean; parallel page version B judged on a phone before replacing A.
-- Went wrong: modelled only the junction with data (the project owner's review: the peanut was missing, the whole
+- Went wrong: modelled only the junction with data (review found the peanut was missing and the whole
   structure was needed); an assumed one-lane
   interim layout produced a ~280 s headline that was not real; cars passed through each other, so every number changed
   when occupancy was fixed; lane choice had no behavioural reason; turn lanes timed as through lanes starved a left
@@ -36,7 +37,7 @@ if a skill narrative file contains Chinese other than the term 网感.)
   on the skeleton; never headline an unverified lane count; placeholders and claims from the first line of text.
 - Skill change: this skill (`references/kirkland-case.md` has the details).
 
-## osm-junction first test, 2026-12-08 (skill author)
+## osm-junction first test, 2026-12-08
 - Result: tool written and run on Kirkland and on Woodinville NE 171st St & 133rd Ave NE.
 - Went wrong: at Kirkland's 114th Ave NE / NE 85th St, OSM (data as of 2026-12-09) still maps the pre-2026 signal; only
   the peanut is a mapped ring. Kirkland's manifest coordinate for the 114th roundabout is ~330 m west of the OSM
@@ -45,7 +46,7 @@ if a skill narrative file contains Chinese other than the term 网感.)
   arms from `osm-junction`, not from the catalog.
 - Skill change: made: `references/intake.md` step 3.
 
-## woodinville-145th, 2026-12-08 (Claude Code / Opus 5.5, unattended skill test)
+## woodinville-145th, 2026-12-08 (unattended run)
 - Result: draft committed; time 1.5 h (intake 0.2 incl. one stop / dossier 0.1 / story 0.1 / demand 0.02 / model 0.45 /
   numbers 0.1 / text 0.05 / QA 0.4, half of it machine time).
 - Went well: WSDOT's public traffic-count GIS service gave 2025 AADT on the state-route arms in one query; a design

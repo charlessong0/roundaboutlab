@@ -1,7 +1,7 @@
 # Phase 3: demand
 
 Purpose: give the model a believable rush: how many cars arrive on each arm every 15 minutes and where they go.
-Use real data where it helps the story; otherwise labelled assumptions. The project owner's ruling: it need not be fully real;
+Use real data where it helps the story; otherwise labelled assumptions. Project rule: it need not be fully real;
 if real data adds nothing to the story, our own synthetic data is fine. Do not chase calibration.
 
 Output: `places/<id>/demand.js` (imported by `pack.js`), raw inputs in `places/<id>/data/` with a `SOURCES.md` or a

@@ -163,7 +163,7 @@ for (const pk of packs) {
 // 4. media: posters equal to the first live frame (same app, same default scene), per language and orientation
 if (!args.has('--no-media')) {
   const { chromium } = await import('playwright');
-  const { chromeExe } = await import('./browser.mjs');
+  const { chromeExe, chromeArgs } = await import('./browser.mjs'); // software GL unless RL_GPU=1: these only need pixels
   const exe = chromeExe();
   const app = path.join(OUT, 'app');
   const server = http.createServer((req, res) => {
@@ -175,7 +175,7 @@ if (!args.has('--no-media')) {
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
-  const browser = await chromium.launch({ executablePath: fs.existsSync(exe) ? exe : undefined, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+  const browser = await chromium.launch({ executablePath: fs.existsSync(exe) ? exe : undefined, args: chromeArgs() });
   const shots = [
     { name: 'poster-l', w: 1600, h: 1000, dpr: 1 },
     { name: 'poster-p', w: 430, h: 860, dpr: 2 },

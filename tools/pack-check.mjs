@@ -9,6 +9,8 @@
 //   opening    (places with config.openCompare / openSingle) wide screens open side by side, phones on that design
 //   overflow   no horizontal scroll on the page or in the frame
 //   layout     status card, scenario banner, dock (and the recenter pill once shown) inside the frame, not overlapping
+//   mapshare   portrait phones: the status card is one row (<= 64 px) and the road between the top cards and the dock
+//              keeps at least 55% of the frame's height
 //   scenes     every named scene in page.json opens: status() reports its design, variant and clock
 //   designs    each design switches (show)
 //   whatif     the dock's what-if switch reaches the level-one variant and back (when the period has one)
@@ -16,11 +18,12 @@
 //   crash      stage a crash: a car stops (or the frame says no car is moving)
 //   lab        Lab opens and Esc closes it
 //   ride       a queue tag starts ride-along (no tag on screen: a named scene that follows a car); Esc exits
-//   viewctl    the view controls (right edge: turn, 2D/3D, compass) are in view, clear of the dock and of every
-//              queue tag on screen
+//   viewctl    the view controls (right edge: turn, 2D/3D, compass) are in view, clear of the status card, the
+//              scenario banner, the dock and every queue tag on screen
 //   story      the scenario card opens and folds
 //   cards      each claim card's "see it" button scrolls up to the sim and opens its scene (a scene with `compare`:
 //              side by side on wide screens; on phones, for places with config.openSingle, the compared design alone)
+//   opentext   the text opens from the sim: "Why?" on the scenario card scrolls the page to the answer
 //   backtosim  in the text, "Back to the sim" shows and brings the sim back to the top
 //   controls   zh and en show the same set of controls (compared across languages at the end; the recenter pill and
 //              the ride card's exit depend on the camera, so they are left out)
@@ -29,7 +32,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
-import { chromeExe } from './browser.mjs';
+import { chromeExe, chromeArgs } from './browser.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { loadPack, packArg, DEFAULT_PACK } = await import(pathToFileURL(path.join(ROOT, 'tools/lib/pack.mjs')));
@@ -52,7 +55,7 @@ const expectOf = (s, narrow) => (s.compare && narrow && pack.config.openSingle ?
 
 const server = spawn(process.execPath, [path.join(ROOT, 'tools/serve.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 800));
-const browser = await chromium.launch({ executablePath: chromeExe(), args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ executablePath: chromeExe(), args: chromeArgs() });
 const results = []; // [lang, size, check, ok, detail]
 const controls = {}; // size -> lang -> sorted list
 const T_SCENE = 240000; // a scene may need a long catch-up on a loaded machine
@@ -105,6 +108,11 @@ async function run(lang, [w, h]) {
     const out = named.filter((k) => !inside(boxes[k]));
     const over = [['status', 'story'], ['status', 'dock'], ['story', 'dock']].filter(([a, b]) => hit(boxes[a], boxes[b]));
     rec('layout', !out.length && !over.length, `${out.length ? `outside or missing: ${out.join(', ')}; ` : ''}${over.length ? `overlap: ${over.map((x) => x.join('/')).join(', ')}` : 'status, banner, dock in view, apart'}`);
+    // portrait phones: the map is the app, so the panels stay thin
+    if (boxes.W <= 480 && boxes.H > boxes.W && boxes.status && boxes.dock) {
+      const sh = boxes.status.y1 - boxes.status.y0, top = Math.max(boxes.status.y1, boxes.story ? boxes.story.y1 : 0), share = (boxes.dock.y0 - top) / boxes.H;
+      rec('mapshare', sh <= 64 && share >= 0.55, `status card ${Math.round(sh)} px tall, road ${Math.round(share * 100)}% of the frame`);
+    }
     // view controls on the right edge: in view, clear of the dock and of every queue tag on screen
     const vcb = await app(() => {
       const box = (e) => { if (!e || e.style.display === 'none' || getComputedStyle(e).display === 'none') return null; const b = e.getBoundingClientRect(); return b.width && b.height ? { x0: b.left, y0: b.top, x1: b.right, y1: b.bottom } : null; };
@@ -112,7 +120,8 @@ async function run(lang, [w, h]) {
     });
     if (vcb.vc) {
       const under = vcb.tags.filter((x) => hit(vcb.vc, x.b)).map((x) => x.id.replace(/^tg-/, ''));
-      rec('viewctl', inside(vcb.vc) && !hit(vcb.vc, boxes.dock) && !under.length, !inside(vcb.vc) ? 'outside the frame' : hit(vcb.vc, boxes.dock) ? 'covers the dock' : under.length ? `covers queue tag(s): ${under.join(', ')}` : `in view, clear of the dock and ${vcb.tags.length} tag(s)`);
+      const panel = ['status', 'story', 'dock'].find((k) => hit(vcb.vc, boxes[k]));
+      rec('viewctl', inside(vcb.vc) && !panel && !under.length, !inside(vcb.vc) ? 'outside the frame' : panel ? `covers the ${panel === 'story' ? 'scenario banner' : panel === 'status' ? 'status card' : 'dock'}` : under.length ? `covers queue tag(s): ${under.join(', ')}` : `in view, clear of the status card, banner, dock and ${vcb.tags.length} tag(s)`);
     } else rec('viewctl', false, 'view controls missing');
     // recenter pill: zoom the camera in, the pill shows, inside and clear of the dock
     const pill = await app(async () => {
@@ -221,8 +230,19 @@ async function run(lang, [w, h]) {
       } catch (e) { rec(`card ${c.id}`, false, `scene ${c.scene} did not open: ${String(e.message).split('\n')[0]}`); }
       await fr.press('body', 'Escape').catch(() => {});
     }
+    // the text opens from the sim: "Why?" on the scenario card (the page's question) scrolls the page to the answer
+    let opened = false;
+    if (await app(() => !document.getElementById('story').hidden)) {
+      await app(() => window.app.storyAt('hero')); await pg.waitForTimeout(300);
+      if (await app(() => document.getElementById('story').classList.contains('compact'))) { await fr.click('#syQ'); await pg.waitForTimeout(300); }
+      if (await app(() => { const b = document.getElementById('syMore'); return !!b && !b.hidden && b.getBoundingClientRect().height > 0; })) {
+        await fr.click('#syMore'); await pg.waitForTimeout(1500);
+        opened = await pg.evaluate(() => Math.abs(document.getElementById('hero')?.getBoundingClientRect().top ?? 1e9) < 120);
+      }
+    }
+    rec('opentext', opened, opened ? '"Why?" on the scenario card scrolls the page to the answer' : 'the text did not open from the sim');
     // the text section
-    await pg.evaluate(() => document.getElementById('hero')?.scrollIntoView({ block: 'start' }));
+    if (!opened) await pg.evaluate(() => document.getElementById('hero')?.scrollIntoView({ block: 'start' }));
     await pg.waitForTimeout(400);
     await shot('text', pg);
     // "Back to the sim": shows once the sim is scrolled away, and brings it back to the top

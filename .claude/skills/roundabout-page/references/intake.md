@@ -87,8 +87,8 @@ OSM is the geometry source, but it lags and it simplifies. Known traps, all seen
 Scope is a list of junctions plus the boundaries around them. Rules:
 
 1. **Start from what locals call it**, not from what has data. Look at the dossier's names (phase 1 may refine this;
-   it is fine to come back). Kirkland's first model covered the one junction with counts; the project owner's review
-   was that the peanut was missing and the whole structure was needed. The final scope was two roundabouts, the ~140 m link between them, and the
+   it is fine to come back). Kirkland's first model covered the one junction with counts; review found
+   that the peanut was missing and the whole structure was needed. The final scope was two roundabouts, the ~140 m link between them, and the
    freeway ramps.
 2. **Include a neighbouring junction** if it is within ~400 m on the same main road *and* either locals name both
    together, or queues regularly connect them (one's queue reaches the other at peak), or the agency built them as

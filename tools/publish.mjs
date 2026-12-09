@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { TEXT, findIn, loadPatterns } from './privacy.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const deploy = process.argv.includes('--deploy');
@@ -35,6 +36,14 @@ for (const r of reg.releases) if (!fs.existsSync(path.join(relDir, r.rel))) thro
 
 run(process.execPath, ['portal/build.mjs', '--rel', rel], { env: process.env });
 run(process.execPath, ['tools/validate-pack.mjs']);
+// nothing personal and no agent-workflow traces on the site: every text file of dist/ (releases included)
+{
+  const PRIVATE_ON_SITE = (await loadPatterns()).site;
+  const hits = [], walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (TEXT.test(e.name)) for (const h of findIn(fs.readFileSync(f, 'utf8'), PRIVATE_ON_SITE)) hits.push(`${path.relative(ROOT, f)}: ${h}`); } };
+  walk(path.join(ROOT, 'dist'));
+  if (hits.length) { console.error(`not published: private details on the site (tools/privacy.mjs):\n  ${hits.slice(0, 30).join('\n  ')}`); process.exit(1); }
+  console.log('privacy: dist/ clean');
+}
 if (!deploy) { console.log(`built dist/ for ${rel}. Preview: node tools/serve-dist.mjs, then http://localhost:8090. Deploy: node tools/publish.mjs --deploy`); process.exit(0); }
 
 run('npx', ['wrangler', 'pages', 'deploy', 'dist', '--project-name', process.env.RL_PAGES_PROJECT || 'roundaboutlab', '--branch', 'main', '--commit-dirty=true']);
