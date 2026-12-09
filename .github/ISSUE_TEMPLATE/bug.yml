@@ -1,0 +1,20 @@
+name: Something looks wrong
+description: A bug, an odd car, a number that doesn't add up
+labels: ["bug"]
+body:
+  - type: input
+    id: link
+    attributes:
+      label: Share link of the moment
+      description: Press Share in the sim and paste the link; it replays the same cars, vehicle for vehicle
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: e.g. iPhone 15, Safari 18 / in the WeChat app

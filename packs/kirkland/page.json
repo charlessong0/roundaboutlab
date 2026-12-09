@@ -1,0 +1,471 @@
+{
+  "schema": "page-b/0",
+  "note": "The roundabout page (sim/index.html locally; the site renders it from this file): the one question, the hero comparison, named scenes and claim cards. Text placeholders: {{PM.<design>.*}} / {{cause.PM.<design>.<variant>.*}} are the release's 3-seed averages (as on page A); {{scene.<name>.*}} are the on-screen numbers of that named scene (seed in sim/b/config.js) at its clock. tools/page.mjs fills them for the local preview (sim/data.json) and checks the claims; the site's build does the same from the release.",
+  "meta": {
+    "zh": {
+      "title": "Kirkland 85 街晚高峰堵车：是环岛的锅，还是 I-405 的锅？",
+      "description": "按 Roundabout Lab 的仿真（2022 年实测车流）：I-405 不堵时，从 120th 来的车每车只多等 {{cause.PM.interim2026.noRamp.legs.E85}}；Kirkland Way 还是要 {{cause.PM.interim2026.noRamp.legs.S}}。同一批车，一键切换看看。"
+    },
+    "en": {
+      "title": "Kirkland's NE 85th evening jam: the roundabout or I-405?",
+      "description": "Roundabout Lab simulation with 2022 counted traffic: with I-405 flowing, cars from 120th wait {{cause.PM.interim2026.noRamp.legs.E85}} extra instead of {{PM.interim2026.legs.E85}}; Kirkland Way still waits {{cause.PM.interim2026.noRamp.legs.S}}. Same cars, one switch."
+    }
+  },
+  "hero": {
+    "question": {
+      "zh": "晚高峰堵在这里，是环岛的锅，还是 I-405 的锅？",
+      "en": "The evening jam here: the roundabout's fault, or I-405's?"
+    },
+    "banner": {
+      "zh": "环岛还是 I-405 的锅？",
+      "en": "Roundabout or I-405 to blame?"
+    },
+    "kicker": {
+      "zh": "Kirkland · NE 85th St × 114th Ave NE × I-405",
+      "en": "Kirkland · NE 85th St × 114th Ave NE × I-405"
+    },
+    "worlds": [
+      {
+        "id": "jam",
+        "scene": "hero",
+        "design": "interim2026",
+        "variant": null,
+        "label": {
+          "zh": "I-405 照常堵",
+          "en": "I-405 jammed"
+        },
+        "sub": {
+          "zh": "现实",
+          "en": "as usual"
+        }
+      },
+      {
+        "id": "flow",
+        "scene": "heroFlow",
+        "design": "interim2026",
+        "variant": "noRamp",
+        "label": {
+          "zh": "I-405 不堵",
+          "en": "I-405 flowing"
+        },
+        "sub": {
+          "zh": "假设",
+          "en": "what if"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "leg": "E85",
+        "label": {
+          "zh": "从 120th 来",
+          "en": "From 120th Ave"
+        }
+      },
+      {
+        "leg": "S",
+        "label": {
+          "zh": "Kirkland Way",
+          "en": "Kirkland Way"
+        }
+      },
+      {
+        "leg": "total",
+        "label": {
+          "zh": "整段路排队",
+          "en": "Cars in line, whole road"
+        }
+      }
+    ],
+    "tip": {
+      "zh": "点上面任一列，地图切到那个世界：同一批车、同一时刻，只差 I-405 堵不堵。",
+      "en": "Tap either column to switch the map to that world: the same cars at the same moment, only I-405 differs."
+    },
+    "answer": {
+      "zh": "**两个都有锅，各管一段。**按 Roundabout Lab 的仿真，I-405 不堵时，从 120th 来的车最忙一小时每车只多等 {{cause.PM.interim2026.noRamp.legs.E85}}（现在 {{PM.interim2026.legs.E85}}）；Kirkland Way 却还要 {{cause.PM.interim2026.noRamp.legs.S}}，那是 114th 环岛自己的问题。",
+      "en": "**Both, each on its own side.** In Roundabout Lab's simulation, with I-405 flowing, cars from 120th wait {{cause.PM.interim2026.noRamp.legs.E85}} extra in the busiest hour (today {{PM.interim2026.legs.E85}}); Kirkland Way still waits {{cause.PM.interim2026.noRamp.legs.S}}, and that is the 114th roundabout itself."
+    },
+    "short": {
+      "zh": "看它怎么堵起来。点下面「I-405 不堵」，同一批车切到高速不堵的平行世界，看哪边的队消了。",
+      "en": "Watch it jam up. Tap “I-405 flowing” below to send the same cars into a world where the freeway flows, and see which lines go away."
+    },
+    "cta": {
+      "zh": "直接看 5:40 PM",
+      "en": "Jump to 5:40 PM"
+    }
+  },
+  "scenes": {
+    "hero": {
+      "design": "interim2026",
+      "period": "PM",
+      "t": "17:40",
+      "cam": "overview"
+    },
+    "heroFlow": {
+      "design": "interim2026",
+      "variant": "noRamp",
+      "period": "PM",
+      "t": "17:40",
+      "cam": "overview"
+    },
+    "kw": {
+      "design": "interim2026",
+      "period": "PM",
+      "t": "17:40",
+      "follow": {
+        "leg": "S",
+        "pos": "back"
+      }
+    },
+    "ramp": {
+      "design": "interim2026",
+      "period": "PM",
+      "t": "17:40",
+      "follow": {
+        "leg": "NBonQ"
+      }
+    },
+    "y2022": {
+      "design": "signal2022",
+      "period": "PM",
+      "t": "17:40",
+      "cam": "overview"
+    },
+    "lights": {
+      "design": "signal2027",
+      "period": "PM",
+      "t": "17:40",
+      "cam": "overview"
+    },
+    "am": {
+      "design": "interim2026",
+      "period": "AM",
+      "t": "08:20",
+      "follow": {
+        "leg": "N",
+        "pos": "back"
+      }
+    },
+    "y2027": {
+      "design": "final2027",
+      "period": "PM",
+      "t": "17:40",
+      "cam": "overview"
+    }
+  },
+  "cards": [
+    {
+      "id": "kw",
+      "scene": "kw",
+      "q": {
+        "zh": "Kirkland Way 为什么排这么长？",
+        "en": "Why is the Kirkland Way line so long?"
+      },
+      "short": {
+        "zh": "114th 环岛自己的问题：两条环道要同时有空档才进得去。I-405 不堵、120th 没灯，也还要多等 {{cause.PM.interim2026.neither.legs.S}}。",
+        "en": "The 114th roundabout itself: both circulating lanes need a gap at once. Even with I-405 flowing and no signal at 120th, {{cause.PM.interim2026.neither.legs.S}} extra per car."
+      },
+      "a": {
+        "zh": "按 Roundabout Lab 的仿真，这是 114th 环岛自己的问题：从 Kirkland Way 出来要切进一个两条道都一直有车的环岛，两条道同时有空档才进得去。即使 I-405 不堵、120th 也没有红绿灯，最忙一小时每车还要多等 {{cause.PM.interim2026.neither.legs.S}}。",
+        "en": "In Roundabout Lab's simulation it is the 114th roundabout itself: leaving Kirkland Way you have to cut into two circulating lanes that are never empty, and both need a gap at once. Even with I-405 flowing and no signal at 120th, each car still waits {{cause.PM.interim2026.neither.legs.S}} extra in the busiest hour."
+      },
+      "now": {
+        "zh": "{{scene.kw.clock}}：排队 {{scene.kw.S.q}} 辆。跟着的这辆车，从排上队到开出去要 {{scene.kw.ride.total}}。",
+        "en": "{{scene.kw.clock}}: {{scene.kw.S.q}} cars in line. The car you ride with takes {{scene.kw.ride.total}} from joining the line to driving off."
+      },
+      "avg": {
+        "zh": "最忙一小时平均（3 组随机车流）每车多等 {{PM.interim2026.legs.S}}；2022 年红绿灯时 {{PM.signal2022.legs.S}}。",
+        "en": "Busiest-hour average (3 random arrival sets): {{PM.interim2026.legs.S}} extra per car; {{PM.signal2022.legs.S}} with the 2022 lights."
+      },
+      "cta": {
+        "zh": "跟一辆排队的车",
+        "en": "Ride with a car in that line"
+      }
+    },
+    {
+      "id": "e85",
+      "scene": "ramp",
+      "q": {
+        "zh": "从 120th 往西开，为什么也堵？",
+        "en": "Why does it back up coming west from 120th?"
+      },
+      "short": {
+        "zh": "I-405 北向入口的排队倒灌回花生环岛。I-405 不堵时每车只多等 {{cause.PM.interim2026.noRamp.legs.E85}}，现在 {{PM.interim2026.legs.E85}}。",
+        "en": "The northbound I-405 on-ramp line backs into the peanut. With I-405 flowing, {{cause.PM.interim2026.noRamp.legs.E85}} extra per car instead of {{PM.interim2026.legs.E85}}."
+      },
+      "a": {
+        "zh": "按 Roundabout Lab 的仿真，主要是 I-405 北向入口的排队倒灌：高速堵车时，匝道只能按主线放行的速度进车，排队一路退回花生环岛，从 120th 过来的车跟着堵。假设 I-405 不堵，这个方向最忙一小时每车只多等 {{cause.PM.interim2026.noRamp.legs.E85}}，而不是 {{PM.interim2026.legs.E85}}。",
+        "en": "In Roundabout Lab's simulation it is mostly the northbound I-405 on-ramp backing up: when the freeway is slow the ramp takes cars only as fast as the freeway lets them in, the line backs into the peanut, and traffic from 120th stalls behind it. With I-405 flowing, this direction waits {{cause.PM.interim2026.noRamp.legs.E85}} extra per car in the busiest hour, not {{PM.interim2026.legs.E85}}."
+      },
+      "now": {
+        "zh": "{{scene.hero.clock}}：从 120th 来每车多等 {{scene.hero.E85.d}}，I-405 不堵时 {{scene.heroFlow.E85.d}}。入口匝道上排着 {{scene.hero.nbOnQ}} 辆，跟着队尾那辆要 {{scene.ramp.ride.total}} 才上得了高速。",
+        "en": "{{scene.hero.clock}}: {{scene.hero.E85.d}} extra per car from 120th, {{scene.heroFlow.E85.d}} with I-405 flowing. {{scene.hero.nbOnQ}} cars wait on the on-ramp; the last one takes {{scene.ramp.ride.total}} to reach the freeway."
+      },
+      "avg": {
+        "zh": "I-405 晚高峰有多堵是模型的假设（入口每小时放行 900 辆），不是实测。",
+        "en": "How jammed I-405 is in the evening is an assumption of the model (the on-ramp lets 900 cars an hour in), not a measurement."
+      },
+      "cta": {
+        "zh": "跟上入口匝道的队尾",
+        "en": "Ride with the last car on the on-ramp"
+      }
+    },
+    {
+      "id": "y2022",
+      "scene": "y2022",
+      "q": {
+        "zh": "换回 2022 年的红绿灯会更好吗？",
+        "en": "Would the 2022 lights be better?"
+      },
+      "short": {
+        "zh": "平均好一些，主要好在 Kirkland Way：每车多等 {{PM.signal2022.delay}}，现在 {{PM.interim2026.delay}}。",
+        "en": "Somewhat better on average, mostly for Kirkland Way: {{PM.signal2022.delay}} extra per car against {{PM.interim2026.delay}} today."
+      },
+      "a": {
+        "zh": "按 Roundabout Lab 的仿真，平均来说会好一些，主要好在 Kirkland Way。同一批 2022 年的晚高峰车流，旧的红绿灯加苜蓿叶最忙一小时平均每车多等 {{PM.signal2022.delay}}，现在的环岛是 {{PM.interim2026.delay}}；Kirkland Way 是 {{PM.signal2022.legs.S}} 对 {{PM.interim2026.legs.S}}。旧立交也逃不掉 I-405 的排队：没有它，2022 年会是 {{cause.PM.signal2022.noRamp.delay}}。",
+        "en": "In Roundabout Lab's simulation, somewhat better on average, mostly for Kirkland Way. With the same 2022 evening traffic, the old lights and cloverleaf average {{PM.signal2022.delay}} of extra wait per car in the busiest hour against {{PM.interim2026.delay}} for today's roundabouts; Kirkland Way {{PM.signal2022.legs.S}} against {{PM.interim2026.legs.S}}. The old interchange suffered from the I-405 line too: without it, 2022 would average {{cause.PM.signal2022.noRamp.delay}}."
+      },
+      "now": {
+        "zh": "{{scene.y2022.clock}}：每车多等 {{scene.y2022.delay}}，排队 {{scene.y2022.totalQ}} 辆；现在的环岛同一时刻是 {{scene.hero.delay}}、{{scene.hero.totalQ}} 辆。",
+        "en": "{{scene.y2022.clock}}: {{scene.y2022.delay}} extra per car, {{scene.y2022.totalQ}} cars in line; today's roundabouts at the same moment: {{scene.hero.delay}}, {{scene.hero.totalQ}} cars."
+      },
+      "avg": {
+        "zh": "数字是 3 组随机车流的平均；单看一组，两种设计的差距能差一倍。",
+        "en": "Averages over 3 random arrival sets; any single set can show half or double the gap."
+      },
+      "cta": {
+        "zh": "看 2022 年的同一时刻",
+        "en": "See 2022 at the same moment"
+      }
+    },
+    {
+      "id": "lights",
+      "scene": "lights",
+      "q": {
+        "zh": "那全改成红绿灯呢？",
+        "en": "What about signals everywhere?"
+      },
+      "short": {
+        "zh": "差很多：平均每车多等 {{PM.signal2027.delay}}，现在的环岛是 {{PM.interim2026.delay}}。",
+        "en": "Much worse: {{PM.signal2027.delay}} extra per car, against {{PM.interim2026.delay}} for today's roundabouts."
+      },
+      "a": {
+        "zh": "按 Roundabout Lab 的仿真，会差很多。在 I-405 桥下只设一个红绿灯路口（2019 年的信号灯方案），晚高峰放不过来：平均每车多等 {{PM.signal2027.delay}}，现在的环岛是 {{PM.interim2026.delay}}。早高峰也是 {{AM.signal2027.delay}} 对 {{AM.interim2026.delay}}。",
+        "en": "In Roundabout Lab's simulation, much worse. A single signalised junction under I-405 (the 2019 signal concept) cannot clear the evening rush: {{PM.signal2027.delay}} of extra wait per car, against {{PM.interim2026.delay}} for today's roundabouts. Mornings too: {{AM.signal2027.delay}} against {{AM.interim2026.delay}}."
+      },
+      "now": {
+        "zh": "{{scene.lights.clock}}：排队 {{scene.lights.totalQ}} 辆，每车多等 {{scene.lights.delay}}。",
+        "en": "{{scene.lights.clock}}: {{scene.lights.totalQ}} cars in line, {{scene.lights.delay}} extra per car."
+      },
+      "avg": null,
+      "cta": {
+        "zh": "看看全改红绿灯",
+        "en": "See it with signals"
+      }
+    },
+    {
+      "id": "am",
+      "scene": "am",
+      "q": {
+        "zh": "早高峰也这么堵吗？",
+        "en": "Is the morning rush as bad?"
+      },
+      "short": {
+        "zh": "轻得多：每车多等 {{AM.interim2026.delay}}。最慢的是从 114th Ave 南下进环岛的车。",
+        "en": "Far lighter: {{AM.interim2026.delay}} extra per car. Slowest: cars coming south on 114th Ave."
+      },
+      "a": {
+        "zh": "按 Roundabout Lab 的仿真，早高峰轻得多：现在的环岛最忙一小时平均每车多等 {{AM.interim2026.delay}}，2022 年红绿灯是 {{AM.signal2022.delay}}。最慢的是从 114th Ave 南下进环岛的车，每车 {{AM.interim2026.legs.N}}。",
+        "en": "In Roundabout Lab's simulation, far lighter: {{AM.interim2026.delay}} of extra wait per car in the busiest hour with today's roundabouts, {{AM.signal2022.delay}} with the 2022 lights. The slowest are cars coming south on 114th Ave, at {{AM.interim2026.legs.N}} each."
+      },
+      "now": {
+        "zh": "{{scene.am.clock}}：114th Ave 排队 {{scene.am.N.q}} 辆，每车多等 {{scene.am.N.d}}。",
+        "en": "{{scene.am.clock}}: {{scene.am.N.q}} cars in line on 114th Ave, {{scene.am.N.d}} extra per car."
+      },
+      "avg": null,
+      "cta": {
+        "zh": "看早高峰",
+        "en": "See the morning rush"
+      }
+    },
+    {
+      "id": "y2027",
+      "scene": "y2027",
+      "q": {
+        "zh": "2027 年完工后会好吗？",
+        "en": "Will it be better when it is finished in 2027?"
+      },
+      "short": {
+        "zh": "差不多一样：现在已经是两条车道，2027 主要是最终画线。",
+        "en": "About the same: today's roundabouts already have two lanes; 2027 is mostly final striping."
+      },
+      "a": {
+        "zh": "按 Roundabout Lab 的仿真，差不多一样。现在的临时环岛已经是两条车道，2027 年主要是最终画线，所以模型里两者车道相同、结果相同（每车多等 {{PM.final2027.delay}}）。2027 年真正新增的是公交和收费快车道的直连匝道，只有公交车和收费道车辆能用，模型没有模拟。想看 Kirkland Way 加一条右转专用道会怎样，可以在实验室里试。",
+        "en": "In Roundabout Lab's simulation, about the same. Today's interim roundabouts already have two lanes and 2027 is mostly final striping, so the model gives both the same lanes and the same result ({{PM.final2027.delay}} extra per car). What 2027 really adds are direct-access ramps for buses and express toll lanes, which only those vehicles use and the model leaves out. To see what a right-turn bypass on Kirkland Way would do, try it in the Lab."
+      },
+      "now": null,
+      "avg": null,
+      "cta": {
+        "zh": "看 2027",
+        "en": "See 2027"
+      }
+    }
+  ],
+  "claims": [
+    {
+      "says": "hero: with I-405 flowing, the wait from 120th mostly goes away (averages)",
+      "a": "cause.PM.interim2026.noRamp.legs.E85",
+      "op": "<",
+      "b": "PM.interim2026.legs.E85",
+      "f": 0.5
+    },
+    {
+      "says": "hero: with I-405 flowing, Kirkland Way still waits most of its time (averages)",
+      "a": "cause.PM.interim2026.noRamp.legs.S",
+      "op": ">",
+      "b": "PM.interim2026.legs.S",
+      "f": 0.6
+    },
+    {
+      "says": "hero: the screen shows the same at the hero moment (from 120th)",
+      "a": "scene.heroFlow.E85.d",
+      "op": "<",
+      "b": "scene.hero.E85.d",
+      "f": 0.5
+    },
+    {
+      "says": "hero: the screen shows the same at the hero moment (Kirkland Way)",
+      "a": "scene.heroFlow.S.d",
+      "op": ">",
+      "b": "scene.hero.S.d",
+      "f": 0.6
+    },
+    {
+      "says": "kw: Kirkland Way stays long without either boundary",
+      "a": "cause.PM.interim2026.neither.legs.S",
+      "op": ">",
+      "b": "PM.interim2026.legs.S",
+      "f": 0.6
+    },
+    {
+      "says": "y2022: the 2022 lights were better on average",
+      "a": "PM.signal2022.delay",
+      "op": "<",
+      "b": "PM.interim2026.delay"
+    },
+    {
+      "says": "y2022: mostly for Kirkland Way",
+      "a": "PM.signal2022.legs.S",
+      "op": "<",
+      "b": "PM.interim2026.legs.S",
+      "f": 0.6
+    },
+    {
+      "says": "y2022: the old interchange suffered from the I-405 line too",
+      "a": "cause.PM.signal2022.noRamp.delay",
+      "op": "<",
+      "b": "PM.signal2022.delay",
+      "f": 0.9
+    },
+    {
+      "says": "lights: much worse in the evening",
+      "a": "PM.signal2027.delay",
+      "op": ">",
+      "b": "PM.interim2026.delay",
+      "f": 1.5
+    },
+    {
+      "says": "lights: and in the morning",
+      "a": "AM.signal2027.delay",
+      "op": ">",
+      "b": "AM.interim2026.delay",
+      "f": 1.5
+    },
+    {
+      "says": "am: the morning is far lighter",
+      "a": "AM.interim2026.delay",
+      "op": "<",
+      "b": "PM.interim2026.delay",
+      "f": 0.5
+    },
+    {
+      "says": "am: 114th Ave is the slowest in the morning",
+      "a": "AM.interim2026.legs.N",
+      "op": ">",
+      "b": "AM.interim2026.worstDelay",
+      "f": 0.999
+    },
+    {
+      "says": "y2027: about the same as today",
+      "a": "PM.final2027.delay",
+      "op": "<",
+      "b": "PM.interim2026.delay",
+      "f": 1.1
+    },
+    {
+      "says": "y2027: about the same as today (lower bound)",
+      "a": "PM.final2027.delay",
+      "op": ">",
+      "b": "PM.interim2026.delay",
+      "f": 0.9
+    }
+  ],
+  "ui": {
+    "zh": {
+      "brand": "环岛实验室",
+      "langOther": "EN",
+      "share": "分享",
+      "cardsTitle": "本地人常问",
+      "seeInSim": "在仿真里看",
+      "onScreen": "画面",
+      "average": "平均",
+      "perCar": "每车多等",
+      "cars": "辆",
+      "loading": "正在载入仿真…",
+      "nowShowing": "正在看",
+      "dataTitle": "数字和方法",
+      "designsTitle": "四种设计，晚高峰和早高峰",
+      "th": {
+        "design": "设计",
+        "delay": "平均每车多等",
+        "worst": "最堵的方向",
+        "queue": "平均排队"
+      },
+      "am": "早高峰",
+      "pm": "晚高峰",
+      "seedNote": "画面用的是 3 组随机车流里最接近平均的一组（#{{seed}}），所以屏幕上的数和文字里的平均讲的是同一件事。",
+      "disclaimer": "示意性仿真，并非工程研究，与 WSDOT 和 Kirkland 市政府无关。",
+      "version": "模型版本 {{rel}}",
+      "protoNote": "页面 B（原型）· 页面 A 不变",
+      "scrollHint": "往下滑：为啥这么堵？换回红绿灯会怎样？"
+    },
+    "en": {
+      "brand": "Roundabout Lab",
+      "langOther": "中文",
+      "share": "Share",
+      "cardsTitle": "What locals ask",
+      "seeInSim": "See it in the sim",
+      "onScreen": "On screen",
+      "average": "Average",
+      "perCar": "extra wait per car",
+      "cars": "cars",
+      "loading": "Loading the simulation…",
+      "nowShowing": "Showing",
+      "dataTitle": "Numbers and method",
+      "designsTitle": "Four designs, evening and morning rush",
+      "th": {
+        "design": "Design",
+        "delay": "Extra wait per car",
+        "worst": "Worst direction",
+        "queue": "Cars in line"
+      },
+      "am": "Morning rush",
+      "pm": "Evening rush",
+      "seedNote": "The screen shows the one of the 3 random arrival sets closest to the average (#{{seed}}), so the numbers on screen and the averages in the text tell the same story.",
+      "disclaimer": "Illustrative simulation, not an engineering study; not affiliated with WSDOT or the City of Kirkland.",
+      "version": "Model version {{rel}}",
+      "protoNote": "Page B (prototype) · page A unchanged",
+      "scrollHint": "Scroll down: why does it jam? Would lights be better?"
+    }
+  }
+}

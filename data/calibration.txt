@@ -1,0 +1,18 @@
+interim2026 (single) scale=1 lowT=def impatience=default  rms err 13.6%
+  vc   111  sim  1366  HCM  1232  ratio 1.11
+  vc   405  sim   948  HCM   913  ratio 1.04
+  vc   704  sim   633  HCM   673  ratio 0.94
+  vc  1045  sim   374  HCM   475  ratio 0.79
+  vc  1100  sim   372  HCM   449  ratio 0.83
+final2027 (right) scale=1 lowT=def impatience=default  rms err 6.6%
+  vc   111  sim  1415  HCM  1292  ratio 1.10
+  vc   405  sim  1088  HCM  1006  ratio 1.08
+  vc   704  sim   837  HCM   781  ratio 1.07
+  vc  1046  sim   577  HCM   584  ratio 0.99
+  vc  1271  sim   467  HCM   482  ratio 0.97
+final2027 (left) scale=1 lowT=def impatience=default  rms err 6.9%
+  vc   113  sim  1307  HCM  1217  ratio 1.07
+  vc   405  sim   992  HCM   930  ratio 1.07
+  vc   706  sim   723  HCM   705  ratio 1.03
+  vc  1045  sim   480  HCM   516  ratio 0.93
+  vc  1270  sim   381  HCM   420  ratio 0.91

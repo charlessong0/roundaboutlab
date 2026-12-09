@@ -1,0 +1,729 @@
+{
+ "rel": "2026.12.09-e79aac5",
+ "seed": 23,
+ "built": "2026-12-09T00:53:51.084Z",
+ "scenes": {
+  "hero": {
+   "design": "interim2026",
+   "period": "PM",
+   "t": "17:40",
+   "cam": "overview"
+  },
+  "heroFlow": {
+   "design": "interim2026",
+   "variant": "noRamp",
+   "period": "PM",
+   "t": "17:40",
+   "cam": "overview"
+  },
+  "kw": {
+   "design": "interim2026",
+   "period": "PM",
+   "t": "17:40",
+   "follow": {
+    "leg": "S",
+    "pos": "back"
+   }
+  },
+  "ramp": {
+   "design": "interim2026",
+   "period": "PM",
+   "t": "17:40",
+   "follow": {
+    "leg": "NBonQ"
+   }
+  },
+  "y2022": {
+   "design": "signal2022",
+   "period": "PM",
+   "t": "17:40",
+   "cam": "overview"
+  },
+  "lights": {
+   "design": "signal2027",
+   "period": "PM",
+   "t": "17:40",
+   "cam": "overview"
+  },
+  "am": {
+   "design": "interim2026",
+   "period": "AM",
+   "t": "08:20",
+   "follow": {
+    "leg": "N",
+    "pos": "back"
+   }
+  },
+  "y2027": {
+   "design": "final2027",
+   "period": "PM",
+   "t": "17:40",
+   "cam": "overview"
+  }
+ },
+ "nums": {
+  "am": {
+   "t": 30000,
+   "delay": 42,
+   "totalQ": 45,
+   "nbOnQ": 0,
+   "legs": {
+    "W": {
+     "q": 0,
+     "d": 22
+    },
+    "N": {
+     "q": 16,
+     "d": 154
+    },
+    "S": {
+     "q": 1,
+     "d": 21
+    },
+    "E85": {
+     "q": 1,
+     "d": 21
+    },
+    "SBoff": {
+     "q": 6,
+     "d": 41
+    },
+    "NBoff": {
+     "q": 2,
+     "d": 34
+    }
+   }
+  },
+  "y2022": {
+   "t": 63600,
+   "delay": 154,
+   "totalQ": 201,
+   "nbOnQ": 64,
+   "legs": {
+    "W": {
+     "q": 17,
+     "d": 176
+    },
+    "N": {
+     "q": 1,
+     "d": 164
+    },
+    "S": {
+     "q": 27,
+     "d": 299
+    },
+    "E85": {
+     "q": 17,
+     "d": 176
+    },
+    "SBoff": {
+     "q": 0,
+     "d": 99
+    },
+    "NBoff": {
+     "q": 0,
+     "d": 48
+    }
+   }
+  },
+  "heroFlow": {
+   "t": 63600,
+   "delay": 132,
+   "totalQ": 227,
+   "nbOnQ": 0,
+   "legs": {
+    "W": {
+     "q": 0,
+     "d": 132
+    },
+    "N": {
+     "q": 44,
+     "d": 356
+    },
+    "S": {
+     "q": 76,
+     "d": 640
+    },
+    "E85": {
+     "q": 21,
+     "d": 23
+    },
+    "SBoff": {
+     "q": 1,
+     "d": 40
+    },
+    "NBoff": {
+     "q": 41,
+     "d": 158
+    }
+   }
+  },
+  "hero": {
+   "t": 63600,
+   "delay": 196,
+   "totalQ": 349,
+   "nbOnQ": 28,
+   "legs": {
+    "W": {
+     "q": 21,
+     "d": 189
+    },
+    "N": {
+     "q": 50,
+     "d": 408
+    },
+    "S": {
+     "q": 90,
+     "d": 709
+    },
+    "E85": {
+     "q": 54,
+     "d": 154
+    },
+    "SBoff": {
+     "q": 0,
+     "d": 32
+    },
+    "NBoff": {
+     "q": 42,
+     "d": 198
+    }
+   }
+  },
+  "y2027": {
+   "t": 63600,
+   "delay": 196,
+   "totalQ": 349,
+   "nbOnQ": 28,
+   "legs": {
+    "W": {
+     "q": 21,
+     "d": 189
+    },
+    "N": {
+     "q": 50,
+     "d": 408
+    },
+    "S": {
+     "q": 90,
+     "d": 709
+    },
+    "E85": {
+     "q": 54,
+     "d": 154
+    },
+    "SBoff": {
+     "q": 0,
+     "d": 32
+    },
+    "NBoff": {
+     "q": 42,
+     "d": 198
+    }
+   }
+  },
+  "ramp": {
+   "t": 63600,
+   "delay": 196,
+   "totalQ": 349,
+   "nbOnQ": 28,
+   "legs": {
+    "W": {
+     "q": 21,
+     "d": 189
+    },
+    "N": {
+     "q": 50,
+     "d": 408
+    },
+    "S": {
+     "q": 90,
+     "d": 709
+    },
+    "E85": {
+     "q": 54,
+     "d": 154
+    },
+    "SBoff": {
+     "q": 0,
+     "d": 32
+    },
+    "NBoff": {
+     "q": 42,
+     "d": 198
+    }
+   }
+  },
+  "kw": {
+   "t": 63600,
+   "delay": 196,
+   "totalQ": 349,
+   "nbOnQ": 28,
+   "legs": {
+    "W": {
+     "q": 21,
+     "d": 189
+    },
+    "N": {
+     "q": 50,
+     "d": 408
+    },
+    "S": {
+     "q": 90,
+     "d": 709
+    },
+    "E85": {
+     "q": 54,
+     "d": 154
+    },
+    "SBoff": {
+     "q": 0,
+     "d": 32
+    },
+    "NBoff": {
+     "q": 42,
+     "d": 198
+    }
+   }
+  },
+  "lights": {
+   "t": 63600,
+   "delay": 1135,
+   "totalQ": 849,
+   "nbOnQ": 6,
+   "legs": {
+    "W": {
+     "q": 91,
+     "d": 1119
+    },
+    "N": {
+     "q": 99,
+     "d": 1012
+    },
+    "S": {
+     "q": 97,
+     "d": 1440
+    },
+    "E85": {
+     "q": 232,
+     "d": 1373
+    },
+    "SBoff": {
+     "q": 68,
+     "d": 1084
+    },
+    "NBoff": {
+     "q": 74,
+     "d": 982
+    }
+   }
+  }
+ },
+ "hero": {
+  "worlds": [
+   {
+    "id": "jam",
+    "scene": "hero",
+    "design": "interim2026",
+    "variant": null
+   },
+   {
+    "id": "flow",
+    "scene": "heroFlow",
+    "design": "interim2026",
+    "variant": "noRamp"
+   }
+  ],
+  "rows": [
+   "E85",
+   "S",
+   "total"
+  ]
+ },
+ "zh": {
+  "meta": {
+   "title": "Kirkland 85 街晚高峰堵车：是环岛的锅，还是 I-405 的锅？",
+   "description": "按 Roundabout Lab 的仿真（2022 年实测车流）：I-405 不堵时，从 120th 来的车每车只多等 28 秒；Kirkland Way 还是要 11:59。同一批车，一键切换看看。"
+  },
+  "hero": {
+   "question": "晚高峰堵在这里，是环岛的锅，还是 I-405 的锅？",
+   "banner": "环岛还是 I-405 的锅？",
+   "kicker": "Kirkland · NE 85th St × 114th Ave NE × I-405",
+   "tip": "点上面任一列，地图切到那个世界：同一批车、同一时刻，只差 I-405 堵不堵。",
+   "answer": "<strong>两个都有锅，各管一段。</strong>按 Roundabout Lab 的仿真，I-405 不堵时，从 120th 来的车最忙一小时每车只多等 28 秒（现在 3:13）；Kirkland Way 却还要 11:59，那是 114th 环岛自己的问题。",
+   "short": "看它怎么堵起来。点下面「I-405 不堵」，同一批车切到高速不堵的平行世界，看哪边的队消了。",
+   "cta": "直接看 5:40 PM",
+   "worlds": [
+    {
+     "id": "jam",
+     "label": "I-405 照常堵",
+     "sub": "现实"
+    },
+    {
+     "id": "flow",
+     "label": "I-405 不堵",
+     "sub": "假设"
+    }
+   ],
+   "rows": [
+    {
+     "leg": "E85",
+     "label": "从 120th 来"
+    },
+    {
+     "leg": "S",
+     "label": "Kirkland Way"
+    },
+    {
+     "leg": "total",
+     "label": "整段路排队"
+    }
+   ]
+  },
+  "cards": [
+   {
+    "id": "kw",
+    "scene": "kw",
+    "q": "Kirkland Way 为什么排这么长？",
+    "short": "114th 环岛自己的问题：两条环道要同时有空档才进得去。I-405 不堵、120th 没灯，也还要多等 11:14。",
+    "a": "按 Roundabout Lab 的仿真，这是 114th 环岛自己的问题：从 Kirkland Way 出来要切进一个两条道都一直有车的环岛，两条道同时有空档才进得去。即使 I-405 不堵、120th 也没有红绿灯，最忙一小时每车还要多等 11:14。",
+    "now": "5:40 PM：排队 90 辆。跟着的这辆车，从排上队到开出去要 24:04。",
+    "avg": "最忙一小时平均（3 组随机车流）每车多等 14:26；2022 年红绿灯时 4:22。",
+    "cta": "跟一辆排队的车"
+   },
+   {
+    "id": "e85",
+    "scene": "ramp",
+    "q": "从 120th 往西开，为什么也堵？",
+    "short": "I-405 北向入口的排队倒灌回花生环岛。I-405 不堵时每车只多等 28 秒，现在 3:13。",
+    "a": "按 Roundabout Lab 的仿真，主要是 I-405 北向入口的排队倒灌：高速堵车时，匝道只能按主线放行的速度进车，排队一路退回花生环岛，从 120th 过来的车跟着堵。假设 I-405 不堵，这个方向最忙一小时每车只多等 28 秒，而不是 3:13。",
+    "now": "5:40 PM：从 120th 来每车多等 2:34，I-405 不堵时 23 秒。入口匝道上排着 28 辆，跟着队尾那辆要 7:20 才上得了高速。",
+    "avg": "I-405 晚高峰有多堵是模型的假设（入口每小时放行 900 辆），不是实测。",
+    "cta": "跟上入口匝道的队尾"
+   },
+   {
+    "id": "y2022",
+    "scene": "y2022",
+    "q": "换回 2022 年的红绿灯会更好吗？",
+    "short": "平均好一些，主要好在 Kirkland Way：每车多等 1:36，现在 2:32。",
+    "a": "按 Roundabout Lab 的仿真，平均来说会好一些，主要好在 Kirkland Way。同一批 2022 年的晚高峰车流，旧的红绿灯加苜蓿叶最忙一小时平均每车多等 1:36，现在的环岛是 2:32；Kirkland Way 是 4:22 对 14:26。旧立交也逃不掉 I-405 的排队：没有它，2022 年会是 1:01。",
+    "now": "5:40 PM：每车多等 2:34，排队 201 辆；现在的环岛同一时刻是 3:16、349 辆。",
+    "avg": "数字是 3 组随机车流的平均；单看一组，两种设计的差距能差一倍。",
+    "cta": "看 2022 年的同一时刻"
+   },
+   {
+    "id": "lights",
+    "scene": "lights",
+    "q": "那全改成红绿灯呢？",
+    "short": "差很多：平均每车多等 8:24，现在的环岛是 2:32。",
+    "a": "按 Roundabout Lab 的仿真，会差很多。在 I-405 桥下只设一个红绿灯路口（2019 年的信号灯方案），晚高峰放不过来：平均每车多等 8:24，现在的环岛是 2:32。早高峰也是 1:34 对 38 秒。",
+    "now": "5:40 PM：排队 849 辆，每车多等 18:55。",
+    "avg": null,
+    "cta": "看看全改红绿灯"
+   },
+   {
+    "id": "am",
+    "scene": "am",
+    "q": "早高峰也这么堵吗？",
+    "short": "轻得多：每车多等 38 秒。最慢的是从 114th Ave 南下进环岛的车。",
+    "a": "按 Roundabout Lab 的仿真，早高峰轻得多：现在的环岛最忙一小时平均每车多等 38 秒，2022 年红绿灯是 33 秒。最慢的是从 114th Ave 南下进环岛的车，每车 3:28。",
+    "now": "8:20 AM：114th Ave 排队 16 辆，每车多等 2:34。",
+    "avg": null,
+    "cta": "看早高峰"
+   },
+   {
+    "id": "y2027",
+    "scene": "y2027",
+    "q": "2027 年完工后会好吗？",
+    "short": "差不多一样：现在已经是两条车道，2027 主要是最终画线。",
+    "a": "按 Roundabout Lab 的仿真，差不多一样。现在的临时环岛已经是两条车道，2027 年主要是最终画线，所以模型里两者车道相同、结果相同（每车多等 2:32）。2027 年真正新增的是公交和收费快车道的直连匝道，只有公交车和收费道车辆能用，模型没有模拟。想看 Kirkland Way 加一条右转专用道会怎样，可以在实验室里试。",
+    "now": null,
+    "avg": null,
+    "cta": "看 2027"
+   }
+  ],
+  "table": {
+   "PM": [
+    {
+     "id": "signal2022",
+     "label": "红绿灯 + 苜蓿叶（2022）",
+     "delay": "1:36",
+     "worst": "Kirkland Way · 4:22",
+     "queue": "153 辆"
+    },
+    {
+     "id": "interim2026",
+     "label": "临时环岛（2026，现在）",
+     "delay": "2:32",
+     "worst": "Kirkland Way · 14:26",
+     "queue": "237 辆"
+    },
+    {
+     "id": "final2027",
+     "label": "双环岛建成（2027，规划）",
+     "delay": "2:32",
+     "worst": "Kirkland Way · 14:26",
+     "queue": "237 辆"
+    },
+    {
+     "id": "signal2027",
+     "label": "全改红绿灯（假想）",
+     "delay": "8:24",
+     "worst": "Kirkland Way · 43:54",
+     "queue": "781 辆"
+    }
+   ],
+   "AM": [
+    {
+     "id": "signal2022",
+     "label": "红绿灯 + 苜蓿叶（2022）",
+     "delay": "33 秒",
+     "worst": "114th Ave · 1:22",
+     "queue": "30 辆"
+    },
+    {
+     "id": "interim2026",
+     "label": "临时环岛（2026，现在）",
+     "delay": "38 秒",
+     "worst": "114th Ave · 3:28",
+     "queue": "58 辆"
+    },
+    {
+     "id": "final2027",
+     "label": "双环岛建成（2027，规划）",
+     "delay": "38 秒",
+     "worst": "114th Ave · 3:28",
+     "queue": "58 辆"
+    },
+    {
+     "id": "signal2027",
+     "label": "全改红绿灯（假想）",
+     "delay": "1:34",
+     "worst": "114th Ave · 9:26",
+     "queue": "138 辆"
+    }
+   ]
+  },
+  "doc": "<h2 id=\"这些数字从哪来\">这些数字从哪来？</h2>\n<p>按 Roundabout Lab 的仿真，每个数字都来自同一套车流和同一批司机，只有路口设计不同。</p>\n<ul><li><strong>车流</strong>：Kirkland 市 2022 年 11 月 3 日（周四）在 114th 和 120th 两个路口的实测，每 15 分钟、每个转向。</li><li><strong>匝道</strong>：WSDOT 2022 年匝道流量报告里 I-405 第 18 号出口每条匝道的检测器流量；2022 年的苜蓿叶每条匝道只对应一个转向，所以它们就是匝道口的转向数。</li><li><strong>司机</strong>：每辆车自己跟车、刹车、在环岛入口找空档；环岛入口的通行能力和美国《道路通行能力手册》第 6 版相差在 ±10% 以内。默认有 10% 的&quot;问题司机&quot;（犹豫、激进、走神）。</li><li><strong>假设</strong>：I-405 北向主线晚高峰有多堵（入口每小时放行 900 辆）、120th 的红绿灯配时、2027 年的车道分配都是假设值。I-405 主线本身、行人、自行车和公交没有模拟。</li><li><strong>&quot;如果……&quot;</strong>：同一批车、同一批司机，只关掉一个假设的边界（I-405 匝道排队、120th 红绿灯，或两个都关），其他都不变。</li><li><strong>平均和画面</strong>：文字里的&quot;平均&quot;是三组随机到达各跑完整个高峰后的平均；只跑一组，一种设计的晚高峰平均能差两成左右。画面用的是三组里最接近平均的那一组，卡片上&quot;画面&quot;那一行就是你点开后在仿真里看到的数。</li></ul>\n<h2 id=\"花生环岛是什么\">花生环岛是什么？</h2>\n<p>按 WSDOT 的说法，它是一个椭圆环岛（oblong roundabout）：两头是圆的，中间一段又长又窄，建在 I-405 桥下，两侧的高速匝道都接进同一个环岛，本地人叫它&quot;花生&quot;。它在 2026 年 5 月 11 日开通，同时开通的还有西边约 140 米处 114th 大道和 Kirkland Way 交汇的双车道环岛；要换道的车都挤在这一小段里。花生环岛的右转都有专用的右转道，只有直行和左转的车才进环岛。</p>\n<h2 id=\"这是官方的分析吗\">这是官方的分析吗？</h2>\n<p>不是。Roundabout Lab 的仿真是一个本地居民做的示意性模型，与 WSDOT 和 Kirkland 市政府无关，适合直观地比较设计，不能当作工程结论。</p>\n<h2 id=\"为什么我开车的感受和这里不一样\">为什么我开车的感受和这里不一样？</h2>\n<p>Roundabout Lab 的仿真用的是 2022 年的实测车流，没有算这几年的增长；可以在实验室里把&quot;车流量&quot;往右拖，看车多 10%–20% 时会怎样。每天的车流、事故和天气也都不一样，仿真只是一个典型的周四。</p>",
+  "ui": {
+   "brand": "环岛实验室",
+   "langOther": "EN",
+   "share": "分享",
+   "cardsTitle": "本地人常问",
+   "seeInSim": "在仿真里看",
+   "onScreen": "画面",
+   "average": "平均",
+   "perCar": "每车多等",
+   "cars": "辆",
+   "loading": "正在载入仿真…",
+   "nowShowing": "正在看",
+   "dataTitle": "数字和方法",
+   "designsTitle": "四种设计，晚高峰和早高峰",
+   "th": {
+    "design": "设计",
+    "delay": "平均每车多等",
+    "worst": "最堵的方向",
+    "queue": "平均排队"
+   },
+   "am": "早高峰",
+   "pm": "晚高峰",
+   "seedNote": "画面用的是 3 组随机车流里最接近平均的一组（#23），所以屏幕上的数和文字里的平均讲的是同一件事。",
+   "disclaimer": "示意性仿真，并非工程研究，与 WSDOT 和 Kirkland 市政府无关。",
+   "version": "模型版本 2026.12.09-e79aac5",
+   "protoNote": "页面 B（原型）· 页面 A 不变"
+  }
+ },
+ "en": {
+  "meta": {
+   "title": "Kirkland's NE 85th evening jam: the roundabout or I-405?",
+   "description": "Roundabout Lab simulation with 2022 counted traffic: with I-405 flowing, cars from 120th wait 28 s extra instead of 3:13; Kirkland Way still waits 11:59. Same cars, one switch."
+  },
+  "hero": {
+   "question": "The evening jam here: the roundabout's fault, or I-405's?",
+   "banner": "Roundabout or I-405 to blame?",
+   "kicker": "Kirkland · NE 85th St × 114th Ave NE × I-405",
+   "tip": "Tap either column to switch the map to that world: the same cars at the same moment, only I-405 differs.",
+   "answer": "<strong>Both, each on its own side.</strong> In Roundabout Lab's simulation, with I-405 flowing, cars from 120th wait 28 s extra in the busiest hour (today 3:13); Kirkland Way still waits 11:59, and that is the 114th roundabout itself.",
+   "short": "Watch it jam up. Tap “I-405 flowing” below to send the same cars into a world where the freeway flows, and see which lines go away.",
+   "cta": "Jump to 5:40 PM",
+   "worlds": [
+    {
+     "id": "jam",
+     "label": "I-405 jammed",
+     "sub": "as usual"
+    },
+    {
+     "id": "flow",
+     "label": "I-405 flowing",
+     "sub": "what if"
+    }
+   ],
+   "rows": [
+    {
+     "leg": "E85",
+     "label": "From 120th Ave"
+    },
+    {
+     "leg": "S",
+     "label": "Kirkland Way"
+    },
+    {
+     "leg": "total",
+     "label": "Cars in line, whole road"
+    }
+   ]
+  },
+  "cards": [
+   {
+    "id": "kw",
+    "scene": "kw",
+    "q": "Why is the Kirkland Way line so long?",
+    "short": "The 114th roundabout itself: both circulating lanes need a gap at once. Even with I-405 flowing and no signal at 120th, 11:14 extra per car.",
+    "a": "In Roundabout Lab's simulation it is the 114th roundabout itself: leaving Kirkland Way you have to cut into two circulating lanes that are never empty, and both need a gap at once. Even with I-405 flowing and no signal at 120th, each car still waits 11:14 extra in the busiest hour.",
+    "now": "5:40 PM: 90 cars in line. The car you ride with takes 24:04 from joining the line to driving off.",
+    "avg": "Busiest-hour average (3 random arrival sets): 14:26 extra per car; 4:22 with the 2022 lights.",
+    "cta": "Ride with a car in that line"
+   },
+   {
+    "id": "e85",
+    "scene": "ramp",
+    "q": "Why does it back up coming west from 120th?",
+    "short": "The northbound I-405 on-ramp line backs into the peanut. With I-405 flowing, 28 s extra per car instead of 3:13.",
+    "a": "In Roundabout Lab's simulation it is mostly the northbound I-405 on-ramp backing up: when the freeway is slow the ramp takes cars only as fast as the freeway lets them in, the line backs into the peanut, and traffic from 120th stalls behind it. With I-405 flowing, this direction waits 28 s extra per car in the busiest hour, not 3:13.",
+    "now": "5:40 PM: 2:34 extra per car from 120th, 23 s with I-405 flowing. 28 cars wait on the on-ramp; the last one takes 7:20 to reach the freeway.",
+    "avg": "How jammed I-405 is in the evening is an assumption of the model (the on-ramp lets 900 cars an hour in), not a measurement.",
+    "cta": "Ride with the last car on the on-ramp"
+   },
+   {
+    "id": "y2022",
+    "scene": "y2022",
+    "q": "Would the 2022 lights be better?",
+    "short": "Somewhat better on average, mostly for Kirkland Way: 1:36 extra per car against 2:32 today.",
+    "a": "In Roundabout Lab's simulation, somewhat better on average, mostly for Kirkland Way. With the same 2022 evening traffic, the old lights and cloverleaf average 1:36 of extra wait per car in the busiest hour against 2:32 for today's roundabouts; Kirkland Way 4:22 against 14:26. The old interchange suffered from the I-405 line too: without it, 2022 would average 1:01.",
+    "now": "5:40 PM: 2:34 extra per car, 201 cars in line; today's roundabouts at the same moment: 3:16, 349 cars.",
+    "avg": "Averages over 3 random arrival sets; any single set can show half or double the gap.",
+    "cta": "See 2022 at the same moment"
+   },
+   {
+    "id": "lights",
+    "scene": "lights",
+    "q": "What about signals everywhere?",
+    "short": "Much worse: 8:24 extra per car, against 2:32 for today's roundabouts.",
+    "a": "In Roundabout Lab's simulation, much worse. A single signalised junction under I-405 (the 2019 signal concept) cannot clear the evening rush: 8:24 of extra wait per car, against 2:32 for today's roundabouts. Mornings too: 1:34 against 38 s.",
+    "now": "5:40 PM: 849 cars in line, 18:55 extra per car.",
+    "avg": null,
+    "cta": "See it with signals"
+   },
+   {
+    "id": "am",
+    "scene": "am",
+    "q": "Is the morning rush as bad?",
+    "short": "Far lighter: 38 s extra per car. Slowest: cars coming south on 114th Ave.",
+    "a": "In Roundabout Lab's simulation, far lighter: 38 s of extra wait per car in the busiest hour with today's roundabouts, 33 s with the 2022 lights. The slowest are cars coming south on 114th Ave, at 3:28 each.",
+    "now": "8:20 AM: 16 cars in line on 114th Ave, 2:34 extra per car.",
+    "avg": null,
+    "cta": "See the morning rush"
+   },
+   {
+    "id": "y2027",
+    "scene": "y2027",
+    "q": "Will it be better when it is finished in 2027?",
+    "short": "About the same: today's roundabouts already have two lanes; 2027 is mostly final striping.",
+    "a": "In Roundabout Lab's simulation, about the same. Today's interim roundabouts already have two lanes and 2027 is mostly final striping, so the model gives both the same lanes and the same result (2:32 extra per car). What 2027 really adds are direct-access ramps for buses and express toll lanes, which only those vehicles use and the model leaves out. To see what a right-turn bypass on Kirkland Way would do, try it in the Lab.",
+    "now": null,
+    "avg": null,
+    "cta": "See 2027"
+   }
+  ],
+  "table": {
+   "PM": [
+    {
+     "id": "signal2022",
+     "label": "Lights + cloverleaf (2022)",
+     "delay": "1:36",
+     "worst": "Kirkland Way · 4:22",
+     "queue": "153 cars"
+    },
+    {
+     "id": "interim2026",
+     "label": "Interim roundabouts (2026, today)",
+     "delay": "2:32",
+     "worst": "Kirkland Way · 14:26",
+     "queue": "237 cars"
+    },
+    {
+     "id": "final2027",
+     "label": "Finished roundabouts (2027, planned)",
+     "delay": "2:32",
+     "worst": "Kirkland Way · 14:26",
+     "queue": "237 cars"
+    },
+    {
+     "id": "signal2027",
+     "label": "Lights instead (what if)",
+     "delay": "8:24",
+     "worst": "Kirkland Way · 43:54",
+     "queue": "781 cars"
+    }
+   ],
+   "AM": [
+    {
+     "id": "signal2022",
+     "label": "Lights + cloverleaf (2022)",
+     "delay": "33 s",
+     "worst": "114th Ave · 1:22",
+     "queue": "30 cars"
+    },
+    {
+     "id": "interim2026",
+     "label": "Interim roundabouts (2026, today)",
+     "delay": "38 s",
+     "worst": "114th Ave · 3:28",
+     "queue": "58 cars"
+    },
+    {
+     "id": "final2027",
+     "label": "Finished roundabouts (2027, planned)",
+     "delay": "38 s",
+     "worst": "114th Ave · 3:28",
+     "queue": "58 cars"
+    },
+    {
+     "id": "signal2027",
+     "label": "Lights instead (what if)",
+     "delay": "1:34",
+     "worst": "114th Ave · 9:26",
+     "queue": "138 cars"
+    }
+   ]
+  },
+  "doc": "<h2 id=\"where-do-these-numbers-come-from\">Where do these numbers come from?</h2>\n<p>In Roundabout Lab's simulation every number comes from the same traffic and the same drivers; only the junction design changes.</p>\n<ul><li><strong>Traffic</strong>: the City of Kirkland's counts at 114th and 120th on Thursday 3 November 2022, every 15 minutes, every turn.</li><li><strong>Ramps</strong>: WSDOT's 2022 Ramp &amp; Roadway Report detector volumes for every ramp at I-405 exit 18; each 2022 cloverleaf ramp carried one turn, so these are the ramp-terminal turning counts.</li><li><strong>Drivers</strong>: every car follows, brakes and looks for a gap at the roundabout entry on its own; roundabout entry capacity is within ±10% of the US Highway Capacity Manual (6th ed.). By default 10% are &quot;bad drivers&quot; (hesitant, aggressive, distracted).</li><li><strong>Assumptions</strong>: how jammed northbound I-405 is in the evening (the on-ramp lets 900 cars an hour in), the 120th Ave signal timing and the 2027 lane use are assumed. The I-405 mainline itself, pedestrians, bikes and buses are not simulated.</li><li><strong>&quot;What if&quot;</strong>: the same cars and drivers with one assumed boundary switched off (the on-ramp backup, the 120th signal, or both); nothing else changes.</li><li><strong>Averages and the screen</strong>: an &quot;average&quot; in the text is the mean of three random arrival sets, each run through the whole rush; one set alone can move a design's evening average by about a fifth. The screen shows the set closest to that average, and the &quot;On screen&quot; line of each card is what you see when you open it in the sim.</li></ul>\n<h2 id=\"what-is-the-peanut-roundabout\">What is the peanut roundabout?</h2>\n<p>In WSDOT's terms it is an oblong roundabout: round at both ends with a long, narrow middle, under the I-405 bridge, with the freeway ramps on both sides feeding the same ring; locals call it the peanut. It opened on 11 May 2026 together with a two-lane roundabout about 140 m west, where 114th Ave NE and Kirkland Way meet, so every lane change is squeezed into that short stretch. Right turns at the peanut have their own slip lanes; only through and left-turning traffic enters the ring.</p>\n<h2 id=\"is-this-an-official-analysis\">Is this an official analysis?</h2>\n<p>No. Roundabout Lab's simulation is an illustrative model made by a local resident, not affiliated with WSDOT or the City of Kirkland. It is for comparing designs side by side, not an engineering finding.</p>\n<h2 id=\"why-does-my-drive-feel-different\">Why does my drive feel different?</h2>\n<p>Roundabout Lab's simulation uses 2022 counted traffic without the growth since; drag &quot;Traffic&quot; in the Lab to the right to see 10–20% more cars. Traffic, crashes and weather also vary day to day; the simulation is one typical Thursday.</p>",
+  "ui": {
+   "brand": "Roundabout Lab",
+   "langOther": "中文",
+   "share": "Share",
+   "cardsTitle": "What locals ask",
+   "seeInSim": "See it in the sim",
+   "onScreen": "On screen",
+   "average": "Average",
+   "perCar": "extra wait per car",
+   "cars": "cars",
+   "loading": "Loading the simulation…",
+   "nowShowing": "Showing",
+   "dataTitle": "Numbers and method",
+   "designsTitle": "Four designs, evening and morning rush",
+   "th": {
+    "design": "Design",
+    "delay": "Extra wait per car",
+    "worst": "Worst direction",
+    "queue": "Cars in line"
+   },
+   "am": "Morning rush",
+   "pm": "Evening rush",
+   "seedNote": "The screen shows the one of the 3 random arrival sets closest to the average (#23), so the numbers on screen and the averages in the text tell the same story.",
+   "disclaimer": "Illustrative simulation, not an engineering study; not affiliated with WSDOT or the City of Kirkland.",
+   "version": "Model version 2026.12.09-e79aac5",
+   "protoNote": "Page B (prototype) · page A unchanged"
+  }
+ }
+}

@@ -1,0 +1,30 @@
+{
+ "releases": [
+  {
+   "rel": "2026.12.08-fc14527",
+   "commit": "fc14527",
+   "published": "2026-12-08",
+   "host": "roundaboutlab.pages.dev"
+  },
+  {
+   "rel": "2026.12.08-ce7b87a",
+   "commit": "ce7b87a",
+   "published": "2026-12-08"
+  },
+  {
+   "rel": "2026.12.08-3ee70c6",
+   "commit": "3ee70c6",
+   "published": "2026-12-08"
+  },
+  {
+   "rel": "2026.12.08-929c834",
+   "commit": "929c834",
+   "published": "2026-12-08"
+  },
+  {
+   "rel": "2026.12.09-e79aac5",
+   "commit": "e79aac5",
+   "published": "2026-12-09"
+  }
+ ]
+}

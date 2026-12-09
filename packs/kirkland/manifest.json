@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "kirkland",
+  "slug": "wa-kirkland/ne-85th-st-114th-ave-ne",
+  "kind": "monolithic-app",
+  "appDir": "sim",
+  "frame": "app.html",
+  "page": "page.json",
+  "snapshotTool": "tools/snapshots.mjs",
+  "aliases": ["kirkland", "peanut", "85"],
+  "junctionIds": ["w483394768"],
+  "extraJunctions": [
+    { "id": "k114th", "n": "NE 85th St & 114th Ave NE", "c": "kirkland", "z": "98033", "la": 47.67868, "lo": -122.19215, "t": "multi", "l": 2, "r": 24,
+      "sh": [[-24, 0], [-17, -17], [0, -24], [17, -17], [24, 0], [17, 17], [0, 24], [-17, 17]], "lg": [[0, 2], [90, 3], [180, 2], [235, 3]] }
+  ],
+  "name": { "zh": "NE 85th 街 × 114th 大道，加上 I-405 花生环岛", "en": "NE 85th St & 114th Ave NE, plus the I-405 peanut" },
+  "short": { "zh": "Kirkland 花生环岛", "en": "Kirkland's peanut roundabout" },
+  "question": { "zh": "花生环岛会让 Kirkland Way 堵死吗？", "en": "Will the peanut roundabout jam Kirkland Way?" },
+  "place": { "city": "Kirkland", "cityZh": "柯克兰", "citySlug": "kirkland", "state": "WA", "zip": "98033", "lat": 47.6790, "lng": -122.1883 },
+  "tags": ["two-lane", "peanut", "interchange"],
+  "designs": [
+    { "id": "signal2022", "kind": "past", "label": { "zh": "红绿灯 + 苜蓿叶（2022）", "en": "Lights + cloverleaf (2022)" }, "asOf": "2022-11-03", "source": "City of Kirkland turning counts; WSDOT ramp report" },
+    { "id": "interim2026", "kind": "current", "label": { "zh": "临时环岛（2026，现在）", "en": "Interim roundabouts (2026, today)" }, "asOf": "2026-05-11", "source": "WSDOT project updates" },
+    { "id": "final2027", "kind": "planned", "label": { "zh": "双环岛建成（2027，规划）", "en": "Finished roundabouts (2027, planned)" }, "asOf": "2026-11", "source": "WSDOT contract 9732 plans; lane use assumed" },
+    { "id": "signal2027", "kind": "whatif", "label": { "zh": "全改红绿灯（假想）", "en": "Lights instead (what if)" }, "asOf": "2019", "source": "2019 signalised concept" }
+  ],
+  "approaches": {
+    "zh": { "W": "从市中心来", "N": "114th Ave", "S": "Kirkland Way", "E85": "从 120th 来", "SBoff": "I-405 南向出口", "NBoff": "I-405 北向出口" },
+    "en": { "W": "From downtown", "N": "114th Ave", "S": "Kirkland Way", "E85": "From 120th Ave", "SBoff": "I-405 SB exit", "NBoff": "I-405 NB exit" }
+  },
+  "defaults": { "design": "interim2026", "period": "PM", "time": "17:02" },
+  "periods": ["AM", "PM"],
+  "metricsRun": { "badShare": 0.1, "demand": 1, "seed": 7, "seeds": [7, 11, 23] },
+  "causeRuns": { "PM": { "designs": ["signal2022", "interim2026"], "variants": { "no120": ["E85"], "noRamp": ["NBon"], "neither": ["E85", "NBon"] } } },
+  "claims": [
+    { "says": "the I-405 on-ramp backup adds more to today's evening wait than the 120th Ave signal", "a": "cause.PM.interim2026.noRamp.delay", "op": "<", "b": "cause.PM.interim2026.no120.delay" },
+    { "says": "the I-405 on-ramp backup is most of the wait coming from 120th", "a": "cause.PM.interim2026.noRamp.legs.E85", "op": "<", "b": "PM.interim2026.legs.E85", "f": 0.5 },
+    { "says": "Kirkland Way's wait stays long without either boundary (the roundabout itself)", "a": "cause.PM.interim2026.neither.legs.S", "op": ">", "b": "PM.interim2026.legs.S", "f": 0.6 },
+    { "says": "the 2022 cloverleaf suffered from the on-ramp backup too", "a": "cause.PM.signal2022.noRamp.delay", "op": "<", "b": "PM.signal2022.delay", "f": 0.9 },
+    { "says": "Kirkland Way is today's longest wait", "a": "PM.interim2026.legs.S", "op": ">", "b": "PM.interim2026.worstDelay", "f": 0.999 },
+    { "says": "Kirkland Way waited less with the 2022 lights", "a": "PM.signal2022.legs.S", "op": "<", "b": "PM.interim2026.legs.S" },
+    { "says": "a single-point signal would be much worse in the evening", "a": "PM.signal2027.delay", "op": ">", "b": "PM.interim2026.delay", "f": 1.5 },
+    { "says": "and worse in the morning too", "a": "AM.signal2027.delay", "op": ">", "b": "AM.interim2026.delay", "f": 1.5 }
+  ],
+  "provenance": {
+    "counts": "partial",
+    "sources": [
+      { "title": "City of Kirkland 15-minute turning counts at 114th and 120th, 3 Nov 2022", "url": "" },
+      { "title": "WSDOT Ramp & Roadway Report 2022 (I-405 exit 18 ramps)", "url": "https://wsdot.wa.gov/about/transportation-data/travel-data/ramp-roadway-report" },
+      { "title": "WSDOT I-405 / NE 85th St interchange project", "url": "https://wsdot.wa.gov/construction-planning/search-projects/i-405-ne-85th-street-interchange-inline-bus-rapid-transit-station" }
+    ]
+  },
+  "version": "1.0.0",
+  "published": "2026-12-08",
+  "status": "live"
+}

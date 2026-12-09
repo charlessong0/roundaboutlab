@@ -1,0 +1,35 @@
+{
+  "name": "roundaboutlab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Live, in-browser traffic simulation of real roundabouts: same cars, different design. Kirkland, WA is the first.",
+  "license": "MIT",
+  "homepage": "https://roundaboutlab.com",
+  "repository": "github:charlessong0/roundaboutlab",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "python3 -m http.server 8085 --directory sim",
+    "snapshots": "node tools/snapshots.mjs",
+    "test": "node tools/regress-kirkland.mjs",
+    "cause": "node tools/cause.mjs",
+    "calibrate": "node tools/calibrate.mjs",
+    "portal": "node portal/build.mjs --dev && node tools/serve-dist.mjs",
+    "api": "cd worker && npx wrangler dev --port 8787",
+    "release": "node tools/release.mjs",
+    "validate": "node tools/validate-pack.mjs",
+    "catalog": "node tools/catalog.mjs",
+    "publish": "node tools/publish.mjs"
+  },
+  "dependencies": {
+    "maplibre-gl": "^5.24.1",
+    "playwright": "^1.65.2",
+    "qrcode-generator": "^1.5.2",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.1"
+  }
+}

@@ -1,0 +1,130 @@
+{
+ "source": "City of Kirkland TMC 2022-23, 120th Ave NE & NE 85th St, Thu 11/03/2022",
+ "fields": "wbIn = vehicles leaving 120th westbound toward I-405 (SB right + NB left + WB through); ebOut = vehicles arriving at 120th eastbound from I-405 (EB L+T+R); per 15 min, time = interval end",
+ "periods": {
+  "AM": [
+   {
+    "end": "06:15",
+    "wbIn": 97,
+    "ebOut": 223
+   },
+   {
+    "end": "06:30",
+    "wbIn": 114,
+    "ebOut": 228
+   },
+   {
+    "end": "06:45",
+    "wbIn": 127,
+    "ebOut": 257
+   },
+   {
+    "end": "07:00",
+    "wbIn": 164,
+    "ebOut": 248
+   },
+   {
+    "end": "07:15",
+    "wbIn": 189,
+    "ebOut": 290
+   },
+   {
+    "end": "07:30",
+    "wbIn": 221,
+    "ebOut": 259
+   },
+   {
+    "end": "07:45",
+    "wbIn": 279,
+    "ebOut": 329
+   },
+   {
+    "end": "08:00",
+    "wbIn": 355,
+    "ebOut": 280
+   },
+   {
+    "end": "08:15",
+    "wbIn": 323,
+    "ebOut": 250
+   },
+   {
+    "end": "08:30",
+    "wbIn": 257,
+    "ebOut": 312
+   },
+   {
+    "end": "08:45",
+    "wbIn": 313,
+    "ebOut": 337
+   },
+   {
+    "end": "09:00",
+    "wbIn": 348,
+    "ebOut": 347
+   }
+  ],
+  "PM": [
+   {
+    "end": "15:45",
+    "wbIn": 406,
+    "ebOut": 363
+   },
+   {
+    "end": "16:00",
+    "wbIn": 358,
+    "ebOut": 374
+   },
+   {
+    "end": "16:15",
+    "wbIn": 337,
+    "ebOut": 387
+   },
+   {
+    "end": "16:30",
+    "wbIn": 364,
+    "ebOut": 401
+   },
+   {
+    "end": "16:45",
+    "wbIn": 384,
+    "ebOut": 380
+   },
+   {
+    "end": "17:00",
+    "wbIn": 347,
+    "ebOut": 328
+   },
+   {
+    "end": "17:15",
+    "wbIn": 347,
+    "ebOut": 421
+   },
+   {
+    "end": "17:30",
+    "wbIn": 358,
+    "ebOut": 424
+   },
+   {
+    "end": "17:45",
+    "wbIn": 351,
+    "ebOut": 381
+   },
+   {
+    "end": "18:00",
+    "wbIn": 332,
+    "ebOut": 330
+   },
+   {
+    "end": "18:15",
+    "wbIn": 361,
+    "ebOut": 348
+   },
+   {
+    "end": "18:30",
+    "wbIn": 328,
+    "ebOut": 313
+   }
+  ]
+ }
+}

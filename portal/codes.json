@@ -1,0 +1,15 @@
+{
+  "_comment": "Replay codes printed at the end of each video (docs/architecture.md). roundaboutlab.com/<code> opens the scene where the video ends. Add one per published video; never reuse or delete a code. 'rel' pins the release the video was recorded with; 'scene' is the URL fragment from the app (window.app.getScene() encoded by portal/static/scene.js).",
+  "codes": {
+    "k1": {
+      "pack": "kirkland",
+      "lang": "zh",
+      "rel": null,
+      "title": {
+        "zh": "晚高峰 5:30 的 Kirkland Way",
+        "en": "Kirkland Way at 5:30 pm"
+      },
+      "scene": "v=1&d=interim2026&p=PM&t=63000&b=0,0.1,1"
+    }
+  }
+}

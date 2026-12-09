@@ -1,0 +1,207 @@
+// Page shell around the sim (docs/architecture.md, §8): poster first, live frame fades in,
+// shared scenes restore exactly, the URL follows the scene, and one session summary is sent.
+// With a pack page (#rl-page): the sim's scenario card gets the page's question and claims, "▶" buttons in the
+// text open their scene in the sim, and the frame's events (more, numbers, help, story) move the page.
+import { encodeScene, decodeScene, sameSetup } from './scene.js';
+import { EMBED_CSS } from './embed.js';
+import { Beacon, browserClass, entryKind, loadWebAnalytics } from './beacon.js';
+
+const el = document.getElementById('stage');
+if (el) boot(el);
+
+function boot(el) {
+  const cfg = el.dataset, S = JSON.parse(document.getElementById('rl-str').textContent);
+  const lang = cfg.lang, note = el.querySelector('.note'), bar = el.querySelector('.bar'), playBtn = el.querySelector('.play');
+  const browser = browserClass(), inApp = ['wechat', 'xhs', 'ig', 'fb'].includes(browser);
+  document.documentElement.classList.toggle('in-app', inApp);
+  const beacon = new Beacon({ api: cfg.api, lang, rel: cfg.rel, pack: cfg.pack, browser, entry: entryKind(cfg.code) });
+  let frame = null, win = null, doc = null, ready = false, relLoaded = cfg.rel, touched = false, pausedBy = null, failTimer = 0;
+
+  // a shared link (fragment) wins over the page's own scene (video code pages)
+  let wanted = null, wantedRel = null;
+  for (const src of [location.hash, cfg.scene]) { const d = src && decodeScene(src); if (d) { wanted = d.scene; wantedRel = d.rel; break; } }
+  const shared = !!wanted;
+  const pg = (() => { try { return JSON.parse(document.getElementById('rl-page')?.textContent || 'null'); } catch { return null; } })();
+  const frames = (() => { try { return JSON.parse(cfg.frames || '{}'); } catch { return {}; } })();
+
+  // the hint under the sim goes once the reader scrolls
+  const hint = document.querySelector('.scroll-hint');
+  if (hint) addEventListener('scroll', () => hint.classList.toggle('gone', scrollY > 60), { passive: true });
+  // the language links (bar and footer) are wired by lang.js: they keep the scene and remember the choice
+  document.querySelector('[data-act="share"]')?.addEventListener('click', () => openShare());
+
+  const say = (text, ms = 0) => { note.textContent = text; note.hidden = !text; if (ms) setTimeout(() => { if (note.textContent === text) note.hidden = true; }, ms); };
+  const fail = (key) => {
+    clearTimeout(failTimer); bar.hidden = true; playBtn.hidden = true; el.classList.add('failed');
+    say(S[key]); beacon.set('webgl_fail', key === 'noWebgl' ? 1 : 2);
+    if (cfg.video) { const v = document.createElement('video'); Object.assign(v, { src: cfg.video, controls: true, muted: true, playsInline: true, className: 'fallback-video' }); el.appendChild(v); }
+  };
+
+  const hasGL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } })();
+  if (!hasGL) return fail('noWebgl');
+  // effectiveType is a rough estimate ("3g" shows up on fast desktops); only Save-Data or 2G waits for a tap
+  const conn = navigator.connection, slow = !!conn && (conn.saveData || /2g/.test(conn.effectiveType || ''));
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const weak = (navigator.deviceMemory && navigator.deviceMemory < 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency < 3);
+  if (slow || reduced || weak) { playBtn.hidden = false; playBtn.addEventListener('click', start, { once: true }); }
+  else start();
+
+  async function start() {
+    playBtn.hidden = true; bar.hidden = false;
+    localStorage.setItem('lang', lang); // the frame's own language setting
+    if (shared) localStorage.setItem('onb1', '1'); // a shared moment skips onboarding
+    let src = cfg.app;
+    if (wantedRel && wantedRel !== cfg.rel) {
+      // older releases stay online, so an old link replays on the engine it was made with
+      const alt = `/assets/rel/${encodeURIComponent(wantedRel)}/app/${frames[wantedRel] || 'index.html'}?lang=${lang}`;
+      try { if ((await fetch(alt, { method: 'HEAD' })).ok) { src = alt; relLoaded = wantedRel; } else say(S.oldRel, 6000); } catch { say(S.oldRel, 6000); }
+    }
+    frame = document.createElement('iframe');
+    Object.assign(frame, { className: 'sim', title: S.place, src });
+    frame.setAttribute('allow', 'fullscreen');
+    frame.addEventListener('load', onLoad, { once: true });
+    el.appendChild(frame);
+    failTimer = setTimeout(() => { if (!ready) fail('loadFailed'); }, 35000);
+  }
+
+  async function onLoad() {
+    win = frame.contentWindow; doc = frame.contentDocument;
+    if (!doc) return fail('loadFailed');
+    const st = doc.createElement('style'); st.textContent = EMBED_CSS; doc.head.appendChild(st);
+    win.addEventListener('error', (e) => beacon.error(e.message));
+    if (!(await until(() => win.app?.status?.().ready, 30000))) return fail('loadFailed');
+    if (pg?.story && win.app.story) win.app.story(pg.story); // the scenario card: the page's question, then its claims
+    if (wanted) {
+      say(S.restoring);
+      win.app.setScene({ ...wanted, lang });
+      if (!(await until(() => win.app.status().ready, 30000))) return fail('loadFailed');
+      say(cfg.code ? S.videoScene.replace('{code}', cfg.code.toUpperCase()) : S.sharedScene, 7000);
+      doc.querySelector('.dcard.on')?.parentElement?.classList.add('rl-hint');
+    }
+    reveal();
+  }
+
+  function reveal() {
+    ready = true; clearTimeout(failTimer);
+    el.classList.add('live'); bar.hidden = true;
+    beacon.firstFrame();
+    beacon.set('onb', doc.querySelector('#onb') && !doc.querySelector('#onb').classList.contains('hidden') ? 'shown' : 'skipped');
+    doc.querySelector('#onbGo')?.addEventListener('click', () => beacon.touch('onboarding_done'));
+    measureFps();
+    follow();
+    for (const ev of ['pointerdown', 'keydown', 'input']) doc.addEventListener(ev, () => { touched = true; }, { capture: true, passive: true });
+    doc.querySelector('#verdictBtn')?.addEventListener('click', () => { beacon.touch('verdict'); beacon.set('verdict', 1); });
+    doc.querySelector('#crashBtn')?.addEventListener('click', () => beacon.touch('crash'));
+    // save the battery: the sim sleeps (no stepping, no drawing) while the tab is hidden or the sim is scrolled away
+    document.addEventListener('visibilitychange', () => pauseFor('hidden', document.hidden));
+    new IntersectionObserver(([e]) => pauseFor('scroll', e.intersectionRatio < 0.15), { threshold: [0, 0.15, 0.5] }).observe(el);
+    if (win.app.go) wirePage();
+    loadWebAnalytics(document.body.dataset.cfwa || cfg.cfwa);
+  }
+
+  function pauseFor(why, pause) {
+    if (!win?.app) return;
+    if (win.app.pause) { // frames with pause/resume (page B): sleep also stops drawing
+      if (pause && !pausedBy) { pausedBy = why; win.app.pause({ sleep: true }); }
+      else if (!pause && pausedBy === why) { pausedBy = null; win.app.resume(); }
+      return;
+    }
+    const playing = win.app.status().playing, btn = doc.querySelector('#playBtn');
+    if (pause && playing && !pausedBy) { pausedBy = why; btn?.click(); }
+    else if (!pause && pausedBy === why) { pausedBy = null; if (!win.app.status().playing) btn?.click(); }
+  }
+
+  // the page around the sim: "▶" in the text opens that scene up here; the sim's buttons move the page
+  function wirePage() {
+    const goTo = (sel, elsewhere) => { const t = document.querySelector(sel); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); else if (elsewhere) location.href = elsewhere; };
+    const mark = (id) => document.querySelectorAll('[data-card]').forEach((c) => c.classList.toggle('on', c.dataset.card === id));
+    const open = (id) => {
+      const it = pg?.story?.find((x) => x.id === id);
+      if (!it?.scene) return;
+      touched = true; win.app.go(it.scene); win.app.storyAt?.(id); mark(id); beacon.touch('story');
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    document.querySelectorAll('[data-story]').forEach((b) => b.addEventListener('click', () => open(b.dataset.story)));
+    window.addEventListener('message', (e) => {
+      const m = e.data;
+      if (!m || m.source !== 'rl-app' || e.source !== win) return;
+      if (m.type === 'story') { mark(m.id); touched = true; beacon.touch('story'); }
+      if (m.type === 'more') goTo(m.id === 'hero' ? '#hero' : `#c-${m.id}`, pg?.pack && `${pg.pack}#${m.id === 'hero' ? 'hero' : `c-${m.id}`}`);
+      if (m.type === 'numbers') goTo('#numbers', pg?.pack && `${pg.pack}#numbers`);
+      if (m.type === 'help') goTo('#how', pg?.pack && `${pg.pack}#how`);
+      if (m.type === 'lab' && m.open) beacon.touch('lab');
+      if (m.type === 'moment') beacon.touch('rush_end');
+    });
+  }
+
+  // a pause that only saves the battery (sim scrolled away, tab hidden) is not part of the scene others get
+  const asShared = (s) => (pausedBy ? { ...s, playing: true } : s);
+
+  // the URL follows the scene once the viewer has changed something; interactions feed the session summary
+  function follow() {
+    const initial = win.app.getScene();
+    let last = '', prev = initial;
+    setInterval(() => {
+      const s = win.app.getScene();
+      if (!s) return;
+      if (s.design !== prev.design) { beacon.switchDesign(); beacon.touch('design'); }
+      if (s.period !== prev.period) beacon.touch('period');
+      if (s.log.length !== prev.log.length) beacon.touch('slider');
+      if (JSON.stringify(s.opts) !== JSON.stringify(prev.opts)) beacon.touch('fix');
+      if (s.cam !== prev.cam) beacon.touch(s.follow != null ? 'ride' : 'camera');
+      if ((s.variant || null) !== (prev.variant || null)) beacon.touch('variant');
+      if ((s.compare || null) !== (prev.compare || null)) beacon.touch('compare');
+      prev = s;
+      if (!touched && !shared && sameSetup(s, initial)) return;
+      const frag = encodeScene(asShared(s), relLoaded);
+      if (frag !== last) { last = frag; history.replaceState(history.state, '', `#${frag}`); }
+    }, 1000);
+  }
+
+  function measureFps() {
+    let n = 0; const t0 = performance.now();
+    const tick = () => { n++; if (performance.now() - t0 < 5000) win.requestAnimationFrame(tick); else beacon.set('fps', Math.round((n * 1000) / (performance.now() - t0))); };
+    win.requestAnimationFrame(tick);
+  }
+
+  // ---------------------------------------------------------------- share sheet
+  async function openShare() {
+    const SS = S.share;
+    const scene = ready ? win.app.getScene() : null;
+    const url = `${location.origin}${location.pathname}${scene ? `#${encodeScene(asShared(scene), relLoaded)}` : ''}`;
+    beacon.touch('share_open');
+    const dlg = document.createElement('dialog');
+    dlg.className = 'share';
+    dlg.innerHTML = `<form method="dialog" class="sh-close"><button aria-label="close">✕</button></form><h2>${SS.title}</h2>
+      <label class="sh-link"><span>${SS.link}</span><input readonly value="${url.replace(/"/g, '&quot;')}"></label>
+      <div class="sh-row"><button type="button" data-a="copy">${SS.copy}</button>${navigator.share ? `<button type="button" data-a="sys">${SS.system}</button>` : ''}</div>
+      ${ready ? `<h3>${SS.card}</h3><div class="sh-row"><label><input type="radio" name="qr" value="1" checked> ${SS.withQr}</label><label><input type="radio" name="qr" value="0"> ${SS.withoutQr}</label></div>
+      <div class="sh-row"><button type="button" data-a="card" class="primary">${SS.makeCard}</button></div><div class="sh-card"></div>` : ''}`;
+    document.body.appendChild(dlg);
+    dlg.addEventListener('close', () => dlg.remove());
+    dlg.showModal();
+    const input = dlg.querySelector('input[readonly]');
+    dlg.querySelector('[data-a="copy"]').addEventListener('click', async (e) => {
+      try { await navigator.clipboard.writeText(url); } catch { input.select(); document.execCommand?.('copy'); }
+      e.target.textContent = SS.copied; beacon.set('share', 'copy');
+    });
+    dlg.querySelector('[data-a="sys"]')?.addEventListener('click', () => { navigator.share({ url, title: document.title }).then(() => beacon.set('share', 'system')).catch(() => {}); });
+    dlg.querySelector('[data-a="card"]')?.addEventListener('click', async (e) => {
+      e.target.disabled = true;
+      const { makeCard } = await import('./share.js');
+      const withQr = dlg.querySelector('input[name="qr"]:checked').value === '1';
+      const dataUrl = await makeCard({ win, doc, url, withQr, S, qrSrc: `${cfg.qr}/qrcode.js` });
+      const box = dlg.querySelector('.sh-card');
+      box.innerHTML = `<img alt="" src="${dataUrl}"><p class="hint">${SS.saveHint}</p>${inApp ? '' : `<a class="btn" download="roundabout-lab.jpg" href="${dataUrl}">${SS.download}</a>`}`;
+      e.target.disabled = false; beacon.set('poster', 1); beacon.set('share', 'card');
+    });
+  }
+}
+
+function until(fn, ms) {
+  return new Promise((res) => {
+    const t0 = performance.now();
+    const tick = () => { let ok = false; try { ok = !!fn(); } catch {} if (ok) return res(true); if (performance.now() - t0 > ms) return res(false); setTimeout(tick, 100); };
+    tick();
+  });
+}

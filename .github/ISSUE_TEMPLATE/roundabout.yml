@@ -1,0 +1,23 @@
+name: A roundabout to simulate next
+description: Suggest a junction and the question locals argue about
+labels: ["roundabout request"]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Where is it?
+      description: Street names and city, or a map link (OpenStreetMap or Google Maps)
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: What do people argue about?
+      description: One sharp question works best, e.g. "would lights be better here?" or "why does the left turn back up at 5 PM?"
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Traffic counts or plans you know of
+      description: Links to turning-movement counts, design plans or news. Optional, but it moves a request up the list.

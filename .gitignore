@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.cache/
+sim/snap/
+worker/.wrangler/
+worker/.dev.vars
+.DS_Store

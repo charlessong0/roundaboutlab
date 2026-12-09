@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Roundabout Lab · sim</title>
+<link rel="stylesheet" href="app.css" />
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<!-- The sim frame, made to sit inside the roundabout page (iframe). One reading direction, top to bottom:
+     top = what is happening (status, the scenario card), middle = the road, bottom = what you can do. -->
+<div id="stage"></div>
+<div id="stage2"></div>
+<div id="cmpCards"><button class="cmp-card glass" id="cmpL"></button><button class="cmp-card glass" id="cmpR"></button></div>
+<div id="tags"></div>
+
+<div id="topStack">
+  <!-- status: the word, the clock and three numbers (tap a number for what it means) -->
+  <div id="status" class="glass">
+    <div class="st-main"><span id="stDot" class="dot"></span><div><div id="stWord" class="st-word">–</div><div id="stClock" class="st-clock"></div></div></div>
+    <div class="st-metrics">
+      <button class="met" data-k="wait"><span class="mk" id="mkWait"></span><span class="mv" id="mWait">–</span></button>
+      <button class="met" data-k="queue"><span class="mk" id="mkQ"></span><span class="mv" id="mTotal">–</span></button>
+      <button class="met" data-k="close"><span class="mk" id="mkClose"></span><span class="mv" id="mClose">–</span></button>
+    </div>
+    <button id="helpBtn" class="help" aria-label="help">?</button>
+    <div id="cmpLine" class="cmp-line" hidden></div>
+  </div>
+  <!-- follow-car card (replaces the status card while following a car) -->
+  <div id="ride" class="glass">
+    <div class="ride-top"><span class="rk" data-t="following"></span><span class="rroute" id="rideRoute"></span>
+      <button id="rideExit" class="ride-exit"><span>✕</span><span data-t="exitFollow"></span></button></div>
+    <div class="rmain"><div class="rv" id="rideWait">–</div><div class="rs" id="rideSub"></div></div>
+  </div>
+  <!-- scenario card: the page's question and claims, one at a time; each opens its moment -->
+  <div id="story" class="glass compact" hidden>
+    <div class="sy-top"><span class="sy-n" id="syN"></span><button id="syPrev" class="sy-arrow" aria-label="previous">‹</button><button id="syNext" class="sy-arrow" aria-label="next">›</button><button id="syFold" class="sy-fold"></button><button id="syHide" class="sy-x" aria-label="hide">✕</button></div>
+    <div class="sy-q" id="syQ"></div><span class="sy-open" id="syOpen"></span>
+    <div class="sy-a" id="syA"></div>
+    <div class="sy-act"><button id="syGo" class="sy-go"></button><button id="syMore" class="sy-more"></button></div>
+  </div>
+  <button id="storyPill" class="story-pill glass" hidden></button>
+</div>
+
+<!-- bottom dock: design / play, timeline, speed / the main things to try -->
+<div id="dock" class="glass">
+  <div class="dock-row designs" id="designs"></div>
+  <div class="dock-row timebar">
+    <button id="playBtn" class="round-btn"></button>
+    <div id="tl" class="tl">
+      <div class="tl-track"><div class="tl-bars" id="tlBars"></div><div class="tl-busy" id="tlBusy"></div><div class="tl-fwy" id="tlFwy"></div><div class="tl-done" id="tlDone"></div><svg class="tl-q" id="tlQ" viewBox="0 0 1000 100" preserveAspectRatio="none"><polyline id="tlQ1" points=""/><polyline id="tlQ2" points=""/></svg><div class="tl-target" id="tlTarget"></div><div class="tl-head" id="tlHead"><span id="tlClock"></span></div><div class="tl-hover" id="tlHover"></div></div>
+      <div class="tl-ticks" id="tlTicks"></div>
+    </div>
+    <button id="speedBtn" class="speed-btn"></button>
+  </div>
+  <div class="dock-row actions">
+    <button id="varBtn" class="act-btn sw"><i class="knob"></i><span id="varLbl"></span></button>
+    <button id="cmpBtn" class="act-btn"></button>
+    <button id="crashBtn" class="act-btn red"></button>
+    <button id="labBtn" class="act-btn lab"><span id="labLbl"></span></button>
+  </div>
+</div>
+
+<!-- Lab drawer: the details (second level) -->
+<div id="lab" class="glass hidden" role="dialog">
+  <div class="lab-head"><b id="labTitle"></b><button id="labClose" class="x" aria-label="close">✕</button></div>
+  <div class="lab-body">
+    <div class="lab-row"><span class="lk" id="lkPeriod"></span><div class="seg" id="rushSeg"><button data-p="AM"></button><button data-p="PM"></button></div></div>
+    <div class="lab-row"><button id="rstStart" class="ghost"></button><button id="rstEmpty" class="ghost"></button></div>
+    <div class="ctl slider"><div class="cl"><span data-t="traffic"></span><b id="trafficVal"></b></div><input id="traffic" type="range" min="-50" max="50" step="5" value="0" /></div>
+    <div class="ctl slider"><div class="cl"><span data-t="bad"></span><b id="badVal"></b></div><input id="bad" type="range" min="0" max="30" step="5" value="10" /></div>
+    <div class="fixes" id="fixes"></div>
+    <div class="lab-row" id="cams"><span class="lk" id="lkCam"></span><div class="seg small"><button data-cam="overview" class="on"></button><button data-cam="chase"></button><button data-cam="orbit"></button></div><button id="fwToggle" class="tog"></button></div>
+    <div id="legend"></div>
+    <div class="adv"><label><span id="advBadL"></span><input type="checkbox" id="advBad" checked></label><label><span id="advDivL"></span><input type="checkbox" id="advDiv" checked></label></div>
+    <button id="numbersBtn" class="link"></button>
+  </div>
+</div>
+
+<!-- end of a rush: the ranking of the four designs (a card, not a pop-up) -->
+<div id="endCard" class="glass hidden"></div>
+
+<!-- back to the whole corridor after zooming or panning away -->
+<button id="recenter" class="recenter glass" hidden><span class="ic">⌖</span><span id="recenterLbl"></span></button>
+
+<div id="toast"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

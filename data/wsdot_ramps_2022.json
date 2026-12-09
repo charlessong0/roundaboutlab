@@ -1,0 +1,35 @@
+{
+  "source": "WSDOT Ramp & Roadway Report 2022, King and Snohomish counties, I-405 sheet 11 of 16 (Exit 18, NE 85th St), PDF page 59. Read by eye from the drawing (its text is vector outlines, not extractable).",
+  "url": "https://wsdot.wa.gov/sites/default/files/2024-01/2022-King-and-Snohomish-counties-ramp-and-roadway-report.pdf",
+  "index": "https://wsdot.wa.gov/about/transportation-data/travel-data/ramp-roadway-report",
+  "units": "am / pm = that ramp's own peak-hour volume (veh/h, loop detectors); awd = average weekday volume (veh/day). offPeak lists the periods marked * in the report: that ramp's peak hour fell outside 6:00-9:45 AM or 2:30-6:45 PM, so the peaks are not coincident.",
+  "layout": "2022 full cloverleaf with collector-distributor (C-D) roads on both sides, so each ramp carries exactly one turning movement. Drawing has north to the right; SB ramps (top) are on the west side.",
+  "movements": {
+    "SBoff>WB": { "ramp": "NW direct off", "am": 390, "pm": 430, "awd": 5540 },
+    "SBoff>EB": { "ramp": "SW loop off", "am": 540, "pm": 510, "awd": 8280 },
+    "NBoff>EB": { "ramp": "SE direct off", "am": 270, "pm": 270, "awd": 3990, "offPeak": ["am", "pm"] },
+    "NBoff>WB": { "ramp": "NE loop off", "am": 410, "pm": 360, "awd": 5270, "offPeak": ["pm"] },
+    "EB>SBon": { "ramp": "SW direct on, metered", "am": 350, "pm": 410, "awd": 5410, "offPeak": ["am"], "hovBypass": { "am": 50, "pm": 20, "awd": 340 } },
+    "WB>SBon": { "ramp": "NW loop on, metered", "am": 360, "pm": 380, "awd": 5020, "offPeak": ["am", "pm"] },
+    "EB>NBon": { "ramp": "SE loop on, metered", "am": 350, "pm": 430, "awd": 5500, "offPeak": ["am", "pm"] },
+    "WB>NBon": { "ramp": "NE direct on, metered", "am": 390, "pm": 430, "awd": 6220, "offPeak": ["am", "pm"], "hovBypass": { "am": 40, "pm": 200, "awd": 1460, "offPeak": ["am"] } }
+  },
+  "cdSegments": {
+    "SB between NW direct off and NW loop on": { "am": 550, "pm": 510, "awd": 8310 },
+    "SB between SW loop off and SW direct on": { "am": 370, "pm": 400, "awd": 5280, "offPeak": ["am", "pm"] },
+    "NB between SE direct off and SE loop on": { "am": 410, "pm": 380, "awd": 5420 },
+    "NB between NE loop off and NE direct on": { "am": 380, "pm": 470, "awd": 5980, "offPeak": ["am"] }
+  },
+  "derived": {
+    "SBoff total (C-D entry)": { "am": 940, "pm": 940, "awd": 13850 },
+    "NBoff total (C-D entry)": { "am": 680, "pm": 650, "awd": 9410 },
+    "conservation check": "C-D in + on - off vs the next counted segment: SB am 370 vs 370, pm 380 vs 400, awd 5050 vs 5280; NB am 350 vs 380, pm 450 vs 470, awd 5650 vs 5980 (0-6%)."
+  },
+  "mainline": {
+    "note": "General-purpose lanes; HOV lane separately. Both stations sit inside the C-D span, so they do not see the ramps.",
+    "SB north of 85th": { "am": 4190, "pm": 3780, "awd": 60910, "hov": { "am": 2650, "pm": 1200, "awd": 21720 } },
+    "SB south of 85th": { "am": 4190, "pm": 3800, "awd": 61120, "hov": { "am": 2630, "pm": 1190, "awd": 21570 } },
+    "NB south of 85th": { "am": 3650, "pm": 4290, "awd": 60790, "hov": { "am": 670, "pm": 2710, "awd": 20450 } },
+    "NB north of 85th": { "am": 3650, "pm": 4250, "awd": 63340, "hov": { "am": 660, "pm": 2700, "awd": 21160 } }
+  }
+}

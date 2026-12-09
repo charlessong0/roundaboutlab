@@ -1,0 +1,8 @@
+{
+  "_comment": "SEO/GEO experiment on WA city pages (docs/architecture.md). Cities with at least minRoundabouts are split by size into three strata and alternately assigned by hash(salt + slug). Wave 0 gets the rich page (text block, structured data, AI search crawlers allowed) from launch; the control cities get it when their wave date (YYYY-MM-DD) passes. Set startedAt to the launch date; set each wave date when you roll it out. Assignments are written to dist/_experiment.json on every build. Never change the salt once launched.",
+  "enabled": true,
+  "salt": "roundaboutlab-2026-12",
+  "minRoundabouts": 5,
+  "startedAt": "2026-12-08",
+  "waves": [null, null]
+}
