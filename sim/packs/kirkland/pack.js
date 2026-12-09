@@ -1,5 +1,5 @@
 // Kirkland, WA: NE 85th St from 114th Ave NE / Kirkland Way through the I-405 interchange to 120th Ave NE.
-// Place pack #1 (see docs/architecture.md for the pack API). Imports only its
+// Place pack #1 (see .claude/skills/roundabout-page/references/modeling.md for the pack API). Imports only its
 // siblings; the engine's network kit arrives as `kit` (sim/src/kit.js), so this file runs unchanged in the browser
 // and in Node. Moved here from sim/src/corridor.js (Dec 2026), which is now a compatibility shim over this pack.
 // World frame: metres, x east, y north. 114th roundabout centre at (0,0).

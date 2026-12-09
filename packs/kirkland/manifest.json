@@ -10,7 +10,7 @@
   "aliases": ["kirkland", "peanut", "85"],
   "junctionIds": ["w483394768"],
   "extraJunctions": [
-    { "id": "k114th", "n": "NE 85th St & 114th Ave NE", "c": "kirkland", "z": "98033", "la": 47.67868, "lo": -122.19215, "t": "multi", "l": 2, "r": 24,
+    { "id": "k114th", "n": "NE 85th St & 114th Ave NE", "c": "kirkland", "z": "98033", "la": 47.6793, "lo": -122.1878, "t": "multi", "l": 2, "r": 24,
       "sh": [[-24, 0], [-17, -17], [0, -24], [17, -17], [24, 0], [17, 17], [0, 24], [-17, 17]], "lg": [[0, 2], [90, 3], [180, 2], [235, 3]] }
   ],
   "name": { "zh": "NE 85th 街 × 114th 大道，加上 I-405 花生环岛", "en": "NE 85th St & 114th Ave NE, plus the I-405 peanut" },

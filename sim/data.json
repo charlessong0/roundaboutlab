@@ -1,7 +1,7 @@
 {
- "rel": "2026.12.09-e79aac5",
+ "rel": "2026.12.09-7bacd1e",
  "seed": 23,
- "built": "2026-12-09T00:53:51.084Z",
+ "built": "2026-12-09T01:35:33.747Z",
  "scenes": {
   "hero": {
    "design": "interim2026",
@@ -62,67 +62,35 @@
   }
  },
  "nums": {
-  "am": {
-   "t": 30000,
-   "delay": 42,
-   "totalQ": 45,
-   "nbOnQ": 0,
+  "hero": {
+   "t": 63600,
+   "delay": 196,
+   "totalQ": 349,
+   "nbOnQ": 28,
    "legs": {
     "W": {
-     "q": 0,
-     "d": 22
+     "q": 21,
+     "d": 189
     },
     "N": {
-     "q": 16,
+     "q": 50,
+     "d": 408
+    },
+    "S": {
+     "q": 90,
+     "d": 709
+    },
+    "E85": {
+     "q": 54,
      "d": 154
     },
-    "S": {
-     "q": 1,
-     "d": 21
-    },
-    "E85": {
-     "q": 1,
-     "d": 21
-    },
-    "SBoff": {
-     "q": 6,
-     "d": 41
-    },
-    "NBoff": {
-     "q": 2,
-     "d": 34
-    }
-   }
-  },
-  "y2022": {
-   "t": 63600,
-   "delay": 154,
-   "totalQ": 201,
-   "nbOnQ": 64,
-   "legs": {
-    "W": {
-     "q": 17,
-     "d": 176
-    },
-    "N": {
-     "q": 1,
-     "d": 164
-    },
-    "S": {
-     "q": 27,
-     "d": 299
-    },
-    "E85": {
-     "q": 17,
-     "d": 176
-    },
     "SBoff": {
      "q": 0,
-     "d": 99
+     "d": 32
     },
     "NBoff": {
-     "q": 0,
-     "d": 48
+     "q": 42,
+     "d": 198
     }
    }
   },
@@ -158,39 +126,7 @@
     }
    }
   },
-  "hero": {
-   "t": 63600,
-   "delay": 196,
-   "totalQ": 349,
-   "nbOnQ": 28,
-   "legs": {
-    "W": {
-     "q": 21,
-     "d": 189
-    },
-    "N": {
-     "q": 50,
-     "d": 408
-    },
-    "S": {
-     "q": 90,
-     "d": 709
-    },
-    "E85": {
-     "q": 54,
-     "d": 154
-    },
-    "SBoff": {
-     "q": 0,
-     "d": 32
-    },
-    "NBoff": {
-     "q": 42,
-     "d": 198
-    }
-   }
-  },
-  "y2027": {
+  "kw": {
    "t": 63600,
    "delay": 196,
    "totalQ": 349,
@@ -254,35 +190,35 @@
     }
    }
   },
-  "kw": {
+  "y2022": {
    "t": 63600,
-   "delay": 196,
-   "totalQ": 349,
-   "nbOnQ": 28,
+   "delay": 154,
+   "totalQ": 201,
+   "nbOnQ": 64,
    "legs": {
     "W": {
-     "q": 21,
-     "d": 189
+     "q": 17,
+     "d": 176
     },
     "N": {
-     "q": 50,
-     "d": 408
+     "q": 1,
+     "d": 164
     },
     "S": {
-     "q": 90,
-     "d": 709
+     "q": 27,
+     "d": 299
     },
     "E85": {
-     "q": 54,
-     "d": 154
+     "q": 17,
+     "d": 176
     },
     "SBoff": {
      "q": 0,
-     "d": 32
+     "d": 99
     },
     "NBoff": {
-     "q": 42,
-     "d": 198
+     "q": 0,
+     "d": 48
     }
    }
   },
@@ -315,6 +251,70 @@
     "NBoff": {
      "q": 74,
      "d": 982
+    }
+   }
+  },
+  "am": {
+   "t": 30000,
+   "delay": 42,
+   "totalQ": 45,
+   "nbOnQ": 0,
+   "legs": {
+    "W": {
+     "q": 0,
+     "d": 22
+    },
+    "N": {
+     "q": 16,
+     "d": 154
+    },
+    "S": {
+     "q": 1,
+     "d": 21
+    },
+    "E85": {
+     "q": 1,
+     "d": 21
+    },
+    "SBoff": {
+     "q": 6,
+     "d": 41
+    },
+    "NBoff": {
+     "q": 2,
+     "d": 34
+    }
+   }
+  },
+  "y2027": {
+   "t": 63600,
+   "delay": 196,
+   "totalQ": 349,
+   "nbOnQ": 28,
+   "legs": {
+    "W": {
+     "q": 21,
+     "d": 189
+    },
+    "N": {
+     "q": 50,
+     "d": 408
+    },
+    "S": {
+     "q": 90,
+     "d": 709
+    },
+    "E85": {
+     "q": 54,
+     "d": 154
+    },
+    "SBoff": {
+     "q": 0,
+     "d": 32
+    },
+    "NBoff": {
+     "q": 42,
+     "d": 198
     }
    }
   }
@@ -529,7 +529,8 @@
    "pm": "晚高峰",
    "seedNote": "画面用的是 3 组随机车流里最接近平均的一组（#23），所以屏幕上的数和文字里的平均讲的是同一件事。",
    "disclaimer": "示意性仿真，并非工程研究，与 WSDOT 和 Kirkland 市政府无关。",
-   "version": "模型版本 2026.12.09-e79aac5"
+   "version": "模型版本 2026.12.09-7bacd1e",
+   "scrollHint": "往下滑：为啥这么堵？换回红绿灯会怎样？"
   }
  },
  "en": {
@@ -721,7 +722,8 @@
    "pm": "Evening rush",
    "seedNote": "The screen shows the one of the 3 random arrival sets closest to the average (#23), so the numbers on screen and the averages in the text tell the same story.",
    "disclaimer": "Illustrative simulation, not an engineering study; not affiliated with WSDOT or the City of Kirkland.",
-   "version": "Model version 2026.12.09-e79aac5"
+   "version": "Model version 2026.12.09-7bacd1e",
+   "scrollHint": "Scroll down: why does it jam? Would lights be better?"
   }
  }
 }

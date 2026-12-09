@@ -1,0 +1,208 @@
+// Page QA for a place in headless Chrome: the local preview page (sim/index.html + the frame), zh and en, at
+// 1600x900, 1280x800, 390x844 and 360x640 (the last two as touch phones). Prints a pass / fail table, exits 1 on any
+// failure, and saves screenshots to .cache/places/<id>/shots/<lang>-<w>x<h>-<state>.png for a person to look at.
+//   node tools/pack-check.mjs --pack <id> [--sizes 1600x900,390x844] [--langs en] [--port 8099]
+// Starts its own tools/serve.mjs (drafts in places/<id>/ are served at /packs/<id>/). Needs the pack's data.json
+// (tools/page.mjs) and, to be quick, its snapshots (tools/snapshots.mjs).
+// Checks per language and size:
+//   load       the frame posts ready; no console errors, no failed requests
+//   overflow   no horizontal scroll on the page or in the frame
+//   layout     status card, scenario banner, dock (and the recenter pill once shown) inside the frame, not overlapping
+//   scenes     every named scene in page.json opens: status() reports its design, variant and clock
+//   designs    each design switches (show)
+//   whatif     the dock's what-if switch reaches the level-one variant and back (when the period has one)
+//   compare    side by side opens and closes
+//   crash      stage a crash: a car stops (or the frame says no car is moving)
+//   lab        Lab opens and Esc closes it
+//   ride       a queue tag starts ride-along; Esc exits
+//   story      the scenario card opens and folds
+//   cards      each claim card's "see it" button scrolls up to the sim and opens its scene
+//   controls   zh and en show the same set of controls (compared across languages at the end; the recenter pill and
+//              the ride card's exit depend on the camera, so they are left out)
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { chromium } from 'playwright';
+import { chromeExe } from './browser.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const { loadPack, packArg, DEFAULT_PACK } = await import(pathToFileURL(path.join(ROOT, 'tools/lib/pack.mjs')));
+const argv = process.argv;
+const opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i > 0 ? argv[i + 1] : d; };
+const P = await loadPack(packArg());
+const id = P.id, page = P.page, pack = P.pack;
+if (!page) { console.error(`${id}: no page.json`); process.exit(1); }
+if (!fs.existsSync(P.paths.data)) { console.error(`${id}: no ${path.relative(ROOT, P.paths.data)}; run node tools/page.mjs --pack ${id}`); process.exit(1); }
+const SIZES = opt('sizes', '1600x900,1280x800,390x844,360x640').split(',').map((s) => s.split('x').map(Number));
+const LANGS = opt('langs', 'zh,en').split(',');
+const PORT = +opt('port', 8099);
+const SHOTS = P.paths.shots;
+fs.mkdirSync(SHOTS, { recursive: true });
+const toSec = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 3600 + m * 60; };
+const variantFor = (v, period) => (v && pack.config.variants[v]?.periods.includes(period) ? v : null);
+
+const server = spawn(process.execPath, [path.join(ROOT, 'tools/serve.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
+await new Promise((r) => setTimeout(r, 800));
+const browser = await chromium.launch({ executablePath: chromeExe(), args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const results = []; // [lang, size, check, ok, detail]
+const controls = {}; // size -> lang -> sorted list
+const T_SCENE = 240000; // a scene may need a long catch-up on a loaded machine
+
+async function run(lang, [w, h]) {
+  const size = `${w}x${h}`, phone = w < 768;
+  const rec = (check, ok, detail = '') => { results.push([lang, size, check, ok, detail]); };
+  const shot = async (state, pg) => { try { await pg.screenshot({ path: path.join(SHOTS, `${lang}-${size}-${state}.png`) }); } catch {} };
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone, locale: lang === 'zh' ? 'zh-CN' : 'en-US' });
+  const pg = await ctx.newPage();
+  const errors = [];
+  pg.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  pg.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(`console: ${m.text()}`); });
+  pg.on('requestfailed', (r) => { if (!/favicon/.test(r.url())) errors.push(`failed: ${r.url()} ${r.failure()?.errorText}`); });
+  pg.on('response', (r) => { if (r.status() >= 400 && !/favicon/.test(r.url())) errors.push(`${r.status()}: ${r.url()}`); });
+  const url = `http://127.0.0.1:${PORT}/?lang=${lang}${id === DEFAULT_PACK ? '' : `&pack=${id}`}`;
+  try {
+    await pg.goto(url, { waitUntil: 'load' });
+    await pg.waitForFunction(() => document.getElementById('loading')?.classList.contains('gone'), null, { timeout: T_SCENE });
+    const fr = pg.frames().find((f) => f.url().includes('app.html'));
+    const app = (fn, arg) => fr.evaluate(fn, arg);
+    await fr.waitForFunction(() => window.app?.status().ready, null, { timeout: T_SCENE });
+    rec('load', true, `ready (${(await app(() => window.app.status().pack)) || DEFAULT_PACK})`);
+    await pg.waitForTimeout(1500);
+    await shot('first', pg);
+    await app(() => window.app.pause());
+    // overflow
+    const ov = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    const ovf = await app(() => document.documentElement.scrollWidth - innerWidth);
+    rec('overflow', ov <= 1 && ovf <= 1, `page ${ov} px, frame ${ovf} px`);
+    // layout
+    const boxes = await app(() => {
+      const r = (sel) => { const e = document.querySelector(sel); if (!e || e.hidden || getComputedStyle(e).display === 'none') return null; const b = e.getBoundingClientRect(); return b.width && b.height ? { x0: b.left, y0: b.top, x1: b.right, y1: b.bottom } : null; };
+      return { W: innerWidth, H: innerHeight, status: r('#status'), story: r('#story'), dock: r('#dock') };
+    });
+    const inside = (b) => b && b.x0 >= -1 && b.y0 >= -1 && b.x1 <= boxes.W + 1 && b.y1 <= boxes.H + 1;
+    const hit = (a, b) => a && b && a.x0 < b.x1 - 1 && b.x0 < a.x1 - 1 && a.y0 < b.y1 - 1 && b.y0 < a.y1 - 1;
+    const named = ['status', 'story', 'dock'];
+    const out = named.filter((k) => !inside(boxes[k]));
+    const over = [['status', 'story'], ['status', 'dock'], ['story', 'dock']].filter(([a, b]) => hit(boxes[a], boxes[b]));
+    rec('layout', !out.length && !over.length, `${out.length ? `outside or missing: ${out.join(', ')}; ` : ''}${over.length ? `overlap: ${over.map((x) => x.join('/')).join(', ')}` : 'status, banner, dock in view, apart'}`);
+    // recenter pill: zoom the camera in, the pill shows, inside and clear of the dock
+    const pill = await app(async () => {
+      const r = window.app.debug().renderer, c = r.camera.position, t = r.controls.target;
+      c.sub(t).multiplyScalar(0.6).add(t); r.camera.lookAt(t);
+      await new Promise((res) => setTimeout(res, 900));
+      const e = document.getElementById('recenter'); if (e.hidden) return null;
+      const b = e.getBoundingClientRect(); return { x0: b.left, y0: b.top, x1: b.right, y1: b.bottom };
+    });
+    rec('recenter', !!pill && inside(pill) && !hit(pill, boxes.dock) && !hit(pill, boxes.status), pill ? 'shown after zooming in' : 'did not show after zooming in');
+    if (pill) await fr.click('#recenter');
+    // scenes
+    const sceneOK = async (s) => {
+      await app((x) => window.app.go(x), s);
+      await fr.waitForFunction((x) => { const st = window.app.status(); return st.ready && st.design === x.design && (st.variant || null) === (x.variant || null) && st.period === x.period && Math.abs(st.t - x.T) < 3; }, { ...s, variant: variantFor(s.variant, s.period), T: toSec(s.t) }, { timeout: T_SCENE });
+      await app(() => window.app.pause());
+    };
+    for (const [name, s] of Object.entries(page.scenes)) {
+      try { await sceneOK(s); rec(`scene ${name}`, true, `${s.design}${s.variant ? `/${s.variant}` : ''} ${s.period} ${s.t}`); if (name === page.hero.worlds[0].scene) await shot('hero', pg); }
+      catch (e) { rec(`scene ${name}`, false, `did not reach ${s.design} ${s.period} ${s.t}: ${String(e.message).split('\n')[0]}`); }
+      await pg.keyboard.press('Escape').catch(() => {});
+    }
+    // designs
+    const ds = [];
+    for (const d of pack.designs) { const st = await app((x) => window.app.show({ design: x }), d.id); ds.push(st.design === d.id ? d.id : `${d.id}!`); }
+    rec('designs', ds.every((x) => !x.endsWith('!')), ds.join(' '));
+    await app((x) => window.app.show({ design: x }), pack.defaultDesign);
+    // what-if switch (dock button)
+    const per = await app(() => window.app.status().period);
+    const lv = Object.keys(pack.config.variants).find((v) => variantFor(v, per));
+    if (lv) {
+      await fr.click('#varBtn'); const a = await app(() => window.app.status().variant);
+      await fr.click('#varBtn'); const b = await app(() => window.app.status().variant);
+      rec('whatif', a === lv && b == null, `${lv}: on -> ${a}, off -> ${b}`);
+    } else rec('whatif', true, `no what-if world in ${per}`);
+    // side by side
+    await fr.click('#cmpBtn'); await pg.waitForTimeout(1500);
+    const cmp = await app(() => window.app.getScene().compare);
+    await shot('compare', pg);
+    await fr.click('#cmpBtn'); await pg.waitForTimeout(500);
+    const cmpOff = await app(() => window.app.getScene().compare);
+    rec('compare', !!cmp && !cmpOff, `with ${cmp}, then off`);
+    // crash
+    await app(() => window.app.resume()); await pg.waitForTimeout(1500);
+    const c0 = await app(() => window.app.debug().sim.stats.crashes);
+    await fr.click('#crashBtn'); await pg.waitForTimeout(400);
+    const c1 = await app(() => window.app.debug().sim.stats.crashes), toastTxt = await app(() => document.getElementById('toast').textContent);
+    rec('crash', c1 > c0 || !!toastTxt, c1 > c0 ? 'a car stopped' : `no crash: "${toastTxt}"`);
+    await app(() => window.app.pause());
+    // Lab
+    await fr.click('#labBtn'); await pg.waitForTimeout(400);
+    const labOpen = await app(() => !document.getElementById('lab').classList.contains('hidden'));
+    await shot('lab', pg);
+    await pg.keyboard.press('Escape'); await fr.press('body', 'Escape'); await pg.waitForTimeout(300);
+    const labClosed = await app(() => document.getElementById('lab').classList.contains('hidden'));
+    rec('lab', labOpen && labClosed, `opens ${labOpen}, Esc closes ${labClosed}`);
+    // ride along from a queue tag (the longest line), then Esc
+    // the approach tag with the longest line (extra queue tags are skipped: their gate pins them on screen)
+    const tagId = await app((origins) => { const t = origins.map((o) => document.getElementById(`tg-${o}`)).filter((e) => e && e.style.display !== 'none').sort((a, b) => (+b.dataset.q || 0) - (+a.dataset.q || 0))[0]; return t?.id || null; }, pack.origins);
+    if (tagId) {
+      await app((x) => document.getElementById(x).click(), tagId); await pg.waitForTimeout(600);
+      const on = await app(() => document.body.classList.contains('chase'));
+      await fr.press('body', 'Escape'); await pg.waitForTimeout(400);
+      const off = await app(() => !document.body.classList.contains('chase'));
+      const noCar = !on && /./.test(await app(() => document.getElementById('toast').textContent));
+      rec('ride', (on && off) || noCar, on ? `from ${tagId}, Esc exits ${off}` : `no car in ${tagId}'s line (toast)`);
+    } else rec('ride', false, 'no queue tag visible');
+    // the scenario card opens and folds
+    const sy = await app(() => !document.getElementById('story').hidden);
+    if (sy) {
+      await fr.click('#syQ'); await pg.waitForTimeout(300);
+      const open = await app(() => !document.getElementById('story').classList.contains('compact'));
+      await fr.click('#syFold'); await pg.waitForTimeout(300);
+      const folded = await app(() => document.getElementById('story').classList.contains('compact'));
+      rec('story', open && folded, `opens ${open}, folds ${folded}`);
+    } else rec('story', false, 'scenario card hidden');
+    // controls visible in the frame (compared across languages)
+    const ctl = await app(() => [...document.querySelectorAll('button, input')].filter((e) => !['recenter', 'rideExit'].includes(e.id)).filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[hidden]'); }).map((e) => e.id || `${e.tagName.toLowerCase()}.${[...e.classList].sort().join('.')}${e.dataset.id ? `[${e.dataset.id}]` : ''}${e.dataset.k ? `[${e.dataset.k}]` : ''}`).sort());
+    ((controls[size] ||= {})[lang] = ctl);
+    // claim cards: "see it" scrolls up and opens the scene
+    for (const c of page.cards) {
+      const s = page.scenes[c.scene];
+      await pg.evaluate((x) => document.getElementById(`c-${x}`)?.scrollIntoView({ block: 'center' }), c.id);
+      await pg.waitForTimeout(300);
+      await pg.click(`.card .go[data-id="${c.id}"]`);
+      try {
+        await fr.waitForFunction((x) => { const st = window.app.status(); return st.ready && st.design === x.design && (st.variant || null) === (x.variant || null) && Math.abs(st.t - x.T) < 3; }, { ...s, variant: variantFor(s.variant, s.period), T: toSec(s.t) }, { timeout: T_SCENE });
+        await pg.waitForTimeout(900);
+        const top = await pg.evaluate(() => Math.abs(document.getElementById('simbox').getBoundingClientRect().top));
+        rec(`card ${c.id}`, top < 80, `scene ${c.scene} open, sim ${Math.round(top)} px from the top`);
+        await app(() => window.app.pause());
+        await shot(`card-${c.id}`, pg);
+      } catch (e) { rec(`card ${c.id}`, false, `scene ${c.scene} did not open: ${String(e.message).split('\n')[0]}`); }
+      await fr.press('body', 'Escape').catch(() => {});
+    }
+    // the text section
+    await pg.evaluate(() => document.getElementById('hero')?.scrollIntoView({ block: 'start' }));
+    await pg.waitForTimeout(400);
+    await shot('text', pg);
+  } catch (e) {
+    rec('run', false, String(e.message).split('\n')[0]);
+  }
+  rec('errors', !errors.length, errors.length ? errors.slice(0, 4).join(' | ') : 'none');
+  await ctx.close();
+}
+
+for (const s of SIZES) for (const l of LANGS) { await run(l, s); console.log(`done ${l} ${s.join('x')}`); }
+for (const [size, by] of Object.entries(controls)) {
+  const ls = Object.keys(by); if (ls.length < 2) continue;
+  const [a, b] = ls, A = new Set(by[a]), B = new Set(by[b]);
+  const diff = [...by[a].filter((x) => !B.has(x)).map((x) => `${a} only: ${x}`), ...by[b].filter((x) => !A.has(x)).map((x) => `${b} only: ${x}`)];
+  results.push([`${a}+${b}`, size, 'controls', !diff.length, diff.length ? diff.slice(0, 6).join('; ') : `${A.size} controls in both`]);
+}
+await browser.close();
+server.kill();
+const pad = (s, n) => String(s).padEnd(n);
+console.log(`\npack-check ${id}\n${pad('lang', 7)}${pad('size', 10)}${pad('check', 16)}${pad('result', 7)}detail`);
+for (const [l, s, c, ok, d] of results) console.log(`${pad(l, 7)}${pad(s, 10)}${pad(c, 16)}${pad(ok ? 'ok' : 'FAIL', 7)}${d}`);
+const bad = results.filter((r) => !r[3]).length;
+console.log(`\n${bad ? `${bad} failure(s)` : 'all checks pass'}; screenshots in ${path.relative(ROOT, SHOTS)}/`);
+process.exit(bad ? 1 : 0);

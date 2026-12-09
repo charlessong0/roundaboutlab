@@ -1,0 +1,73 @@
+{
+  "schema": "page-b/0",
+  "note": "STARTER page (references/page-content.md has the rules). Text placeholders: {{PM.<design>.delay|worst|worstDelay|queue|legs.<origin>}} and {{cause.PM.<design>.<variant>.*}} are 3-seed full-rush averages (tools/pack-metrics.mjs); {{scene.<name>.clock|delay|totalQ|nbOnQ|<origin>.q|<origin>.d|ride.total}} are what the screen shows when that named scene opens (seed config.seed). Claims are checked by tools/page.mjs: a broken claim stops the build. Every factual sentence about results starts from 'In Roundabout Lab's simulation'.",
+  "meta": {
+    "zh": { "title": "__NAME__：改成红绿灯会更好吗？", "description": "按 Roundabout Lab 的仿真（合成车流），晚高峰环岛每车多等 {{PM.today.delay}}，改红绿灯要 {{PM.lights.delay}}。同一批车，一键切换看看。" },
+    "en": { "title": "__NAME__: would lights work better?", "description": "In Roundabout Lab's simulation (synthetic traffic) the roundabout costs {{PM.today.delay}} per car in the evening rush; lights would cost {{PM.lights.delay}}. Same cars, one tap to switch." }
+  },
+  "hero": {
+    "question": { "zh": "这个环岛要是改成红绿灯，会更好吗？", "en": "Would lights work better than this roundabout?" },
+    "banner": { "zh": "改红绿灯会更好吗？", "en": "Would lights be better?" },
+    "kicker": { "zh": "__NAME__", "en": "__NAME__" },
+    "answer": {
+      "zh": "**不会。**按 Roundabout Lab 的仿真，晚高峰最忙一小时环岛每车多等 {{PM.today.delay}}，改成红绿灯要 {{PM.lights.delay}}。东边那组红绿灯拿掉，环岛每车多等 {{cause.PM.today.noSignal.delay}}。",
+      "en": "**No.** In Roundabout Lab's simulation the roundabout costs each car {{PM.today.delay}} extra in the busiest evening hour; lights would cost {{PM.lights.delay}}. Without the signal east of here the roundabout's figure is {{cause.PM.today.noSignal.delay}}."
+    },
+    "short": { "zh": "看它怎么堵起来。点下面「东边没灯」，同一批车切到没有那组红绿灯的平行世界。", "en": "Watch it fill up. Tap “No east signal” below to send the same cars into a world without that signal." },
+    "cta": { "zh": "直接看 5:15 PM", "en": "Jump to 5:15 PM" },
+    "tip": { "zh": "点上面任一列，地图切到那个世界：同一批车、同一时刻，只差东边那组红绿灯。", "en": "Tap either column to switch the map to that world: the same cars at the same moment, only the east signal differs." },
+    "worlds": [
+      { "id": "real", "scene": "hero", "design": "today", "variant": null, "label": { "zh": "东边有灯", "en": "East signal" }, "sub": { "zh": "现实", "en": "as is" } },
+      { "id": "free", "scene": "heroFree", "design": "today", "variant": "noSignal", "label": { "zh": "东边没灯", "en": "No east signal" }, "sub": { "zh": "假设", "en": "what if" } }
+    ],
+    "rows": [
+      { "leg": "W", "label": { "zh": "从西边来", "en": "From the west" } },
+      { "leg": "E", "label": { "zh": "从东边来", "en": "From the east" } },
+      { "leg": "total", "label": { "zh": "整段路排队", "en": "Cars in line, whole road" } }
+    ]
+  },
+  "scenes": {
+    "hero": { "design": "today", "period": "PM", "t": "17:15", "cam": "overview" },
+    "heroFree": { "design": "today", "variant": "noSignal", "period": "PM", "t": "17:15", "cam": "overview" },
+    "west": { "design": "today", "period": "PM", "t": "17:15", "follow": { "leg": "W", "pos": "back" } },
+    "lights": { "design": "lights", "period": "PM", "t": "17:15", "cam": "overview" }
+  },
+  "cards": [
+    {
+      "id": "west", "scene": "west",
+      "q": { "zh": "为什么西边排得最长？", "en": "Why is the west line the longest?" },
+      "short": { "zh": "西边来的车最多，又要让环里来的车。最忙一小时每车多等 {{PM.today.legs.W}}。", "en": "Most cars come from the west, and they must yield to the ring. {{PM.today.legs.W}} extra per car in the busiest hour." },
+      "a": { "zh": "按 Roundabout Lab 的仿真，西边来的车最多（合成车流），进环岛要等环里来车的空档。最忙一小时每车多等 {{PM.today.legs.W}}。", "en": "In Roundabout Lab's simulation the west leg carries the most cars (synthetic traffic), and each has to wait for a gap in the ring. Each car waits {{PM.today.legs.W}} extra in the busiest hour." },
+      "now": { "zh": "{{scene.west.clock}}：排队 {{scene.west.W.q}} 辆。跟着的这辆车，从排上队到开出去要 {{scene.west.ride.total}}。", "en": "{{scene.west.clock}}: {{scene.west.W.q}} cars in line. The car you ride with takes {{scene.west.ride.total}} from joining the line to driving off." },
+      "avg": { "zh": "最忙一小时平均（3 组随机车流）每车多等 {{PM.today.legs.W}}。", "en": "Busiest-hour average (3 random arrival sets): {{PM.today.legs.W}} extra per car." },
+      "cta": { "zh": "跟一辆排队的车", "en": "Ride with a car in that line" }
+    },
+    {
+      "id": "lights", "scene": "lights",
+      "q": { "zh": "改成红绿灯会怎样？", "en": "What if it had lights instead?" },
+      "short": { "zh": "四个方向轮流放行，每个方向大半时间是红灯：每车多等 {{PM.lights.delay}}。", "en": "Each direction waits through three other greens: {{PM.lights.delay}} extra per car." },
+      "a": { "zh": "按 Roundabout Lab 的仿真，四个方向各自一个绿灯（假设配时），晚高峰每车多等 {{PM.lights.delay}}，环岛是 {{PM.today.delay}}。", "en": "In Roundabout Lab's simulation, with each direction getting its own green (assumed timing), each car waits {{PM.lights.delay}} extra in the evening rush, against {{PM.today.delay}} at the roundabout." },
+      "now": { "zh": "{{scene.lights.clock}}：整段路排队 {{scene.lights.totalQ}} 辆。", "en": "{{scene.lights.clock}}: {{scene.lights.totalQ}} cars in line on the whole road." },
+      "avg": null,
+      "cta": { "zh": "看红绿灯版本", "en": "See the lights version" }
+    },
+    {
+      "id": "signal", "scene": "heroFree",
+      "q": { "zh": "东边那组红绿灯拖累了多少？", "en": "How much does the signal to the east cost?" },
+      "short": { "zh": "拿掉它，环岛每车多等从 {{PM.today.delay}} 变成 {{cause.PM.today.noSignal.delay}}。", "en": "Without it, the roundabout goes from {{PM.today.delay}} to {{cause.PM.today.noSignal.delay}} extra per car." },
+      "a": { "zh": "按 Roundabout Lab 的仿真，同一批车在没有东边红绿灯的平行世界里，每车多等 {{cause.PM.today.noSignal.delay}}（现实 {{PM.today.delay}}）。", "en": "In Roundabout Lab's simulation the same cars in a world without the east signal wait {{cause.PM.today.noSignal.delay}} extra per car (real life: {{PM.today.delay}})." },
+      "now": { "zh": "{{scene.heroFree.clock}}：整段路排队 {{scene.heroFree.totalQ}} 辆（有灯时 {{scene.hero.totalQ}} 辆）。", "en": "{{scene.heroFree.clock}}: {{scene.heroFree.totalQ}} cars in line on the whole road ({{scene.hero.totalQ}} with the signal)." },
+      "avg": null,
+      "cta": { "zh": "看没灯的世界", "en": "See the world without it" }
+    }
+  ],
+  "claims": [
+    { "says": "hero: lights would be worse in the evening (averages)", "a": "PM.lights.delay", "op": ">", "b": "PM.today.delay" },
+    { "says": "west card: the west approach is the evening's longest wait (averages)", "a": "PM.today.legs.W", "op": ">", "b": "PM.today.worstDelay", "f": 0.999 },
+    { "says": "lights card: the screen shows more cars in line with lights", "a": "scene.lights.totalQ", "op": ">", "b": "scene.hero.totalQ" }
+  ],
+  "ui": {
+    "zh": { "brand": "环岛实验室", "langOther": "EN", "share": "分享", "cardsTitle": "本地人常问", "seeInSim": "在仿真里看", "onScreen": "画面", "average": "平均", "perCar": "每车多等", "cars": "辆", "loading": "正在载入仿真…", "nowShowing": "正在看", "dataTitle": "数字和方法", "designsTitle": "两种设计，晚高峰和早高峰", "th": { "design": "设计", "delay": "平均每车多等", "worst": "最堵的方向", "queue": "平均排队" }, "am": "早高峰", "pm": "晚高峰", "seedNote": "画面用的是 3 组随机车流里最接近平均的一组（#{{seed}}），所以屏幕上的数和文字里的平均讲的是同一件事。", "disclaimer": "示意性仿真，并非工程研究，与当地政府和交通部门无关。", "version": "模型版本 {{rel}}", "scrollHint": "往下滑：改成红绿灯会怎样？" },
+    "en": { "brand": "Roundabout Lab", "langOther": "中文", "share": "Share", "cardsTitle": "What locals ask", "seeInSim": "See it in the sim", "onScreen": "On screen", "average": "Average", "perCar": "extra wait per car", "cars": "cars", "loading": "Loading the simulation…", "nowShowing": "Showing", "dataTitle": "Numbers and method", "designsTitle": "Two designs, evening and morning rush", "th": { "design": "Design", "delay": "Extra wait per car", "worst": "Worst direction", "queue": "Cars in line" }, "am": "Morning rush", "pm": "Evening rush", "seedNote": "The screen shows the one of the 3 random arrival sets closest to the average (#{{seed}}), so the numbers on screen and the averages in the text tell the same story.", "disclaimer": "Illustrative simulation, not an engineering study; not affiliated with any agency.", "version": "Model version {{rel}}", "scrollHint": "Scroll down: would lights be better?" }
+  }
+}

@@ -42,7 +42,15 @@ button, input, select { font: inherit; color: inherit; }
   .topbar { gap: 8px; padding: 0 10px; } .topbar nav { gap: 6px; } .topbar nav a, .topbar nav button { padding: 6px 10px; }
   .scroll-hint { font-size: 12.5px; }
 }
-@media (max-width: 420px) { .topbar nav .tb-about { display: none; } }
+.back-sim { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30; border: 0; border-radius: 999px; padding: 10px 18px; font-weight: 800; font-size: 14px; color: #fff; background: var(--blue); box-shadow: 0 8px 26px rgba(75,141,255,.5); cursor: pointer; }
+/* phones, pack page: the sim is the app (full screen under the bar); its buttons and the bar's About open the text */
+@media (max-width: 760px) {
+  .page-b .stage { height: calc(100vh - var(--peek)); height: calc(100dvh - var(--peek)); min-height: 480px; }
+  .page-b .scroll-hint { display: none; }
+  .page-b .doc-b { padding-top: 18px; }
+}
+/* narrow phones: About (the way into the text) stays, Near you goes (the map is in the footer) */
+@media (max-width: 420px) { .topbar nav .tb-near { display: none; } }
 
 /* ---------------- a pack page: the question and answer, the two worlds, the claims in full, numbers and method */
 .doc-b { max-width: 880px; padding-top: 8px; }
@@ -70,6 +78,27 @@ button, input, select { font: inherit; color: inherit; }
 .doc-b .go:hover { background: #5d9aff; } .doc-b .card.on .go { background: rgba(75,141,255,.25); box-shadow: none; }
 .doc-b .worlds .go { margin-top: 10px; }
 .doc-b .seed { color: var(--dim); font-size: 13.5px; } .doc-b h4 { font-size: 14px; color: #c3cbd6; margin: 16px 0 6px; }
+/* folding text: claims show the question and one line; the numbers and each section of the method open on their own */
+.doc-b .card details > summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+.doc-b .card details > summary::-webkit-details-marker { display: none; }
+.doc-b .card .short { margin: 0; color: #dfe6ee; font-size: 14px; }
+.doc-b .card .more-lbl { align-self: flex-start; color: #9cc3ff; font-size: 12.5px; font-weight: 700; }
+.doc-b .card .more-lbl::after { content: ' ▾'; }
+.doc-b .card details[open] .more-lbl, .doc-b .card details[open] .short { display: none; }
+.doc-b .card details > p { margin-top: 8px; }
+.doc-b details.box > summary, .doc-b details.sec > summary { list-style: none; cursor: pointer; }
+.doc-b details.box > summary::-webkit-details-marker, .doc-b details.sec > summary::-webkit-details-marker { display: none; }
+.doc-b details.box > summary { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+.doc-b details.box > summary h2 { margin: 0; font-size: 18px; }
+.doc-b details.box > summary h2::after { content: ' ▸'; color: #9cc3ff; }
+.doc-b details.box[open] > summary h2::after { content: ' ▾'; }
+.doc-b details.box > summary .sum-sub { color: var(--dim); font-size: 13px; }
+.doc-b details.box[open] > summary { margin-bottom: 8px; }
+.doc-b details.sec { border-bottom: 1px solid var(--line); }
+.doc-b details.sec > summary { padding: 12px 2px; font-size: 16px; font-weight: 700; color: var(--text); }
+.doc-b details.sec > summary::after { content: ' ▸'; color: #9cc3ff; }
+.doc-b details.sec[open] > summary::after { content: ' ▾'; }
+#numbers { margin-top: 30px; }
 @media (max-width: 760px) { .doc-b .cards { grid-template-columns: minmax(0, 1fr); } .doc-b .wt td { font-size: 17px; padding: 7px 10px; } .doc-b .tbl th, .doc-b .tbl td { white-space: normal; padding: 7px 6px; font-size: 12.5px; } }
 
 /* ---------------- documents */

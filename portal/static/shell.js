@@ -27,6 +27,21 @@ function boot(el) {
   // the hint under the sim goes once the reader scrolls
   const hint = document.querySelector('.scroll-hint');
   if (hint) addEventListener('scroll', () => hint.classList.toggle('gone', scrollY > 60), { passive: true });
+  // reading the text: one tap back to the sim
+  const back = document.querySelector('.back-sim');
+  if (back) {
+    new IntersectionObserver(([e]) => { back.hidden = e.intersectionRatio >= 0.15; }, { threshold: [0, 0.15, 0.5] }).observe(el);
+    back.addEventListener('click', () => el.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
+  // folded text: a link to a claim, the numbers or the method opens it first (also when arriving from another page)
+  const openFor = (target) => {
+    if (target === '#numbers' || target === '#how') { const box = document.getElementById('numbersBox'); if (box) box.open = true; }
+    if (target === '#how') document.querySelector('#how details.sec')?.setAttribute('open', '');
+    if (/^#c-/.test(target)) document.querySelector(`${target} details`)?.setAttribute('open', '');
+  };
+  const showText = (target) => { openFor(target); document.querySelector(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  document.querySelectorAll('a[href="#how"], a[href="#numbers"]').forEach((a) => a.addEventListener('click', () => openFor(a.getAttribute('href'))));
+  if (/^#(c-[\w-]+|how|numbers)$/.test(location.hash)) requestAnimationFrame(() => showText(location.hash));
   // the language links (bar and footer) are wired by lang.js: they keep the scene and remember the choice
   document.querySelector('[data-act="share"]')?.addEventListener('click', () => openShare());
 
@@ -113,7 +128,7 @@ function boot(el) {
 
   // the page around the sim: "▶" in the text opens that scene up here; the sim's buttons move the page
   function wirePage() {
-    const goTo = (sel, elsewhere) => { const t = document.querySelector(sel); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); else if (elsewhere) location.href = elsewhere; };
+    const goTo = (sel, elsewhere) => { if (document.querySelector(sel)) showText(sel); else if (elsewhere) location.href = elsewhere; };
     const mark = (id) => document.querySelectorAll('[data-card]').forEach((c) => c.classList.toggle('on', c.dataset.card === id));
     const open = (id) => {
       const it = pg?.story?.find((x) => x.id === id);

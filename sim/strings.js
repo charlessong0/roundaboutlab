@@ -19,7 +19,7 @@ export const SB = {
     varLbl: '假设世界', varTip: '同一批车切到假设的平行世界，再点切回现实', varOff: '这个时段没有可切换的假设世界',
     cmp: ['⇆ 并排对比', '⇆ 并排'], cmpOff: ['✕ 退出对比', '✕ 退出'], crash: ['💥 制造一起剪擦', '💥 剪擦'], labBtn: ['⚗ 实验室', '⚗ 实验室'],
     speedTip: '速度：点一下切换 1× / 5× / 20×',
-    storyN: (i, n) => `情景 ${i}/${n}`, storyOpen: '看答案', storyFold: '收起 ▴', recenter: '回到全景', storyMore: '为什么？', storyPill: '情景 ▸', storyGo: '看这一幕',
+    storyN: (i, n) => `情景 ${i}/${n}`, storyOpen: '看答案', storyFold: '收起 ▴', recenter: '回到全景', vcRotate: '转 45°', vcTilt3d: '3D 斜看', vcTop: '俯视', vcNorth: '方向回正（指针指北）', storyMore: '为什么？', storyPill: '情景 ▸', storyGo: '看这一幕',
     cmpWorld: '假设世界里', real: '现实', notYet: (t) => `要到 ${t} 两个世界才开始不同，在那之前两边一样。拖时间轴看差别`,
   },
   en: {
@@ -40,7 +40,7 @@ export const SB = {
     varLbl: 'What if', varTip: 'Send the same cars into the what-if world; tap again for real life', varOff: 'No what-if world in this rush',
     cmp: ['⇆ Side by side', '⇆ Compare'], cmpOff: ['✕ Stop comparing', '✕ Stop'], crash: ['💥 Stage a crash', '💥 Crash'], labBtn: ['⚗ Lab', '⚗ Lab'],
     speedTip: 'Speed: tap to switch 1× / 5× / 20×',
-    storyN: (i, n) => `Scenario ${i}/${n}`, storyOpen: 'Answer', storyFold: 'Fold ▴', recenter: 'Recenter', storyMore: 'Why?', storyPill: 'Scenarios ▸', storyGo: 'See this moment',
+    storyN: (i, n) => `Scenario ${i}/${n}`, storyOpen: 'Answer', storyFold: 'Fold ▴', recenter: 'Recenter', vcRotate: 'Turn 45°', vcTilt3d: '3D view', vcTop: 'Top-down', vcNorth: 'Straighten the view (needle points north)', storyMore: 'Why?', storyPill: 'Scenarios ▸', storyGo: 'See this moment',
     cmpWorld: 'In the what-if world', real: 'real', notYet: (t) => `The two worlds only differ from ${t}; until then they are the same. Drag the timeline to see the difference`,
   },
 };

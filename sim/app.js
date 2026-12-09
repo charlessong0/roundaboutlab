@@ -1,16 +1,17 @@
-// The roundabout page's sim frame (page B, the base version since 8 Dec 2026; it began as a fork of A's sim/src/main.js,
-// which now only drives sim/recorder/ for the video tools). Made to run inside a page (iframe):
+// The sim frame, made to run inside the roundabout page (iframe). It runs one place pack (?pack=<id>, default
+// kirkland; sim/src/packs.js) and takes everything place-specific from it:
 // - the page owns brand, language, help, sharing and the long text; this frame has one status line, the
 //   design switch, the clock and a Lab drawer for everything else (sliders, fixes, crash, compare, camera);
 // - "what if" worlds (e.g. I-405 not jammed) run in lockstep with the real one, so the page's toggle is instant;
 // - one seed (config.js) that represents the averaged numbers the page quotes;
 // - phones run only what is on screen plus what the page asked to keep; touch: one finger scrolls the page,
 //   two fingers move the map;
-// - talks to the page: window.app (getScene/setScene/status as in A, plus go, setVariant, live, keep, pause,
+// - talks to the page: window.app (getScene/setScene/status, plus go, setVariant, live, keep, pause,
 //   resume) and postMessage events {source:'rl-app', type: ready|scene|moment|numbers|lab}.
-import { TOUCH } from 'three';
+import * as THREE from 'three';
 import { Sim, makeArrivalsOD, fmtClock, toSec } from './src/sim.js';
 import { Renderer } from './src/render.js';
+import { mapGestures, turnCamera, cameraAngles } from './src/gestures.js';
 import { LANG, T } from './src/i18n.js';
 import { SNAP_DEFAULTS } from './src/snapnames.js';
 import { loadPack, packIdOf, snapDir, snapName } from './src/packs.js';
@@ -287,7 +288,7 @@ function applyText() {
   $('#crashBtn').innerHTML = two(B.crash); $('#crashBtn').title = L.crashTip;
   $('#mkWait').textContent = B.mk.wait; $('#mkQ').textContent = B.mk.queue; $('#mkClose').textContent = B.mk.close;
   document.querySelectorAll('.met').forEach((b) => (b.title = B.explain[b.dataset.k]));
-  $('#recenterLbl').textContent = B.recenter; $('#varLbl').textContent = B.varLbl; $('#speedBtn').title = B.speedTip; syncSpeed();
+  $('#recenterLbl').textContent = B.recenter; $('#vcRot').title = B.vcRotate; $('#vcNorth').title = B.vcNorth; $('#varLbl').textContent = B.varLbl; $('#speedBtn').title = B.speedTip; syncSpeed();
   $('#syMore').textContent = B.storyMore; $('#storyPill').textContent = B.storyPill; paintStory();
   document.querySelectorAll('#cams button[data-cam]').forEach((b) => (b.textContent = L.cams[b.dataset.cam]));
   $('#fwToggle').textContent = DECOR ? L.decor?.[DECOR.id] || DECOR.id : ''; $('#fwToggle').style.display = DECOR ? '' : 'none';
@@ -449,22 +450,35 @@ function exitFollow(msg) {
 }
 $('#rideExit').addEventListener('click', () => exitFollow());
 const cv = renderer.renderer.domElement;
-// embedded on a touch screen: one finger scrolls the page, two fingers move and zoom the map
+// touch screens: the map behaves like a maps app (src/gestures.js): one finger drags, two fingers pinch, twist and
+// pan about the fingers, two fingers sliding up or down tilt. The mouse keeps OrbitControls (zoom to the cursor).
 function touchMode(r) {
   r.controls.zoomToCursor = true;
   if (!COARSE) return;
-  r.controls.touches = { ONE: -1, TWO: TOUCH.DOLLY_PAN };
-  r.renderer.domElement.style.touchAction = 'pan-y';
+  mapGestures(r, { enabled: () => state.cam === 'overview' || state.cam === 'top', onMove: () => wake() });
 }
 touchMode(renderer);
-{
-  let t0 = null, hintAt = 0;
-  cv.addEventListener('touchstart', (e) => { t0 = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
-  cv.addEventListener('touchmove', (e) => {
-    if (!t0 || e.touches.length !== 1) return;
-    const dx = e.touches[0].clientX - t0[0], dy = e.touches[0].clientY - t0[1];
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5 && performance.now() - hintAt > 15000) { hintAt = performance.now(); toast(sb().twoFinger); t0 = null; }
-  }, { passive: true });
+// view controls: turn 45°, 3D / top-down, straighten (the needle shows north)
+let camAnim = null;
+function animCam(to) { camAnim = turnCamera(renderer, to); wake(500); }
+$('#vcRot').addEventListener('click', () => { if (state.cam === 'orbit') setCam('overview'); animCam({ az: cameraAngles(renderer).az + Math.PI / 4 }); });
+$('#vcTilt').addEventListener('click', () => {
+  if (state.cam === 'orbit') setCam('overview');
+  const home = homePose ? Math.asin(Math.min(1, (homePose.pos.y - homePose.target.y) / homePose.pos.distanceTo(homePose.target))) : 0.96;
+  animCam({ el: cameraAngles(renderer).el > 1.25 ? Math.min(home, 1.05) : 1.5 });
+});
+$('#vcNorth').addEventListener('click', () => {
+  if (state.cam === 'orbit') setCam('overview');
+  const home = homePose ? Math.atan2(-(homePose.pos.z - homePose.target.z), homePose.pos.x - homePose.target.x) : renderer.orbitAz;
+  animCam({ az: home });
+});
+const nv = new THREE.Vector3();
+function syncViewCtl() {
+  // the needle points to where north is on screen; the tilt button says what it will do
+  const g = renderer.controls.target, a = renderer.project(g), b = renderer.project(nv.set(g.x, g.y, g.z - 50));
+  $('#vcNorth .needle').style.transform = `rotate(${Math.atan2(b.x - a.x, -(b.y - a.y))}rad)`;
+  const top = cameraAngles(renderer).el > 1.25;
+  $('#vcTilt').textContent = top ? '3D' : '2D'; $('#vcTilt').title = top ? sb().vcTilt3d : sb().vcTop;
 }
 let downAt = null, hoverT = 0;
 cv.addEventListener('pointerdown', (e) => (downAt = [e.clientX, e.clientY]));
@@ -519,7 +533,8 @@ function buildTimeline() {
   fw.style.display = g ? 'block' : 'none';
   if (g) { const a = Math.max(sim.t0, g.from), b = Math.min(sim.tEnd, g.to); fw.style.left = pct(a); fw.style.width = `${(100 * (b - a)) / span}%`; fw.title = L.tags?.[bt.id]?.band || ''; }
   let ticks = '';
-  for (let h = Math.ceil(sim.t0 / 3600); h * 3600 <= sim.tEnd; h++) ticks += `<span style="left:${pct(h * 3600)}">${fmtClock(h * 3600)}</span>`;
+  // hour ticks, none hard against either end (their labels would be cut off)
+  for (let h = Math.ceil(sim.t0 / 3600); h * 3600 <= sim.tEnd; h++) if (h * 3600 - sim.t0 > 0.04 * span && sim.tEnd - h * 3600 > 0.04 * span) ticks += `<span style="left:${pct(h * 3600)}">${fmtClock(h * 3600)}</span>`;
   $('#tlTicks').innerHTML = ticks;
   $('#tl').title = L.seekTip;
   $('#rstStart').textContent = `⟲ ${sb().restartFrom(fmtClock(startT()))}`;
@@ -678,7 +693,8 @@ function placeTags() {
   if (narrow) TAGS.map((l) => $(`#tg-${l}`)).filter((el) => el && el.style.display !== 'none').sort((a, b) => (+b.dataset.q || 0) - (+a.dataset.q || 0)).slice(4).forEach((el) => (el.style.display = 'none'));
   // labels never sit on each other: the busier one keeps its place, the other moves to the nearest free spot
   const shown = TAGS.map((l) => $(`#tg-${l}`)).filter((el) => el && el.style.display !== 'none').sort((a, b) => b._q - a._q || b._y - a._y);
-  const placed = [];
+  // the view controls and the recenter pill are in the way too
+  const placed = ['#viewCtl', '#recenter'].map((q) => $(q)).filter((e) => e && !e.hidden && e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom, w: r.width, h: r.height }; });
   const hitOf = (el, y) => placed.find((o) => Math.abs(o.x - el._x) < (o.w + el._w) / 2 + 4 && Math.abs((o.y - o.h / 2) - (y - el._h / 2)) < (o.h + el._h) / 2 + 3);
   for (const el of shown) {
     let y = el._y;
@@ -747,7 +763,9 @@ function draw(dtReal, now = performance.now()) {
   renderer.update(sim, state.follow, state.follow ? pathPts : null, interp);
   if (state.compare && renderer2) drawCompare(dtReal, now);
   else renderer.updateCamera(dtReal);
+  if (camAnim && !camAnim(now)) camAnim = null;
   renderer.render();
+  syncViewCtl();
   placeTags();
   syncTimeline();
   if (now - uiT > 250) { refreshUI(); syncRecenter(); uiT = now; }
@@ -1022,7 +1040,7 @@ const api = {
   // the scenario card: the page's items, and which one to show
   story(items, at = 0) { story = Array.isArray(items) ? items.filter((x) => x && x.q) : []; storyI = Math.max(0, Math.min(story.length - 1, at)); paintStory(); },
   storyAt(id) { const i = story.findIndex((x) => x.id === id); if (i >= 0) { storyI = i; storyHidden = false; $('#story').classList.add('compact'); paintStory(); } },
-  debug() { return { renderer, sim, sc, pool, world, keep }; },
+  debug() { return { camAnim, renderer, sim, sc, pool, world, keep }; },
 };
 window.app = api;
 

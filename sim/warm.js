@@ -1,4 +1,4 @@
-// Warm-up worker of the sim frame (fork of A's sim/src/warm.js): runs one design up to a clock time and posts a snapshot.
+// Warm-up worker of the sim frame: runs one design up to a clock time and posts a snapshot.
 // Adds the page's arrival seed, "what if" variants (boundaries switched off) and an optional start snapshot,
 // so a catch-up from the default moment does not replay the whole rush. The job names its place pack (job.pack).
 import { Sim, makeArrivalsOD } from './src/sim.js';

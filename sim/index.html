@@ -8,11 +8,11 @@
 <link rel="stylesheet" href="page.css" />
 </head>
 <body>
-<!-- Page B: a prototype of the single roundabout page. The sim comes first and reads top to bottom on its own
-     (numbers and the scenario card on top, controls at the bottom); the text below is there for whoever wants it. -->
+<!-- The roundabout page: the sim comes first and reads top to bottom on its own (numbers and the scenario card on
+     top, controls at the bottom); the text below is there for whoever wants it. The site renders the same page from
+     packs/<id>/page.json; this is the local preview. -->
 <header class="bar">
   <a class="brand" href="./"><span class="logo"><i></i></span><b id="brand"></b></a>
-  <span class="proto" id="proto"></span>
   <nav><a id="helpLink" class="pill ghost" href="#how"></a><a id="langLink" class="pill" href="#"></a><button id="shareBtn" class="pill"></button></nav>
 </header>
 
@@ -35,16 +35,20 @@
       <div class="cards" id="cards"></div>
     </section>
     <section id="numbers">
-      <h2 id="dataTitle"></h2>
-      <p class="note" id="seedNote"></p>
-      <h3 id="designsTitle"></h3>
-      <div id="tables"></div>
-      <div id="how"><div id="doc"></div></div>
+      <details id="numbersBox" class="box">
+        <summary><h2 id="dataTitle"></h2><span class="sum-sub" id="dataSub"></span></summary>
+        <p class="note" id="seedNote"></p>
+        <h3 id="designsTitle"></h3>
+        <div id="tables"></div>
+        <div id="how"><div id="doc"></div></div>
+      </details>
       <p class="fine" id="disclaimer"></p>
       <p class="fine" id="version"></p>
     </section>
   </article>
 </main>
+<!-- reading the text: one tap back to the sim -->
+<button id="backToSim" class="back-sim" hidden></button>
 <div id="pageToast"></div>
 <script type="module" src="page.js"></script>
 </body>

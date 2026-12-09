@@ -165,6 +165,7 @@ function stage(p, l, extra = {}) {
 <div class="stage-ui"><div class="bar" hidden><i></i></div><button class="play" type="button" hidden>▶ ${esc(L.play)}</button><p class="note" role="status" hidden></p></div>
 ${strTag(l, { place: p.short[l], typeable: `${SITE.replace(/^https?:\/\//, '')}/${p.aliases?.[0] || ''}` })}</section>
 <a class="scroll-hint" href="#read"><span class="arr">↓</span><span>${esc(extra.hint || L.packHint)}</span></a>
+<button class="back-sim" type="button" hidden>${esc(L.backToSim)}</button>
 ${story ? `<script type="application/json" id="rl-page">${JSON.stringify(story).replace(/</g, '\\u003c')}</script>` : ''}`;
 }
 const posterPreload = (p, l) => [`<link rel="preload" as="image" href="${relUrl(`media/${p.id}/poster-l-${l}.jpg`)}" media="(orientation: landscape)">`, `<link rel="preload" as="image" href="${relUrl(`media/${p.id}/poster-p-${l}.jpg`)}" media="(orientation: portrait)">`];
@@ -262,6 +263,7 @@ const pages = []; // for the sitemap: { loc, alt, lastmod }
 const today = new Date().toISOString().slice(0, 10);
 const addSitemap = (alt, lastmod = today) => pages.push({ alt, lastmod });
 
+const foldSections = (html) => html.replace(/<h2(?: id="([^"]*)")?>([\s\S]*?)<\/h2>([\s\S]*?)(?=<h2[ >]|$)/g, (_, id, title, body) => `<details class="sec"${id ? ` id="s-${id}"` : ''}><summary>${title}</summary>${body}</details>`);
 function packPageB(p, l) {
   const L = t(l), X = pageText(p, l), U = X.ui, url = packUrl(p, l), alt = { zh: packUrl(p, 'zh'), en: packUrl(p, 'en') };
   const og = relUrl(`media/${p.id}/og-${l}.jpg`), S = p.metrics.scene, G = p.pg;
@@ -283,9 +285,11 @@ function packPageB(p, l) {
 <main id="read" class="doc doc-b"><p class="crumbs"><a href="${homeUrl(l)}">${L.brand}</a> › <a href="/${l}/c/${p.place.state.toLowerCase()}-${p.place.citySlug}/">${esc(l === 'zh' ? p.place.cityZh : p.place.city)}</a></p>
 <section class="hero" id="hero"><p class="kicker">${esc(X.hero.kicker)}</p><h1>${esc(X.hero.question)}</h1><p class="answer">${X.hero.answer}</p>
 <div class="worlds">${worlds}<button class="go" type="button" data-story="hero">▶ ${esc(X.hero.cta)}</button></div></section>
-<section id="claims"><h2>${esc(U.cardsTitle)}</h2><div class="cards">${X.cards.map((c) => `<article class="card" id="c-${c.id}" data-card="${c.id}"><h3>${esc(c.q)}</h3><p class="a">${c.a}</p>${
-    c.now ? `<p class="now"><span class="lbl">${esc(U.onScreen)}</span>${c.now}</p>` : ''}${c.avg ? `<p class="avg"><span class="lbl">${esc(U.average)}</span>${c.avg}</p>` : ''}<button class="go" type="button" data-story="${c.id}">▶ ${esc(c.cta)}</button></article>`).join('')}</div></section>
-<section id="numbers"><h2>${esc(U.dataTitle)}</h2><p class="seed">${esc(U.seedNote)}</p><h3>${esc(U.designsTitle)}</h3>${tables}<div id="how">${X.doc}</div></section>
+<section id="claims"><h2>${esc(U.cardsTitle)}</h2><div class="cards">${X.cards.map((c) => `<article class="card" id="c-${c.id}" data-card="${c.id}"><details><summary><h3>${esc(c.q)}</h3>${
+    c.short ? `<p class="short">${esc(c.short)}</p>` : ''}<span class="more-lbl">${esc(L.unfold)}</span></summary><p class="a">${c.a}</p>${
+    c.now ? `<p class="now"><span class="lbl">${esc(U.onScreen)}</span>${c.now}</p>` : ''}${c.avg ? `<p class="avg"><span class="lbl">${esc(U.average)}</span>${c.avg}</p>` : ''}</details><button class="go" type="button" data-story="${c.id}">▶ ${esc(c.cta)}</button></article>`).join('')}</div></section>
+<section id="numbers"><details id="numbersBox" class="box"><summary><h2>${esc(U.dataTitle)}</h2><span class="sum-sub">${esc(U.dataSub || L.dataSub(p.designs.length))}</span></summary>
+<p class="seed">${esc(U.seedNote)}</p><h3>${esc(U.designsTitle)}</h3>${tables}<div id="how">${foldSections(X.doc)}</div></details></section>
 ${p.videoUrl?.[l] ? `<section><video class="story" src="${p.videoUrl[l]}" controls muted playsinline preload="none" poster="${relUrl(`media/${p.id}/poster-p-${l}.jpg`)}"></video></section>` : ''}
 <section><h2>${esc(L.sections.nearby)}</h2>${nearbyList(p, l)}<p><a class="btn" href="/${l}/map/">${esc(L.sections.cta)} →</a></p></section>
 <p class="fine">${esc(U.disclaimer)}</p><p class="fine">${esc(L.updated(p.updated || p.published, relId))}</p></main>

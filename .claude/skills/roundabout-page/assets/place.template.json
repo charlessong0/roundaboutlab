@@ -1,0 +1,45 @@
+{
+  "_comment": "Phase 0 intake for places/<id>/place.json. Replace every <...>; delete keys that do not apply; keep this comment out of the final file. Coordinates: lat/lon WGS84; local frame metres, x east, y north, bearings 0 = east, counter-clockwise.",
+  "id": "<short-lowercase-id, e.g. woodinville-171st>",
+  "addressGiven": "<exactly what the user wrote>",
+  "lat": 0,
+  "lon": 0,
+  "drivingSide": "right",
+  "osm": {
+    "ringWays": ["w<id>"],
+    "osmBase": "<timestamp from data/osm.json meta.osmBase>",
+    "file": "data/osm.json"
+  },
+  "catalog": {
+    "_comment": "the data/catalog/wa.json entry, or null if the place is not in it",
+    "id": "w<id>", "n": "<names>", "c": "<city slug>", "z": "<zip>", "t": "single|multi|interchange|odd", "l": null, "r": 0
+  },
+  "names": {
+    "official": "<agency's name for the project or junction>",
+    "local": ["<what locals call it, e.g. the peanut>"]
+  },
+  "family": "single-lane | two-lane | interchange | oblong | pair | odd",
+  "scope": {
+    "junctions": [
+      { "id": "A", "osm": "w<id>", "kind": "roundabout|signal", "role": "<why it is in scope: the main ring / locals name both / queues connect>", "radius": 0, "ringLanes": 1, "arms": ["<road name> <bearing>°"] }
+    ],
+    "links": [
+      { "from": "A", "to": "B", "road": "<name>", "length": 0, "lanes": "<n each way, source>" }
+    ],
+    "reason": "<one line: why this is the structure locals mean by 'the roundabout'>"
+  },
+  "boundaries": [
+    { "kind": "signal|ramp|rail|school|lane-drop|bridge|other", "what": "<road / name>", "dist": 0, "bearing": 0, "candidateGate": true, "note": "<what locals say about it, if anything>" }
+  ],
+  "geometrySource": "OSM (osmBase <date>) | agency drawing <title, date, url> ; never Google imagery",
+  "checks": {
+    "osmCurrent": "<is OSM's layout the one people drive today? compare osmBase / check_date with the opening date>",
+    "pointOnJunction": "<distance from the given point to the junction>",
+    "laneTags": "<which lane counts are tagged, which are guessed>",
+    "arms": "<arm count from osm-junction; driveways or service roads dropped>"
+  },
+  "verdict": "build | build-narrowed | too-odd",
+  "reason": "<one line>",
+  "cut": ["<what was narrowed away and turned into a gate, if anything>"],
+  "engineNeeds": ["<capability missing, for too-odd or build-narrowed; empty if none>"]
+}

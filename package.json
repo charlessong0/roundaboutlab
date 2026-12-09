@@ -14,6 +14,7 @@
     "start": "node tools/serve.mjs",
     "snapshots": "node tools/snapshots.mjs",
     "test": "node tools/regress-kirkland.mjs",
+    "claims": "node tools/pack-metrics.mjs --pack kirkland && node tools/page.mjs --metrics .cache/places/kirkland/metrics.json",
     "cause": "node tools/cause.mjs",
     "calibrate": "node tools/calibrate.mjs",
     "portal": "node portal/build.mjs --dev && node tools/serve-dist.mjs",

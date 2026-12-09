@@ -19,8 +19,6 @@ a { color: #9cc3ff; }
 .brand b { font-size: 16px; letter-spacing: 0.2px; white-space: nowrap; }
 .logo { width: 26px; height: 26px; border-radius: 50%; border: 2.2px solid var(--accent); display: grid; place-items: center; box-shadow: 0 0 16px rgba(75,141,255,0.5); }
 .logo i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-.proto:empty { display: none; }
-.proto { color: var(--muted); font-size: 12px; border: 1px dashed rgba(255,255,255,0.18); border-radius: 999px; padding: 2px 9px; }
 .bar nav { margin-left: auto; display: flex; gap: 8px; }
 .pill { white-space: nowrap; border: 1px solid var(--line); background: rgba(255,255,255,0.06); color: var(--text); border-radius: 999px; padding: 6px 13px; font-size: 13px; font-weight: 600; text-decoration: none; }
 .pill:hover { background: rgba(255,255,255,0.11); }
@@ -98,10 +96,40 @@ th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
   .scroll-hint { height: 46px; font-size: 12.5px; }
   h1 { font-size: 22px; }
   .cards { grid-template-columns: minmax(0, 1fr); }
-  .proto { display: none; }
   .pill { padding: 6px 10px; }
   .bar { gap: 8px; padding: 0 10px; } .bar nav { gap: 6px; }
   .wt td { font-size: 17px; padding: 7px 10px; }
   .tbl th, .tbl td { white-space: normal; padding: 7px 6px; font-size: 12.5px; }
 }
 .card .go { margin-top: auto; }
+
+/* folding text: claims show the question and one line; long sections open on their own */
+.card details > summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+.card details > summary::-webkit-details-marker { display: none; }
+.card .short { margin: 0; color: #dfe6ee; font-size: 14px; }
+.card .more-lbl { align-self: flex-start; color: #9cc3ff; font-size: 12.5px; font-weight: 700; }
+.card .more-lbl::after { content: ' ▾'; }
+.card details[open] .more-lbl { display: none; }
+.card details[open] .short { display: none; }
+.card details > p { margin-top: 8px; }
+details.box > summary, details.sec > summary { list-style: none; cursor: pointer; }
+details.box > summary::-webkit-details-marker, details.sec > summary::-webkit-details-marker { display: none; }
+details.box > summary { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+details.box > summary h2 { margin: 0; font-size: 18px; }
+details.box > summary h2::after { content: ' ▸'; color: #9cc3ff; }
+details.box[open] > summary h2::after { content: ' ▾'; }
+details.box > summary .sum-sub { color: var(--muted); font-size: 13px; }
+details.box[open] > summary { margin-bottom: 8px; }
+details.sec { border-bottom: 1px solid var(--line); }
+details.sec > summary { padding: 12px 2px; font-size: 16px; font-weight: 700; color: var(--text); }
+details.sec > summary::after { content: ' ▸'; color: #9cc3ff; }
+details.sec[open] > summary::after { content: ' ▾'; }
+/* back to the sim while reading */
+.back-sim { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30; border: 0; border-radius: 999px; padding: 10px 18px; font-weight: 800; font-size: 14px; color: #fff; background: var(--accent); box-shadow: 0 8px 26px rgba(75,141,255,0.5); }
+.back-sim[hidden] { display: none; }
+/* phones: the sim is the app (full screen under the bar); the text is reached from its buttons and comes back with one tap */
+@media (max-width: 760px) {
+  .simbox { height: calc(100vh - var(--bar)); height: calc(100dvh - var(--bar)); min-height: 480px; }
+  .scroll-hint { display: none; }
+  .doc { padding-top: 18px; }
+}

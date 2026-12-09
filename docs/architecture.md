@@ -7,14 +7,16 @@ sim/        the simulation: engine, places, the sim frame and a local page aroun
 packs/      what the site says about each junction (question, claims, named scenes, text)
 portal/     static site generator: roundaboutlab.com
 worker/     API: votes for the next roundabout, a capped visit counter (Cloudflare Worker + D1)
-tools/      releases, snapshots, calibration, regression tests
+tools/      place tools (pack-new, pack-sanity, pack-metrics, page, pack-check), releases, snapshots, regression gate
 data/       traffic counts and the roundabout catalog
+places/     drafts of new places (made by the roundabout-page skill or tools/pack-new.mjs)
+.claude/skills/roundabout-page/   the process from an address to a draft place, for coding agents
 ```
 
 ## The simulation (`sim/`)
 
 - **Engine** (`sim/src/`): `sim.js` steps every vehicle (car-following, gap acceptance, lane changes, signals, close calls); `net.js` is the network kit places build their roads from (lanes, nodes, links, routes, overlap zones); `render.js` draws it with three.js; `geometry.js`, `rng.js` and `i18n.js` are helpers.
-- **Places** (`sim/packs/<id>/`): a place is a pack. `pack.js` exports `definePack(kit)`, builds every design's road network from the kit, and imports nothing but its own sibling files. Demand and counts sit next to it (`demand.js`, `counts.js`), and so do place names (`strings.js`). Kirkland is place #1. The split between engine and place is in progress: some Kirkland specifics still live in the engine, and `sim/src/corridor.js` keeps the old entry point working on top of the pack.
+- **Places** (`sim/packs/<id>/`): a place is a pack. `pack.js` exports `definePack(kit)`, builds every design's road network from the kit, and imports nothing but its own sibling files. Demand and counts sit next to it (`demand.js`, `counts.js`), and so do place names (`strings.js`). Kirkland is place #1. The engine holds nothing place-specific; `sim/src/packs.js` loads a pack by id (`?pack=<id>`, default `kirkland`), from `sim/packs/<id>/` or, for a draft, `places/<id>/`. `sim/src/corridor.js` keeps the old entry point working on top of the Kirkland pack. The pack API is documented in the skill's `references/modeling.md`.
 - **The sim frame** (`sim/app.html`, `app.js`): the 3D view, status card, design switch, timeline and the Lab drawer. It is made to sit in an iframe; the page around it owns the brand, language, sharing and long text. `config.js` sets the default seed, the opening moment and the "what if" worlds.
 - **A local page** (`sim/index.html`, `page.js`): the page the site renders around the frame, for development. `tools/page.mjs` fills its `data.json`.
 - **Warm-up** (`warm.js`): fast-forwards designs in workers, off the main thread, and hands back snapshots.
