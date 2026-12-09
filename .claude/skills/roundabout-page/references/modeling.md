@@ -71,8 +71,10 @@ return { ...fin, id, opts, kind: 'roundabout', twoLane: false, signal: null, sig
   origin's approach lanes, numbers the yields in `nodes` order, adds overlap zones (`gradeSeparated(a, b)` marks
   samples that are on different levels), puts a gate stop near the end of every lane into a gated sink, and sets grades.
 - `kind`: `'signal'` when the main node is a signal (LOS bands and labels), else `'roundabout'`.
-- `twoLane`: `true` when a roundabout has two circulating lanes. With `false`, single-lane entrants get the
-  single-lane forcing behaviour calibrated against HCM.
+- `twoLane`: one flag for the whole scenario. It only matters for entries that yield to a single circulating lane:
+  with `false` they get the single-lane forcing behaviour calibrated against HCM. Entries into a two-lane ring yield
+  to two lanes and never get it, whatever the flag. So: `true` when every ring in the scenario has two lanes (Kirkland),
+  `false` when any ring has one lane (a chain of single- and two-lane rings: `false`).
 - `signal: { groups }` and `signals: [{ node, phases: ['P1', 'P2', ...] }]` for every signal node (merge the
   `groups` of all signal nodes; phase order = the cycle).
 - `meters: [{ starved: originId, meter: legId }]` for metering signals (below).
@@ -99,7 +101,11 @@ roundaboutNode(net, {
   `ring: [{ r: R + 2.3, w: 4.6 }, { r: R - 2.3, w: 4.6 }]`, `Ro ≈ R + 5` (Kirkland's 114th: R 22.7, Ro 27.5). Ring
   index 0 is the outer lane, 1 the inner. `Ro` must clear the outer lane's edge (`r + w/2`).
 - **Legs**: `ang` from the arm bearing; `far` how far the leg is drawn and simulated (long enough for the queues you
-  expect: 150-300 m); `vmax` the approach speed; `median` the gap between directions (default 2.6 m).
+  expect: 150-300 m); `vmax` the approach speed; `median` the gap between directions (default 2.6 m). The median is
+  also what keeps a leg's entry and exit curves apart at the ring: on rings with `Ro` under ~25 m start at 4-6 m (real
+  splitter islands are that wide near the ring; OSM's split entry and exit ways meet the ring 15-25 m apart). With
+  2.6 m on small two-lane rings the inner-lane entry and exit curves clip at the yield line (Woodinville: 1.2
+  overlapping pairs/s, a hard `pack-sanity` failure; 5 m brought it to 0.1).
 - **Entry lanes**: `{ k, ring, allow }`: which ring lane the lane enters and which legs it may exit to. From OSM
   `turn:lanes` (`left|through;right` -> `k 0` left+through, `k 1` right...): map each lane's arrows to exit legs by
   angle. Two-lane entries are usually `k 0 -> ring 1` (left / through) and `k 1 -> ring 0` (through / right).
@@ -125,7 +131,12 @@ signalNode(net, { id: 'A', legs: [
 - `rStop`: stop bar distance from the centre. Every leg may have its own `center` (a signal spread over a wide area).
 - `phases`: the phase ids the lane is green in. A lane green in two phases is an overlap (right-turn overlap). The sim
   times the cycle with Webster's method from the busiest hour (turning lanes at 1,450 veh/h of green, through 1,750).
-- `free: true`: no stop bar (a free right turn).
+- `free: true`: no stop bar (a free right turn). Give it `phases: []` as well: the sim reads every box lane's
+  `phases` when it pairs crossing movements, and a free lane without them stops the run with "Cannot read properties
+  of undefined (reading 'includes')".
+- Signal legs always use a 1.8 m median (`median` is ignored). A signal design linked to a ring whose legs use a wider
+  median jogs its link lanes sideways where the two meet; harmless, but keep the rings' medians rather than narrowing
+  them to match (that brings back the clipping above).
 - **No permissive left-turn gap logic**: two crossing movements green at the same time are resolved first-come inside
   the box (they never drive through each other, but a left does not wait for oncoming traffic as it should). Give
   lefts their own phase, or use split phasing (each approach its own phase, as the starter's "lights instead").
@@ -146,6 +157,15 @@ linkCorridor(net, lanesOf(B.exitLast, 'C'), lanesOf(A.approachFirst, 'C'));   //
 at three places; if the far end has more lanes, the upstream lanes line up with the middle ones and pockets open on
 both sides. Drivers change early when there is a gap and must stop and force in at the last chance.
 
+**Link length.** Each node's approach starts its entry curve `Ro + 30` m from that node's centre (a signal leg: at
+`rStop`), and a lane change needs ~15 m between the end of one chunk and the start of the target lane's chunk two
+pieces on. On a short link between two rings (Woodinville: 133 m centre to centre, ~45 m of straight road left) no
+lane change gets built, so an entry lane that the upstream exit does not feed directly is unreachable and
+`pack-sanity` reports missing routes. Then either give the downstream entry as many lanes as the upstream exit feeds
+(and say so in the pack: the real flare is lost), or move the meeting point (`far` of the two legs) towards the
+smaller ring. Fewer lanes downstream than upstream are not supported at all: an upstream lane with no downstream
+partner dead-ends.
+
 `queueLaneChanges(net, sinkId)`: before a downstream signal, drivers pick the shorter line (the last 150 m into the
 sink get optional lane changes). Call it before `finishNet`.
 
@@ -155,6 +175,31 @@ otherSegId, sMajor, dConf })` = yield to the lane `major` before merging). Kirkl
 `sim/packs/kirkland/pack.js` is the worked example. Segment kinds: `approach`, `entry`, `ring`, `exitc`, `exit`,
 `main`, `ramp`, `bypass`, `box`, `lanechange`. Declare every segment field in `Net.seg` (`sim/src/net.js`) if you add
 one: the sim's hot loops need every segment to have one shape.
+
+## Checklist: small rings and chains of rings
+
+From the Woodinville test (three rings on one road, a partial two-lane main ring); each item cost time once.
+
+- **Medians 4-6 m** on rings under ~25 m (see Legs). Run `pack-sanity` early: its overlap row names where cars clip.
+- **Links**: check the length rule above before giving a short link more lanes downstream than upstream.
+- **Partial two-lane ("2x1") rings** are common in Washington (OSM tags the ring way piece by piece, e.g. 2/1/2/1;
+  `osm-junction` prints only the maximum, so read the pieces in the raw Overpass cache under `.cache/osm-junction/`).
+  The engine's ring lanes run all the way round, so pick the arc that carries the question's peak movement and model
+  it exactly: every other movement on one ring lane (the inner one), and only the entry lane that really gets its own
+  circulating lane on the other, with exits fed accordingly. Say on the page which arc is approximated and in which
+  direction it biases (pessimistic is acceptable, optimistic is not), and run a bound: the same design with one
+  circulating lane all round (an option in `defaultOpts` that no design lists). If the answer flips inside the bound,
+  the lane layout is a question for a local, with the threshold.
+- **`twoLane: false`** when the chain mixes single- and two-lane rings (see the scenario object).
+- **Route search caps**: at most 14 ring pieces and 40 segments per route. A trip three-quarters of the way round
+  several rings can come out unroutable; `pack-sanity` names the pair. Drop it in `demand.js` with a comment (a few
+  vehicles an hour), never by changing the cap (that changes Kirkland's routes).
+- **Portrait camera for a long corridor**: `view.portrait.dist` from the starter is for one ring. Aim `target` at the
+  middle of the chain and raise `dist` until both end rings and their arms fit at 390x844 (Woodinville: ~360 m of
+  corridor needed 980). Look at `*-390x844-first.png` before anything else on the phone.
+- **The data rung in the Lab**: the frame's traffic slider shows the rung at 0%; its default reads "Counted". Set
+  `strings.<lang>.trafficStops` to the place's rung in both languages (the starter's `strings.js` sets the synthetic
+  wording; change it when the rung changes: `['Estimated']`, `['Counted']`, and their zh forms).
 
 ## Gates (boundaries that hold traffic back)
 
@@ -225,6 +270,9 @@ smoother: `pack-sanity` reports cars waiting off-map.
 - Permissive left turns at signals (see above), actuated signals, right turn on red, signalised roundabouts.
 - Turbo roundabouts (spiral markings), three-lane rings (the code allows more ring lanes; untested), mini-roundabouts
   with a traversable island (a small circle works; trucks mounting the island do not).
+- Ring lanes that exist on part of the circle only (partial two-lane, "2x1" rings) and lane changes inside a ring:
+  approximate as in the checklist above.
+- A median on signal legs (fixed 1.8 m).
 - U-turns (routes never use the same ring segment twice, and origin = destination is skipped).
 - Periods other than `AM` / `PM`; more than one what-if switch on the dock (more variants work in scenes and cause
   runs); decorative layers other than `overpass`.

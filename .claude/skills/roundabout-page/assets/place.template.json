@@ -14,6 +14,9 @@
     "_comment": "the data/catalog/wa.json entry, or null if the place is not in it",
     "id": "w<id>", "n": "<names>", "c": "<city slug>", "z": "<zip>", "t": "single|multi|interchange|odd", "l": null, "r": 0
   },
+  "candidates": [
+    { "_comment": "every roundabout the catalog, OSM and the agency search (intake.md step 1) found for this address; one entry when it is unambiguous", "key": "A", "what": "<roads that meet; open since / under construction / planned>", "osm": "w<id> or not mapped yet", "source": "<catalog / OSM / agency project page>" }
+  ],
   "names": {
     "official": "<agency's name for the project or junction>",
     "local": ["<what locals call it, e.g. the peanut>"]
@@ -38,7 +41,7 @@
     "laneTags": "<which lane counts are tagged, which are guessed>",
     "arms": "<arm count from osm-junction; driveways or service roads dropped>"
   },
-  "verdict": "build | build-narrowed | too-odd",
+  "verdict": "build | build-narrowed | too-odd | pending (only while stop condition 1 waits for an answer)",
   "reason": "<one line>",
   "cut": ["<what was narrowed away and turned into a gate, if anything>"],
   "engineNeeds": ["<capability missing, for too-odd or build-narrowed; empty if none>"]

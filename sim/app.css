@@ -86,6 +86,7 @@ body.chase #status { display: none; }
 .round-btn { flex: none; width: 38px; height: 38px; border-radius: 50%; padding: 0; display: grid; place-items: center; background: #fff; color: #0b0d10; border: 0; font-size: 14px; font-weight: 800; }
 .speed-btn { flex: none; min-width: 46px; padding: 8px 10px; border-radius: 11px; font-weight: 800; font-variant-numeric: tabular-nums; color: #e6ebf2; }
 .actions { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; gap: 8px; }
+.actions.no-var { grid-template-columns: 1fr 1fr 1fr; }
 .act-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 10px; border-radius: 12px; font-weight: 700; font-size: 13.5px; color: #dfe6ee; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .act-btn.red { color: #ffb4c0; border-color: rgba(244,63,94,0.45); background: rgba(244,63,94,0.08); }
 .act-btn.red:hover { background: rgba(244,63,94,0.18); }

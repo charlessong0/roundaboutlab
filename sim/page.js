@@ -17,9 +17,17 @@ const cars = (n) => (lang === 'zh' ? `${n} 辆` : `${n} cars`);
 document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
 document.title = `${P.meta.title} · ${U.brand}`;
 $('#brand').textContent = U.brand;
-$('#helpLink').textContent = lang === 'zh' ? '说明' : 'About';
-$('#langLink').textContent = U.langOther;
-$('#langLink').href = `?lang=${lang === 'zh' ? 'en' : 'zh'}${PACK ? `&pack=${PACK}` : ''}`;
+$('#helpLink').innerHTML = `<span class="long">${lang === 'zh' ? '说明' : 'About'}</span><span class="short">?</span>`; $('#helpLink').title = lang === 'zh' ? '说明' : 'About';
+// language: the browser's language picks the page's by default; the bar shows only the current one ("🌐 EN"), and
+// a small menu lists every language in its own name, so more languages are just more rows
+const LANGS = [['en', 'EN', 'English'], ['zh', '中文', '中文']];
+$('#langBtn').textContent = `🌐 ${LANGS.find((x) => x[0] === lang)[1]}`;
+$('#langList').innerHTML = LANGS.map(([l, , name]) => (l === lang
+  ? `<b aria-current="true" lang="${l}">✓ ${name}</b>`
+  : `<a href="?lang=${l}${PACK ? `&pack=${PACK}` : ''}" lang="${l}" hreflang="${l}">${name}</a>`)).join('');
+const langOpen = (open) => { $('#langList').hidden = !open; $('#langBtn').setAttribute('aria-expanded', String(open)); };
+$('#langBtn').addEventListener('click', (e) => { e.stopPropagation(); langOpen($('#langList').hidden); });
+document.addEventListener('click', () => langOpen(false));
 $('#shareBtn').textContent = U.share;
 $('#loadingTxt').textContent = U.loading;
 // the text is below the sim: say so until the reader scrolls

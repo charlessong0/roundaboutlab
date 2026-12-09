@@ -52,6 +52,9 @@ if (!isMainThread) {
   const where = new Map();
   let lastExit = sim.t, lastN = 0, minT = sim.t, queuedAll = new Map(Y.map((r) => [r, true]));
   let ovPairs = 0, ovSeen = new Set(), ovSecs = 0;
+  // where overlaps happen: the two cars' road pieces (kind:node:leg:lane, ring lane), counted per new pair
+  const ovWhere = new Map();
+  const where1 = (v) => { const sg = v && sim.segs[v.route[v.ri]]; return sg ? `${sg.kind}${sg.node ? ':' + sg.node : ''}${sg.leg ? ':' + sg.leg : ''}${sg.lane != null ? ':' + sg.lane : ''}${sg.ring != null ? ':r' + sg.ring : ''}` : '?'; };
   while (sim.t < sim.tEnd) {
     sim.step();
     const n = exitedTotal(); if (n !== lastN) { lastN = n; lastExit = sim.t; }
@@ -71,10 +74,19 @@ if (!isMainThread) {
     if (kind === 'full' && sim.t >= heroT && sim.t < heroT + 120) {
       // overlap window: new overlapping pairs per second of sim time
       const P = sim.poses(), grid = new Map(), now = new Set();
+      let byId = null;
       for (const p of P) { const k = `${Math.floor(p.x / 8)},${Math.floor(p.y / 8)}`; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(p); }
       for (const p of P) { const gx = Math.floor(p.x / 8), gy = Math.floor(p.y / 8); for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const q of grid.get(`${gx + dx},${gy + dy}`) || []) {
         if (q.id <= p.id || Math.abs((q.z || 0) - (p.z || 0)) > 2.5 || q.crashed || p.crashed) continue;
-        if (overlap(p, q)) { const k = `${p.id}:${q.id}`; now.add(k); if (!ovSeen.has(k)) ovPairs++; }
+        if (overlap(p, q)) {
+          const k = `${p.id}:${q.id}`; now.add(k);
+          if (!ovSeen.has(k)) {
+            ovPairs++;
+            byId ||= new Map(sim.vehicles.map((v) => [v.id, v]));
+            const w = [where1(byId.get(p.id)), where1(byId.get(q.id))].sort().join(' x ');
+            ovWhere.set(w, (ovWhere.get(w) || 0) + 1);
+          }
+        }
       } }
       ovSeen = now; ovSecs += sim.o.dt;
     }
@@ -86,6 +98,7 @@ if (!isMainThread) {
   out.maxWait = Math.max(0, ...sim.vehicles.map((v) => sim.t - v.tCreate));
   if (kind === 'full') {
     out.overlapPerS = ovSecs ? ovPairs / ovSecs : null;
+    out.overlapWhere = [...ovWhere].sort((a, b) => b[1] - a[1]).slice(0, 3);
     let g = 0; for (const s of sc.segs) if (!s.dead) g = Math.max(g, Math.abs(s.grade || 0)); out.maxGrade = g;
     const twoLane = sc.twoLane;
     const hcm = { single: (vc) => 1380 * Math.exp(-1.02e-3 * vc), right: (vc) => 1420 * Math.exp(-0.85e-3 * vc), left: (vc) => 1350 * Math.exp(-0.92e-3 * vc) };
@@ -150,6 +163,9 @@ for (const d of pack.designs) {
     row(d.id, 'freeze', !F.frozen, `${F.period} 1x: delay ${f0(F.delay)} s, ${F.queueEnd} in line at the end${F.frozen ? ', NOTHING LEAVES' : ''}`);
     const ovOk = F.overlapPerS == null || F.overlapPerS <= 1; if (!ovOk) fails.push(`${d.id} ${F.period}: ${F.overlapPerS.toFixed(2)} overlapping pairs/s`);
     row(d.id, 'overlap', ovOk, `${F.period} hero clock +120 s: ${F.overlapPerS == null ? 'not measured' : F.overlapPerS.toFixed(2)} new overlapping pairs/s`);
+    // where they happen (most frequent pairs of road pieces): an entry and an exit of the same leg clipping at a small
+    // ring means a wider median (modeling.md, "Checklist: small rings and chains of rings")
+    if (F.overlapWhere?.length && F.overlapPerS > 0.3) for (const [w, n] of F.overlapWhere) row(d.id, 'overlap@', 'info', `${n} pairs: ${w}`);
     const om = (o) => Object.entries(o || {}).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(', ') || 'none';
     row(d.id, 'offmap', 'info', `${F.period}: waiting off-map at hero clock: ${om(F.offmapHero)}; at the end: ${om(F.offmapEnd)}`);
     if (F.period === periods[0]) row(d.id, 'grade', F.maxGrade > 0.08 ? 'warn' : 'ok', `steepest lane ${(F.maxGrade * 100).toFixed(1)}%`);

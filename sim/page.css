@@ -31,6 +31,13 @@ a { color: #9cc3ff; }
 .spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.12); border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .pill.ghost { background: none; }
+.lang-menu { position: relative; display: inline-flex; }
+.lang-menu .menu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 120px; display: flex; flex-direction: column; padding: 4px; border-radius: 12px; background: #151a22; border: 1px solid var(--line); box-shadow: 0 12px 30px rgba(0,0,0,0.5); z-index: 40; }
+.lang-menu .menu[hidden] { display: none; }
+.lang-menu .menu a, .lang-menu .menu b { padding: 8px 12px; border-radius: 8px; font-size: 14px; white-space: nowrap; text-decoration: none; }
+.lang-menu .menu a { color: var(--text); }
+.lang-menu .menu a:hover { background: rgba(255,255,255,0.08); }
+.lang-menu .menu b { color: #9cc3ff; font-weight: 700; }
 
 /* under the sim: there is more below */
 .scroll-hint { display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; color: #9cc3ff; font-size: 13.5px; font-weight: 700; text-decoration: none; transition: opacity .4s; }
@@ -132,4 +139,14 @@ details.sec[open] > summary::after { content: ' ▾'; }
   .simbox { height: calc(100vh - var(--bar)); height: calc(100dvh - var(--bar)); min-height: 480px; }
   .scroll-hint { display: none; }
   .doc { padding-top: 18px; }
+}
+
+/* the top bar on small phones: About becomes "?", everything a little tighter, so EN | 中文 and Share fit */
+#helpLink .short { display: none; }
+@media (max-width: 420px) {
+  .bar { gap: 6px; padding: 0 8px; } .bar nav { gap: 5px; }
+  .brand { gap: 7px; } .brand b { font-size: 14.5px; }
+  #helpLink .long { display: none; } #helpLink .short { display: inline; } #helpLink { padding: 6px 10px; }
+  #langBtn { padding: 6px 10px; }
+  #shareBtn { padding: 6px 10px; }
 }

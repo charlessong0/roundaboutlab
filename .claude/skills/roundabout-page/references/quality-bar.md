@@ -57,7 +57,7 @@ work is not a goal unless the user asks. So the bar is about recognition, honest
 |---|---|---|
 | One reading direction: live numbers top, road middle, controls bottom, text below; no side column | screenshots | owner ruling after comparing two page versions on a phone: the sidebar layout was a wrong design because the eye had to circle |
 | Some controls on level one (designs, play/timeline/speed, the what-if switch, side by side, stage a crash, Lab); detail on level two (Lab) | screenshot of the dock | owner ruling after comparing two page versions on a phone |
-| Opens busy but not jammed; the jam forms within ~3 minutes at 5x | first-frame screenshot + `status()` after 3 min at 5x | owner ruling (phone comparison); AGENTS.md (Kirkland 3:50 PM) |
+| Opens busy but not jammed; the jam forms within ~3 minutes at 5x (when today's design flows: the what-if world does, and the first frame points at side by side) | first-frame screenshot + `status()` after 3 min at 5x | owner ruling (phone comparison); AGENTS.md (Kirkland 3:50 PM); Woodinville test (today's design never jams) |
 | No onboarding, no lecturing; explanations one tap away | first frame has no modal | Project owner: "nobody likes being lectured"; make the explanations easy to reach instead |
 | Close calls visible on the status card, definition one tap away | status card | Owner ruling: close calls are a very topical number; it is a simulation anyway, so it need not be strictly precise |
 | Scenario banner is one line, opens on tap, folds back | pack-check banner state | AGENTS.md "Page B" |

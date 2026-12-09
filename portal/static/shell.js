@@ -85,11 +85,13 @@ function boot(el) {
     const st = doc.createElement('style'); st.textContent = EMBED_CSS; doc.head.appendChild(st);
     win.addEventListener('error', (e) => beacon.error(e.message));
     if (!(await until(() => win.app?.status?.().ready, 30000))) return fail('loadFailed');
+    clearTimeout(failTimer); // the frame is up; from here a restore fails only if it stops making progress
     if (pg?.story && win.app.story) win.app.story(pg.story); // the scenario card: the page's question, then its claims
     if (wanted) {
       say(S.restoring);
       win.app.setScene({ ...wanted, lang });
-      if (!(await until(() => win.app.status().ready, 30000))) return fail('loadFailed');
+      // a far-off moment on a slow phone can take a while: wait as long as the clock keeps moving
+      if (!(await untilProgress(() => win.app.status(), 20000))) return fail('loadFailed');
       say(cfg.code ? S.videoScene.replace('{code}', cfg.code.toUpperCase()) : S.sharedScene, 7000);
       doc.querySelector('.dcard.on')?.parentElement?.classList.add('rl-hint');
     }
@@ -211,6 +213,21 @@ function boot(el) {
       e.target.disabled = false; beacon.set('poster', 1); beacon.set('share', 'card');
     });
   }
+}
+
+// resolves true once status().ready; false if its clock has not moved for stallMs
+function untilProgress(status, stallMs) {
+  return new Promise((res) => {
+    let lastT = -1, lastMove = performance.now();
+    const tick = () => {
+      let s = null; try { s = status(); } catch {}
+      if (s?.ready) return res(true);
+      if (s && s.t !== lastT) { lastT = s.t; lastMove = performance.now(); }
+      if (performance.now() - lastMove > stallMs) return res(false);
+      setTimeout(tick, 250);
+    };
+    tick();
+  });
 }
 
 function until(fn, ms) {

@@ -151,7 +151,18 @@ async function run(lang, [w, h]) {
       const off = await app(() => !document.body.classList.contains('chase'));
       const noCar = !on && /./.test(await app(() => document.getElementById('toast').textContent));
       rec('ride', (on && off) || noCar, on ? `from ${tagId}, Esc exits ${off}` : `no car in ${tagId}'s line (toast)`);
-    } else rec('ride', false, 'no queue tag visible');
+    } else {
+      // no tag on screen (phones show only tags with a real line, and a place whose opened design flows has none):
+      // ride along through the first named scene that follows a car, as the claim cards do
+      const fs = Object.entries(page.scenes || {}).find(([, x]) => x.follow);
+      if (fs) {
+        await app((sc) => window.app.go(sc), fs[1]);
+        const on = await fr.waitForFunction(() => document.body.classList.contains('chase'), null, { timeout: T_SCENE }).then(() => true, () => false);
+        await fr.press('body', 'Escape'); await pg.waitForTimeout(400);
+        const off = await app(() => !document.body.classList.contains('chase'));
+        rec('ride', on && off, `no queue tag on screen; from scene ${fs[0]}: following ${on}, Esc exits ${off}`);
+      } else rec('ride', false, 'no queue tag visible and no scene that follows a car');
+    }
     // the scenario card opens and folds
     const sy = await app(() => !document.getElementById('story').hidden);
     if (sy) {

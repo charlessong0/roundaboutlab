@@ -21,8 +21,18 @@ Gate: `place.json` has `scope` (which junctions, which boundaries) and `verdict`
   ```
 - Otherwise geocode the address text with a public geocoder (Nominatim) **only with the address text the user gave**,
   never with anything about the user. One request; respect its usage policy (generic client name, no bulk).
-- Several plausible matches (two roundabouts on the same road, a street name that exists in two towns): stop and ask,
-  listing each with its OSM id, the roads that meet it, and its city. This is stop condition 1 in SKILL.md.
+- **Then search the agencies' projects for the same road names** (always, even when the catalog matched): one or two
+  web searches for the address's road names plus the city plus "roundabout", and the city / county / state DOT
+  project pages they lead to. The catalog and OSM only know what is mapped. A roundabout under construction, or
+  opened this year, can carry exactly the address's road names and still be a plain junction in OSM. Woodinville
+  test (Dec 2026): the catalog's ring at NE 145th St and Woodinville-Redmond Rd NE was a 2009 roundabout, and 760 m
+  away the city had been building a second "NE 145th Street Roundabout" at the same two road names since June 2026,
+  still a stop-controlled T in OSM; only a web search found it. Queries carry the road names and the city only.
+  Write every roundabout you find into `place.json.candidates` (OSM id or agency project, status, one line each).
+- Several plausible matches (two roundabouts on the same road, one of them under construction or not yet mapped, a
+  street name that exists in two towns): stop and ask, listing each with its OSM id or agency project, the roads that
+  meet it, its status and its city, with a recommendation (a mapped, sourced layout is buildable today; an unmapped
+  one usually is not). While you wait, set `verdict: "pending"`. This is stop condition 1 in SKILL.md.
 
 Pick a short lowercase `<id>` (city + main road, e.g. `woodinville-171st`). Never reuse `kirkland`.
 
@@ -50,7 +60,7 @@ Read the `HINT` and `WARN` lines. They are flags, not verdicts.
 
 OSM is the geometry source, but it lags and it simplifies. Known traps, all seen on the Kirkland test:
 
-- **New roundabouts may not be mapped yet.** At Kirkland's 114th Ave NE / NE 85th St (opened as a roundabout on
+- **New roundabouts may not be mapped yet** (step 1's agency search is how you find them). At Kirkland's 114th Ave NE / NE 85th St (opened as a roundabout on
   11 May 2026), OSM in December 2026 still mapped a signalised junction; only the peanut was mapped as a ring. The tool
   then reports the nearest *other* ring and a hint that a signal is mapped near the point. Cross-check the dossier's
   opening date against OSM's `osmBase` date and the way's `check_date`. If OSM shows the old layout, take geometry from

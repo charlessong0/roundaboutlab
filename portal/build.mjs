@@ -154,12 +154,17 @@ const cityName = (c, l) => (l === 'zh' && c.zh ? `${c.zh}` : c.n);
 const dist = (a, b) => { const k = Math.PI / 180, x = (b.lo - a.lo) * k * Math.cos(((a.la + b.la) / 2) * k), y = (b.la - a.la) * k; return Math.hypot(x, y) * 3958.8; };
 
 // ---------------------------------------------------------------- stage (the live sim) used by home, pack and scene pages
+// the language button shows only the current language ("🌐 EN"); its menu lists every language in its own name, so
+// more languages are just more rows. Where the URL doesn't pin a language, the browser's decides (root.js, alias.js).
+const LANG_MENU = [['en', 'EN', 'English'], ['zh', '中文', '中文']];
+const langMenu = (l, urlFor) => `<span class="lang-menu"><button class="tb-lang" type="button" aria-haspopup="true" aria-expanded="false">🌐 ${LANG_MENU.find(([k]) => k === l)[1]}</button><span class="menu" hidden>${
+  LANG_MENU.map(([k, , name]) => (k === l ? `<b aria-current="true" lang="${HTML_LANG[k]}">✓ ${name}</b>` : `<a lang="${HTML_LANG[k]}" hreflang="${HTML_LANG[k]}" data-lang-link="${k}" href="${urlFor(k)}">${name}</a>`)).join('')}</span></span>`;
 function stage(p, l, extra = {}) {
   const m = (n) => relUrl(`media/${p.id}/${n}-${l}.jpg`), L = t(l);
   const frames = Object.fromEntries(rels.map((r) => [r, frameOf(r, p.id)]));
   const story = p.pg ? { story: pageText(p, l).story, pack: packUrl(p, l) } : null;
   return `<header class="topbar"><a class="pk-brand" href="${homeUrl(l)}">${esc(L.brand)}</a><nav>
-<a class="tb-about" href="${extra.about || `/${l}/method/`}">${esc(L.aboutShort)}</a><a class="tb-near" href="/${l}/map/">${esc(L.nearShort)}</a><a class="pk-lang" lang="${HTML_LANG[other(l)]}" data-lang-link="${other(l)}" href="${extra.otherUrl}">${esc(L.langOther)}</a><button class="pk-share" type="button" data-act="share">${esc(L.share)}</button></nav></header>
+<a class="tb-about" href="${extra.about || `/${l}/method/`}" title="${esc(L.aboutShort)}"><span class="long">${esc(L.aboutShort)}</span><span class="short" aria-hidden="true">?</span></a><a class="tb-near" href="/${l}/map/">${esc(L.nearShort)}</a>${langMenu(l, () => extra.otherUrl)}<button class="pk-share" type="button" data-act="share">${esc(L.share)}</button></nav></header>
 <section class="stage" id="stage" ${cfgAttrs(l, { app: `${relUrl(`app/${p.frame}`)}?lang=${l}`, frames: JSON.stringify(frames), pack: p.id, scene: extra.scene || '', code: extra.code || '', video: p.videoUrl?.[l] || '', place: p.place.citySlug })}>
 <picture class="poster"><source media="(orientation: portrait)" srcset="${m('poster-p')}"><img src="${m('poster-l')}" alt="${esc(p.name[l])}" fetchpriority="high" decoding="async"></picture>
 <div class="stage-ui"><div class="bar" hidden><i></i></div><button class="play" type="button" hidden>▶ ${esc(L.play)}</button><p class="note" role="status" hidden></p></div>
@@ -421,7 +426,11 @@ write('404.html', head({ l: 'zh', title: `404 · ${STR.zh.brand}`, desc: STR.zh.
 // ---------------------------------------------------------------- site files
 write('favicon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0a0c10"/><circle cx="32" cy="32" r="17" fill="none" stroke="#4b8dff" stroke-width="8"/><circle cx="32" cy="32" r="5" fill="#4b8dff"/></svg>');
 const redirects = ['/en / 301', '/en/ / 301'];
-for (const [code, c] of Object.entries(codes)) redirects.push(`/${code} /${c.lang}/s/${code}/ 301`, `/${code.toUpperCase()} /${c.lang}/s/${code}/ 301`);
+for (const [code, c] of Object.entries(codes)) {
+  // a typed video code (roundaboutlab.com/k1) has no language in it: the reader's stored choice or browser language picks
+  write(`/${code}/index.html`, `<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(c.title.zh)} · ${esc(c.title.en)}</title><link rel="canonical" href="${SITE}/${c.lang}/s/${code}/"><script type="module" src="${P}/alias.js" data-zh="/zh/s/${code}/" data-en="/en/s/${code}/"></script></head><body style="background:#0a0c10;color:#cfd6df;font:16px system-ui;padding:24px"><p><a style="color:#8ab4ff" href="/zh/s/${code}/">${esc(c.title.zh)}</a> · <a style="color:#8ab4ff" href="/en/s/${code}/">${esc(c.title.en)}</a></p></body></html>`);
+  if (code.toUpperCase() !== code) redirects.push(`/${code.toUpperCase()} /${code}/ 301`);
+}
 write('_redirects', redirects.join('\n') + '\n');
 const aiSearch = ['OAI-SearchBot', 'PerplexityBot', 'Claude-SearchBot'];
 const controlPaths = Object.entries(arm).filter(([, a]) => !a.rich).flatMap(([s]) => LANGS.map((l) => `/${l}/c/wa-${s}/`));

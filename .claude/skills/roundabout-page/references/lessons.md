@@ -5,6 +5,10 @@ delete earlier entries; if a lesson turns out wrong, add a new entry that says s
 happened, what it cost, the rule it suggests, and whether the skill was changed (file and section). If a lesson
 should change the skill itself, say so in the hand-off report; the user decides.
 
+This file is published with the skill. Write entries in English; paraphrase what people said and never quote the
+project owner or any private individual; no names, addresses or personal details. (The public export refuses to run
+if a skill narrative file contains Chinese other than the term 网感.)
+
 ## Entry format
 
 ```
@@ -40,3 +44,21 @@ should change the skill itself, say so in the hand-off report; the user decides.
 - Rule: check OSM's date against the opening date and the point against the junction before trusting either; count
   arms from `osm-junction`, not from the catalog.
 - Skill change: made: `references/intake.md` step 3.
+
+## woodinville-145th, 2026-12-08 (Claude Code / Opus 5.5, unattended skill test)
+- Result: draft committed; time 1.5 h (intake 0.2 incl. one stop / dossier 0.1 / story 0.1 / demand 0.02 / model 0.45 /
+  numbers 0.1 / text 0.05 / QA 0.4, half of it machine time).
+- Went well: WSDOT's public traffic-count GIS service gave 2025 AADT on the state-route arms in one query; a design
+  comparison (today vs lights) works as the page's two worlds without any gate; a demand.js that builds the OD by
+  iterative proportional fitting from named constants kept every assumption visible; all claims held at 0.8/1/1.2x.
+- Went wrong: the address also matched a city roundabout under construction 760 m away (same road names, not yet in
+  OSM), found only by a web search (stop condition 1, ~9 min). The main ring is a 2x1 (two lanes on part of the
+  circle), which the engine cannot draw (~15 min to approximate honestly, plus a bound run). Small two-lane rings with
+  the default 2.6 m median failed the overlap gate with no location given (~8 min). The frame assumed a Kirkland-like
+  place twice: an empty what-if switch with no variants, and the Lab labelling estimated traffic as counted.
+- Rule: at intake, search the agency's projects for the address's road names before trusting the catalog; for rings
+  under ~25 m start with a 4-6 m median; when the answer is "today's design flows", side by side is the hook.
+- Skill change: proposed (hand-off): intake.md step 1, modeling.md (median, 2x1 rings, free signal lanes, link length
+  for lane changes, twoLane for mixed places, strings.trafficStops, portrait fit), pack-sanity overlap locations,
+  story.md / ux-qa.md for places with no variant. Made: none in the skill; generic frame change in sim/app.js and
+  sim/app.css (hide the what-if switch when a pack has no variants).

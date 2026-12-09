@@ -346,6 +346,8 @@ function syncVar() {
   $('#varBtn').classList.toggle('on', !!v); $('#varBtn').disabled = !can; $('#varBtn').title = can ? sb().varTip : sb().varOff;
 }
 $('#varBtn').addEventListener('click', () => setVariant(state.variant ? null : Object.keys(VARIANTS).find((x) => variantFor(x, state.period))));
+// a place with no what-if world at all (no assumed boundary to switch off): no empty switch on the dock
+if (!Object.keys(VARIANTS).length) { $('#varBtn').style.display = 'none'; $('#varBtn').parentElement.classList.add('no-var'); }
 // what a number means: one tap away, never in the way
 document.querySelectorAll('.met').forEach((b) => b.addEventListener('click', () => toast(sb().explain[b.dataset.k], false, 6000)));
 $('#helpBtn').addEventListener('click', () => post('help'));

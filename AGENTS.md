@@ -7,7 +7,10 @@ Notes for coding agents (Claude Code, Codex, Cursor, ...) working in this repo. 
 
 A browser microsimulation of real roundabouts, plus the process that turns an address into a page about one.
 
-- `sim/src/`: the engine. Place-free: it knows lanes, nodes, signals and drivers, never a street name.
+- `sim/src/`: the engine: lanes, nodes, signals and drivers. Place logic belongs in packs. A few legacy paths from
+  before the engine / place split still default to Kirkland so older tools keep working: `scenarios.js` (the first
+  single-intersection model, used by `tools/calibrate.mjs`), `corridor.js` and `counts.js` (re-exports of the
+  Kirkland pack), `i18n.js`, and `sim.js` when a caller passes no demand. Don't add to them.
 - `sim/packs/<id>/`: a live place. `pack.js` builds the road network with the kit, `demand.js` says who drives
   where and when, `strings.js` names things. Kirkland is the only live place.
 - `packs/<id>/`: that place's page: `manifest.json`, `page.json` (the question, named scenes, claim cards),

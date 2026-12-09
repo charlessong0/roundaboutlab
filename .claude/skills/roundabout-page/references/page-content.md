@@ -53,8 +53,9 @@ demand, `page.mjs` re-checks every claim at each `--demand` scale; a claim that 
   I-405 的锅？" (en 29, zh 14). Hard limit: one line at 360 px, so en <= ~30, zh <= ~15.
 - `hero.kicker`: place line above the question: "Kirkland · NE 85th St × 114th Ave NE × I-405" (city · roads).
 - `hero.worlds`: exactly two, `{ id, scene, design, variant, label, sub }`. The first is reality (`variant: null`,
-  sub "as usual" / "现实"); the second is the what-if (sub "what if" / "假设"). Labels short: "I-405 jammed" / "I-405
-  flowing" (en <= ~14, zh <= ~9).
+  sub "as usual" / "现实"); the second is the what-if (sub "what if" / "假设"): a variant of the same design, or,
+  when the question compares designs, another design with `variant: null` (Woodinville: "Three rings" / "A light").
+  Labels short: "I-405 jammed" / "I-405 flowing" (en <= ~14, zh <= ~9).
 - `hero.rows`: 2-3 rows for the small two-worlds table: the legs the answer is about plus `total` (cars in line).
   Labels <= ~24 en, ~12 zh.
 - `hero.tip`: one sentence: tapping a column switches the map to that world; same cars, same moment, one difference.

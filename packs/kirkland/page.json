@@ -413,7 +413,6 @@
   "ui": {
     "zh": {
       "brand": "环岛实验室",
-      "langOther": "EN",
       "share": "分享",
       "cardsTitle": "本地人常问",
       "seeInSim": "在仿真里看",
@@ -440,7 +439,6 @@
     },
     "en": {
       "brand": "Roundabout Lab",
-      "langOther": "中文",
       "share": "Share",
       "cardsTitle": "What locals ask",
       "seeInSim": "See it in the sim",

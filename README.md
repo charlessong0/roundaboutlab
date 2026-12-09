@@ -2,9 +2,9 @@
 
 # Roundabout Lab
 
-**Every car simulated. Every sentence checked.**
+**Same cars, different junction.**
 
-A browser traffic simulation of real roundabouts, written by coding agents, with gates that stop the page from saying anything the simulation doesn't show.
+A browser traffic simulation of real roundabouts, written with coding agents. The page's numbers come from the simulation, and its comparisons are re-checked against it on every build.
 
 [**See it**](#see-it) &nbsp;·&nbsp; [**Check it**](#check-it) &nbsp;·&nbsp; [**Build one**](#build-one) &nbsp;·&nbsp; [Live demo](https://roundaboutlab.com/en/r/wa-kirkland/ne-85th-st-114th-ave-ne/) &nbsp;·&nbsp; [AGENTS.md](AGENTS.md)
 
@@ -25,7 +25,7 @@ The claim       cause.PM.interim2026.noRamp.legs.E85  <  0.5 × PM.interim2026.l
 The sim says    0:28  <  0.5 × 3:13                                                    ✓
 ```
 
-If a model change breaks the claim, the build stops and names the sentence.
+If a model change breaks a claim, the build stops and names it. That covers the comparisons the page makes, not every sentence on it (see [what the checks don't prove](#check-it)).
 
 ## See it
 
@@ -115,7 +115,7 @@ The full account, with what each wrong turn cost: [`kirkland-case.md`](.claude/s
 
 | | Where | |
 |---|---|---|
-| **Engine** | [`sim/src/`](sim/src) | Roundabouts, signals, merges, lane changes, car by car. Deterministic, place-free. |
+| **Engine** | [`sim/src/`](sim/src) | Roundabouts, signals, merges, lane changes, car by car. Deterministic; places live in packs. |
 | **A place** | [`sim/packs/kirkland/`](sim/packs/kirkland), [`packs/kirkland/`](packs/kirkland) | Roads and demand; the page's question, claims and text. |
 | **The skill** | [`.claude/skills/roundabout-page/`](.claude/skills/roundabout-page) | Address to page, for any coding agent. Includes a commented starter place. |
 | **Checks** | [`tools/`](tools) | Sanity, 3-seed metrics, claims, screenshots, the bit-identical gate. |
@@ -129,7 +129,6 @@ How the model works (car-following, gap acceptance, signals, demand, safety surr
 | | |
 |---|---|
 | Places live | 1 (Kirkland) |
-| Agent conversations it took | 5 |
 | Claims checked on every build | 14 |
 | Worlds that must stay bit-identical | 12 |
 | Next | Place #2, built by an agent from this public repo alone |

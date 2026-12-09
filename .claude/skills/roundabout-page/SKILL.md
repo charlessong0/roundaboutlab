@@ -86,7 +86,9 @@ is `assets/starter/`; `pack-new` copies it.
 
 The user wants runs that finish on their own; they decide topics and timing, not details. Ask only when:
 
-1. the address matches more than one plausible roundabout (list them with OSM ids and one line each);
+1. the address matches more than one plausible roundabout, including one under construction or newly opened that
+   OSM does not show yet (search the agencies' projects at intake: `references/intake.md` step 1); list them with OSM
+   ids or agency projects and one line each;
 2. a lane-level fact the headline rests on cannot be sourced, and guessing it either way flips the story;
 3. no candidate question passes the sharing test (then the answer is "not worth a page yet", with what would change that);
 4. the place needs an engine capability that would take more than about an hour to add generically.
@@ -129,3 +131,6 @@ smaller scope, a shallower dossier tier. Say what you cut and why in the hand-of
 - `references/ux-qa.md`: layout rules and the screenshot review checklist.
 - `references/kirkland-case.md`: the worked example, phase by phase, with the mistakes and what each cost.
 - `references/lessons.md`: append-only log. **Read it at the start of every run; append one entry at the end.**
+  The skill's files are published: write the entry in English, paraphrase what people said, never quote the project
+  owner or a private individual. Research notes with names or unverified claims belong in `places/<id>/dossier.md`
+  (never published), not in the skill's files.

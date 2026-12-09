@@ -88,7 +88,9 @@ source (`manifest.designs[].asOf`, `.source`; mandatory for planned designs).
   worst day and its best case; the rule that we do not tune toward a result cuts both ways.
 
 Variants are different from designs: a variant is the *same* design with one assumed boundary switched off
-(Kirkland's `noRamp`). The level-one what-if switch on the page is one variant.
+(Kirkland's `noRamp`). The level-one what-if switch on the page is one variant. A place with no boundary that holds
+traffic back has no variant: `config.variants: {}`, and the frame hides the switch (see "When the answer is: today's
+design is fine" below).
 
 ## 5. Fallback question families (places without a sharp conflict)
 
@@ -104,6 +106,27 @@ make it specific to the place (a real road, a real time, a real camp):
 - **"Is it the hesitant drivers?"** The bad-driver world: the same cars with no hesitant drivers vs today's mix. (An
   earlier version of this idea was "one hesitant driver: how many cars does he hold up?"; that is a poke-one-car play mode the
   story page does not have, so on the story page ask it as a world, not as a poke.)
+
+### When the answer is "today's design is fine"
+
+Many ordinary roundabouts land here: the knockouts show today's design flowing and the what-if (usually "lights
+instead") jamming. Woodinville's Hollywood roundabouts (Dec 2026) were the first: today ~11 s per car, a light ~55 s.
+That is a page, not a "not worth a page yet", if the what-if is a real camp's proposal and the contrast is visible in
+five seconds. What changes:
+
+- **The two worlds are two designs**, not a variant: `hero.worlds` names today's design and the what-if design, both
+  with `variant: null`; `config.variants` stays empty (no gate needed, none invented).
+- **The hook is the contrast, so it lives in side by side.** Today's design never jams, so the first frame reads
+  "Flowing" whatever the clock. Pick the opening clock so the what-if design is already busy and fills within ~3
+  minutes at 5x, make the first card open the what-if world, and say in `hero.short` to open side by side. The phone's
+  side by side (one world above the other) is the still people will forward: check `*-390x844-compare.png` first.
+- **Find who pays in the what-if world.** "Lights would be slower" alone is the textbook answer. The per-approach
+  numbers usually show one camp that a fixed-time signal treats worst (Woodinville: the small hill road, ~4 minutes
+  per car under a light against ~12 s today); that camp is the headline and the receipt.
+- **The question still needs a camp that wants the change**: the history (it had lights before), a petition, a
+  council debate. Without one, use another family above.
+- **Claims are ratios and orderings** with a clear margin (at least 1.5x, as for any "lights are worse" claim) that
+  hold at 0.8x and 1.2x; and say plainly if the margin depends on an unverified lane layout (run the bound).
 
 ## 6. The sharing test (every candidate question must pass)
 

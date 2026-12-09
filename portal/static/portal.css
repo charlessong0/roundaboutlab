@@ -10,10 +10,16 @@ button, input, select { font: inherit; color: inherit; }
 /* ---------------- the top bar, then the stage at full width with a strip of the page showing under it */
 .topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; height: var(--peek); padding: 0 max(14px, env(safe-area-inset-left)); background: rgba(10,12,16,.88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
 .pk-brand { font-weight: 800; color: var(--text); white-space: nowrap; }
-.topbar nav { margin-left: auto; display: flex; gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.topbar nav::-webkit-scrollbar { display: none; }
-.topbar nav a, .topbar nav button { flex: none; white-space: nowrap; padding: 6px 13px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; }
+.topbar nav { margin-left: auto; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.topbar nav > a, .topbar nav > button, .topbar .tb-lang { flex: none; white-space: nowrap; padding: 6px 13px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; }
 .topbar nav .tb-about { background: none; }
+.topbar .tb-about .short { display: none; }
+.lang-menu { position: relative; flex: none; display: inline-flex; }
+.lang-menu .menu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 120px; display: flex; flex-direction: column; padding: 4px; border-radius: 12px; background: #151a22; border: 1px solid var(--line); box-shadow: 0 12px 30px rgba(0,0,0,.5); z-index: 40; }
+.lang-menu .menu[hidden] { display: none; }
+.lang-menu .menu a, .lang-menu .menu b { padding: 8px 12px; border-radius: 8px; font-size: 14px; white-space: nowrap; text-decoration: none; }
+.lang-menu .menu a { color: var(--text); } .lang-menu .menu a:hover { background: rgba(255,255,255,.08); }
+.lang-menu .menu b { color: #9cc3ff; font-weight: 700; }
 .topbar nav .pk-share { background: var(--blue); border-color: var(--blue); }
 
 .stage { position: relative; scroll-margin-top: var(--peek); height: calc(100vh - var(--peek) - 66px); height: calc(100svh - var(--peek) - 66px); min-height: 520px; margin: 10px 12px 0; border-radius: 18px; border: 1px solid var(--line); overflow: hidden; background: var(--bg); }
@@ -39,7 +45,7 @@ button, input, select { font: inherit; color: inherit; }
 #read, #hero, #claims, #numbers, #how, .card { scroll-margin-top: calc(var(--peek) + 10px); }
 @media (max-width: 760px) {
   .stage { height: calc(100vh - var(--peek) - 46px); height: calc(100svh - var(--peek) - 46px); min-height: 460px; margin: 0; border-radius: 0; border-width: 0 0 1px; }
-  .topbar { gap: 8px; padding: 0 10px; } .topbar nav { gap: 6px; } .topbar nav a, .topbar nav button { padding: 6px 10px; }
+  .topbar { gap: 8px; padding: 0 10px; } .topbar nav { gap: 6px; } .topbar nav > a, .topbar nav > button, .topbar .tb-lang { padding: 6px 10px; }
   .scroll-hint { font-size: 12.5px; }
 }
 .back-sim { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30; border: 0; border-radius: 999px; padding: 10px 18px; font-weight: 800; font-size: 14px; color: #fff; background: var(--blue); box-shadow: 0 8px 26px rgba(75,141,255,.5); cursor: pointer; }
@@ -50,7 +56,12 @@ button, input, select { font: inherit; color: inherit; }
   .page-b .doc-b { padding-top: 18px; }
 }
 /* narrow phones: About (the way into the text) stays, Near you goes (the map is in the footer) */
-@media (max-width: 420px) { .topbar nav .tb-near { display: none; } }
+/* small phones: About becomes "?", Near you goes (the map is in the footer), everything a little tighter */
+@media (max-width: 420px) {
+  .topbar nav .tb-near { display: none; }
+  .topbar { gap: 6px; padding: 0 8px; } .topbar nav { gap: 5px; } .topbar .pk-brand { font-size: 14.5px; }
+  .topbar .tb-about .long { display: none; } .topbar .tb-about .short { display: inline; }
+}
 
 /* ---------------- a pack page: the question and answer, the two worlds, the claims in full, numbers and method */
 .doc-b { max-width: 880px; padding-top: 8px; }
