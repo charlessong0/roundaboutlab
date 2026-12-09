@@ -1,7 +1,7 @@
 // Portal strings (the sim inside the iframe has its own, sim/src/i18n.js).
 export const STR = {
   zh: {
-    brand: '环岛实验室', brandSub: 'Roundabout Lab',
+    brand: 'Roundabout Lab', brandSub: '', // the name is not translated
     invite: '切换设计，看排队能不能消掉？',
     findNearby: '找你家附近的环岛', share: '分享', more: '看结论', langOther: 'EN', langOtherName: 'English',
     nearShort: '附近环岛', aboutShort: '说明', homeHint: '往下滑：这个仿真说明了什么？你家附近的环岛呢？', packHint: '往下滑：为什么会堵？换个设计会怎样？', backToSim: '↑ 回到仿真', unfold: '展开',
@@ -26,17 +26,17 @@ export const STR = {
       done: { image: '配文已复制：在{app}里选这张图，粘贴配文。', saved: '图片已保存，配文已复制：去{app}发布吧。', longPress: '长按上面的图片保存；配文已复制，去{app}发布吧。', link: '已在新窗口打开{app}。' },
       // the card
       now: '现在', swap: '同一批车换成', at: '{time} 这一刻', label: '示意仿真 · 同一批车 · {time}', average: '高峰平均',
-      tryIt: '换个设计，自己试试 →', search: '搜索「环岛实验室」，自己换个设计试试', scan: '扫码打开这一刻',
+      tryIt: '换个设计，自己试试 →', search: '搜索「Roundabout Lab」，自己换个设计试试', scan: '扫码打开这一刻', brand: 'Roundabout Lab', qrOn: '加上二维码', qrOff: '去掉二维码',
       rush: { AM: '早高峰', PM: '晚高峰' }, sec: '约 {n} 秒', min: '约 {n} 分钟',
       // the takeaway ({A}/{B}: designs; {a}/{b}: rounded waits; {d}: rounded difference; {n}: cars in line)
       head: { better: '同一批车换成{B}，每车少等{d}', worse: '同一批车换成{B}，每车反而多等{d}', same: '换成{B}，差别不大', alone: '每车多等{a}，{n} 辆车在排队' },
       cmp: { diff: '同一批车，{A}每车多等{a}，换成{B}{b}。', same: '同一批车，{A}和{B}都是每车多等{a}左右，差别不大。', alone: '{A}：每车多等{a}，{n} 辆车在排队。' },
       // in the sender's voice, per destination
       caption: {
-        wechat: '有人把{place}做成了能动的模拟器。{time}这一刻：{cmp}跟你平时走的时候像吗？（模拟示意，不是实测）{url}',
-        xhs: '{place}，换个设计会怎样？\n\n{question}拿{time}的车流跑了一下：{cmp}\n走过这个路口的人，你平时看到的也差不多吗？\n\n模拟示意，不是实测。想自己换个设计试试，搜索「环岛实验室」。\n{tags}',
-        weibo: '{question}拿{time}的车流做了个模拟对比：{cmp}模拟示意，不是实测。{url}',
-        link: '{question}{place}，{time}：{cmp}模拟示意，不是实测。自己试试：{url}',
+        wechat: '有人把{place}做成了能动的模拟器。{time}这一刻：{cmp}跟你平时走的时候像吗？{url}',
+        xhs: '{place}，换个设计会怎样？\n\n{question}拿{time}的车流跑了一下：{cmp}\n走过这个路口的人，你平时看到的也差不多吗？\n\n想自己换个设计试试，搜索「Roundabout Lab」。\n{tags}',
+        weibo: '{question}拿{time}的车流做了个模拟对比：{cmp}{url}',
+        link: '{question}{place}，{time}：{cmp}自己试试：{url}',
       },
       apps: { wechat: '微信', xhs: '小红书', weibo: '微博', x: 'X', whatsapp: 'WhatsApp', telegram: 'Telegram', facebook: 'Facebook', instagram: 'Instagram', reddit: 'Reddit', threads: 'Threads', bluesky: 'Bluesky', linkedin: 'LinkedIn', other: '其他' },
       // whoever opens the link
@@ -58,7 +58,7 @@ export const STR = {
       plus: '+1 想看它怎么改', done: (n) => `已 +1 · ${n} 人想看`, pending: '已 +1 · 待提交', undo: '撤回',
       peak: '最堵的时段', issue: '问题是', peakOpts: { am: '早高峰', pm: '晚高峰', we: '周末' },
       issueOpts: { queue: '排队太长', confusing: '不知道怎么开', danger: '危险', redesign: '想看它改成别的' },
-      thanks: '收到了。票数高的会优先考虑；建好会在小红书 @环岛实验室 和首页"最近上线"发布。', limit: '今天投得有点多了，明天再来吧。',
+      thanks: '收到了。票数高的会优先考虑；建好会在首页"最近上线"发布。', limit: '今天投得有点多了，明天再来吧。',
       howPicked: '怎么选：票数高的优先考虑，再看有没有好故事、几何能不能做、地理上是否分散。',
     },
     city: {
@@ -100,18 +100,18 @@ export const STR = {
       done: { image: 'Text copied: pick this image in {app} and paste the text.', saved: 'Image saved and text copied: post it in {app}.', longPress: 'Press and hold the image to save it; the text is copied. Then post it in {app}.', link: 'Opened {app} in a new tab.' },
       // the card
       now: 'Now', swap: 'Same cars with', at: 'At {time}', label: 'Illustrative simulation · same cars · {time}', average: 'Rush-hour average',
-      tryIt: 'Switch the design, try it yourself →', search: 'Search "Roundabout Lab" and try another design', scan: 'Scan to open this moment',
+      tryIt: 'Try other designs →', search: 'Search "Roundabout Lab" to try other designs', scan: 'Scan to open this moment', brand: 'Roundabout Lab', qrOn: 'Add QR code', qrOff: 'Remove QR code',
       rush: { AM: 'morning rush', PM: 'evening rush' }, sec: '~{n} s', min: '~{n} min',
       // the takeaway ({A}/{B}: designs; {a}/{b}: rounded waits; {d}: rounded difference; {n}: cars in line)
       head: { better: 'Same cars with {B}: {d} less wait per car', worse: 'Same cars with {B}: {d} more wait per car', same: '{B} would barely change it', alone: '{a} extra per car, {n} cars in line' },
       cmp: { diff: 'Same cars: {a} extra per car with {A}, {b} with {B}.', same: 'Same cars: about {a} extra per car with {A} or {B}.', alone: '{A}: {a} extra per car, {n} cars in line.' },
       // in the sender's voice, per destination
       caption: {
-        x: '{question} {place}, {time}. {cmp} Sim, not a study. Flip it yourself: {url}',
-        reddit: '{place} at {time} in a traffic simulator. {cmp}',
-        chat: 'Someone built a live simulation of {place} 😅 {question} {cmp} Does that match what you see there? {url}',
-        instagram: '{place}, {time}. {cmp} Illustrative simulation, not a traffic study. Try it yourself: {typeable}\n{tags}',
-        link: '{question} {place}, {time}. {cmp} Illustrative simulation, not a study: {url}',
+        x: '{place}, {time}, in a traffic simulation. {cmp} Try other designs: {url}',
+        reddit: 'Traffic simulation of {place} at {time}. {cmp}',
+        chat: 'A traffic simulation of {place}, {time}. {cmp} You can try other designs here: {url}',
+        instagram: '{place}, {time}, in a traffic simulation. {cmp} Try other designs at {typeable}\n{tags}',
+        link: '{place}, {time}, in a traffic simulation. {cmp} {url}',
       },
       apps: { wechat: 'WeChat', xhs: 'Xiaohongshu', weibo: 'Weibo', x: 'X', whatsapp: 'WhatsApp', telegram: 'Telegram', facebook: 'Facebook', instagram: 'Instagram', reddit: 'Reddit', threads: 'Threads', bluesky: 'Bluesky', linkedin: 'LinkedIn', other: 'Other' },
       // whoever opens the link

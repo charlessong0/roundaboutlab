@@ -1,15 +1,23 @@
-// Demand: an origin-destination table per 15 minutes, per period.
+// Demand inputs: how many cars enter from each leg and where they go, per period. Inputs only: pack.js passes
+// DEMAND_INPUTS to the engine's kit.fitDemand, which builds the 15-minute origin-destination table the sim reads
+// (sim/src/odfit.js; references/demand.md, "Writing demand.js").
 // SYNTHETIC. These numbers are made up for the starter (typical of a busy suburban single-lane roundabout); a real place
-// replaces them with the best rung of the data ladder (references/modeling.md §Demand): agency turning counts ->
+// replaces them with the best rung of the data ladder (references/demand.md): agency turning counts ->
 // AADT / ramp volumes + peak factors + assumed turn shares -> synthetic by road class. Say which rung on the page.
 //
-// What the engine reads (sc.demand / pack.demand):
-//   periods: ['PM', 'AM']                      the rushes the page offers
-//   odTable(period) -> rows, one per 15 min:    { end: 'HH:MM', od: { origin: { dest: vehicles in these 15 min } },
-//                                                truck: { origin: share 0..1 }, total: vehicles in these 15 min }
-//   rows(period) (optional): other 15-min rows that set the clock and pick the busiest hour; default: odTable's rows
-// The rush runs from the first row's end minus 15 min to the last row's end. Keep a quiet first half hour so the
-// roads fill up, and at least 4 rows after the busiest hour starts.
+// Two input shapes (both take several periods, AM and/or PM, each with its own profile):
+//   peak-hour inflow per leg + destination shares (this file): periods.PM = { peakIn, split, profile }
+//   daily volumes per leg (AADT, rung 3): top-level daily + attract, periods.PM = { peakShare, inbound, profile };
+//     the kit fits the peak-hour table to inbound and outbound volumes by iterative proportional fitting
+// Profiles: { start, rate: [...] } = each row's share of the peak hourly rate (below); { start, share: [...] } or
+// { start, shape: 'commuter' } = shares of the period, scaled so the busiest four rows equal the peak hour.
+// The rush runs from `start` to start + 15 min x rows. Keep a quiet first half hour so the roads fill up, and at least
+// 4 rows after the busiest hour starts.
+//
+// What the engine reads from the result (pack.demand): periods, odTable(period) -> one row per 15 min:
+//   { end: 'HH:MM', od: { origin: { dest: vehicles in these 15 min } }, truck: { origin: share 0..1 }, total }
+// A place with counted 15-minute rows can still write its own { periods, odTable, rows? } object instead
+// (references/modeling.md, "Demand").
 
 // vehicles per hour entering from each leg in the busiest hour (synthetic)
 const PEAK = {
@@ -25,26 +33,17 @@ const SPLIT = {
 };
 // the shape of the rush: share of the peak hourly rate in each 15-min interval (synthetic)
 const PROFILE = {
-  PM: { start: '16:00', k: [0.55, 0.65, 0.75, 0.85, 0.95, 1.0, 1.0, 0.95, 0.85, 0.75, 0.65, 0.55] },
-  AM: { start: '07:00', k: [0.5, 0.65, 0.8, 0.95, 1.0, 1.0, 0.9, 0.75, 0.6, 0.5] },
+  PM: { start: '16:00', rate: [0.55, 0.65, 0.75, 0.85, 0.95, 1.0, 1.0, 0.95, 0.85, 0.75, 0.65, 0.55] },
+  AM: { start: '07:00', rate: [0.5, 0.65, 0.8, 0.95, 1.0, 1.0, 0.9, 0.75, 0.6, 0.5] },
 };
 const TRUCKS = 0.03; // share of heavy vehicles (assumed)
 
-const hhmm = (sec) => `${String(Math.floor(sec / 3600)).padStart(2, '0')}:${String(Math.floor((sec % 3600) / 60)).padStart(2, '0')}`;
-const toSec = (s) => { const [h, m] = s.split(':').map(Number); return h * 3600 + m * 60; };
-
-function odTable(period) {
-  const P = PROFILE[period], t0 = toSec(P.start);
-  return P.k.map((k, i) => {
-    const od = {}, truck = {};
-    let total = 0;
-    for (const [o, vph] of Object.entries(PEAK[period])) {
-      od[o] = {};
-      truck[o] = TRUCKS;
-      for (const [d, sh] of Object.entries(SPLIT[o])) { const v = (vph * k * sh) / 4; od[o][d] = v; total += v; }
-    }
-    return { end: hhmm(t0 + (i + 1) * 900), od, truck, total };
-  });
-}
-
-export const DEMAND = { periods: ['PM', 'AM'], odTable, synthetic: true };
+export const DEMAND_INPUTS = {
+  rung: 'synthetic',
+  legs: ['W', 'E', 'N', 'S'],
+  truck: TRUCKS,
+  periods: {
+    PM: { peakIn: PEAK.PM, split: SPLIT, profile: PROFILE.PM },
+    AM: { peakIn: PEAK.AM, split: SPLIT, profile: PROFILE.AM },
+  },
+};

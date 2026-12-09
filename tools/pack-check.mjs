@@ -198,11 +198,14 @@ async function run(lang, [w, h]) {
     if (phone && w < h) {
       // the road stays usable under the open sheet; the Hide button closes it
       await fr.click('#labBtn'); await pg.waitForTimeout(300);
-      await app(() => { const cv = document.querySelector('#stage canvas'), r = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 9, pointerType: 'touch', clientX: r.left + r.width / 2, clientY: r.top + r.height * 0.3, bubbles: true })); cv.dispatchEvent(new PointerEvent('pointerup', { pointerId: 9, pointerType: 'touch', clientX: r.left + r.width / 2, clientY: r.top + r.height * 0.3, bubbles: true })); });
+      // a real touch (a synthetic pointerdown has no live pointer, and OrbitControls' setPointerCapture throws on it)
+      const box = await fr.locator('#stage canvas').boundingBox();
+      await pg.touchscreen.tap(box.x + box.width * 0.5, box.y + box.height * 0.3);
       await pg.waitForTimeout(300);
       const stays = await app(() => !document.getElementById('lab').classList.contains('hidden'));
       await fr.click('#labClose'); await pg.waitForTimeout(300);
       const done = await app(() => document.getElementById('lab').classList.contains('hidden'));
+      await fr.press('body', 'Escape'); await pg.waitForTimeout(200); // the tap may have landed on a car and started a ride
       phoneOk = labShare <= 0.5 && stays && done;
       phoneTxt = `, sheet ${Math.round(labShare * 100)}% of the frame, stays open under a tap on the road ${stays}, Hide closes ${done}`;
     }

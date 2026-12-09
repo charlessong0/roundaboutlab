@@ -23,7 +23,7 @@ const metricInputs = (rev) => fs.readdirSync(path.join(ROOT, 'packs')).map((pk) 
   return JSON.stringify([pk, m.designs?.map((d) => d.id), m.periods, m.metricsRun, m.causeRuns, m.frame, m.snapshotTool, page && JSON.parse(page).scenes]);
 }).join('|');
 const sameEngine = (c) => git(['diff', '--quiet', c, 'HEAD', '--', 'sim', 'tools/snapshots.mjs', 'tools/release.mjs']) !== null && metricInputs(c) === metricInputs('HEAD');
-const cut = fs.existsSync(relDir) ? fs.readdirSync(relDir).filter((d) => /^\d{4}\.\d\d\.\d\d-[0-9a-f]+$/.test(d)).sort() : [];
+const cut = fs.existsSync(relDir) ? fs.readdirSync(relDir).filter((d) => /^\d{4}\.\d\d\.\d\d-[0-9a-f]+$/.test(d) && fs.existsSync(path.join(relDir, d, 'release.json'))).sort() : []; // complete releases only
 const existing = cut.filter((d) => d.endsWith(`-${commit}`)).concat(cut.filter((d) => !d.endsWith(`-${commit}`) && sameEngine(d.split('-').pop())).reverse());
 if (existing.length) { fs.writeFileSync(path.join(relDir, 'LATEST'), existing[0]); console.log(`reusing release ${existing[0]} (same engine and metric inputs as HEAD)`); }
 else run(process.execPath, ['tools/release.mjs']);

@@ -54,6 +54,7 @@ Commands, in the order a run uses them (details, timings and failure handling in
 ```
 node tools/osm-junction.mjs --lat .. --lon .. [--r 600] --out places/<id>/data/osm.json
 node tools/pack-new.mjs <id> --lat .. --lon .. [--osm w123]    # accepts the folder osm-junction just created
+node tools/aadt.mjs --lat .. --lon .. [--r 1500] --out places/<id>/data/wsdot_aadt.json   # Washington state routes only
 npm run serve            # modelling: http://localhost:8085/app.html?pack=<id>&lang=zh (the sim frame; no page data yet)
                          # after page.mjs: http://localhost:8085/?pack=<id>&lang=zh   (or &lang=en; the whole page)
                          # if port 8085 is already in use: PORT=8086 node tools/serve.mjs -> http://localhost:8086/?pack=<id>&lang=..

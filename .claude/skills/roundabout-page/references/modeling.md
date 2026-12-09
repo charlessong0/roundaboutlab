@@ -19,16 +19,18 @@ downstream signal and a what-if world. This file explains every field so you can
 ## The file
 
 ```js
-import { DEMAND } from './demand.js';     // only sibling files: the same file runs in the browser and in Node
+import { DEMAND_INPUTS } from './demand.js';   // only sibling files: the same file runs in the browser and in Node
 import { STRINGS } from './strings.js';
 export default function definePack(kit) {
-  const { Net, circleLoop, roundaboutNode, signalNode, linkCorridor, lanesOf, finishNet, HCM_GAP } = kit;
+  const { Net, circleLoop, roundaboutNode, signalNode, linkCorridor, lanesOf, finishNet, HCM_GAP, fitDemand } = kit;
+  const DEMAND = fitDemand(DEMAND_INPUTS);
   ...
   return { id, origins, dests, designs, defaultDesign, compareWith, defaultOpts, fixes, buildScenario, demand, view, config, strings };
 }
 ```
 
-`kit` is `sim/src/net.js` plus `sim/src/geometry.js` (`sim/src/kit.js`). The loader (`sim/src/packs.js`) finds
+`kit` is `sim/src/net.js` plus `sim/src/geometry.js` plus the demand builder `fitDemand` / `PROFILES`
+(`sim/src/odfit.js`), assembled in `sim/src/kit.js`. The loader (`sim/src/packs.js`) finds
 `sim/packs/<id>/pack.js`, else `places/<id>/pack.js`; the browser fetches both as `/packs/<id>/pack.js`
 (`tools/serve.mjs` serves drafts there). Never import engine files from a pack, and never import a pack from engine
 files.
@@ -45,7 +47,7 @@ files.
 | `defaultOpts` | design options (fix chips), all off: `{ bypassS: false }` |
 | `fixes` | `{ key: {} }` in chip order; labels in `strings.fix[key]`; a design takes a chip if `fixes` lists it |
 | `buildScenario(designId, opts)` | builds a fresh scenario (below). Called many times; must be deterministic |
-| `demand` | `{ periods: ['PM', 'AM'], odTable(period), rows?(period) }` (below) |
+| `demand` | `kit.fitDemand(DEMAND_INPUTS)` with the inputs from `demand.js`, or a hand-built `{ periods: ['PM', 'AM'], odTable(period), rows?(period) }` (below) |
 | `view` | how the place is shown (below) |
 | `config` | `{ seed, heroT: { PM: '17:40' }, start: { PM: '15:50' }, defaultPeriod: 'PM', variants: { name: { drop: [gate sink ids], periods: ['PM'] } }, openCompare?, openSingle? }` |
 | `strings` | `{ zh: {...}, en: {...} }`: the place's text in the frame (keys listed at the top of the starter's `strings.js`) |
@@ -199,7 +201,7 @@ From the Woodinville test (three rings on one road, a partial two-lane main ring
 - **`twoLane: false`** when the chain mixes single- and two-lane rings (see the scenario object).
 - **Route search limits**: by default at most 14 ring pieces and 40 segments per route. A trip three-quarters of the
   way round several rings can come out unroutable; `pack-sanity` names the pair. Either drop it in `demand.js` with a
-  comment (a few vehicles an hour), or raise the limits for this pack only: `finishNet(net, { ..., routeLimits: {
+  comment (a few vehicles an hour; `noRoute: ['V>Q']` in the inputs), or raise the limits for this pack only: `finishNet(net, { ..., routeLimits: {
   maxRings: 20, maxDepth: 60 } })`. Raising them also adds longer alternatives for other trips, so re-run
   `pack-sanity` and compare the knockouts; never change the defaults (every live place was built with them).
 - **Portrait camera for a long corridor**: `view.portrait.dist` from the starter is for one ring. Aim `target` at the
@@ -234,7 +236,10 @@ boundaries usually cannot reproduce the queue locals know. Each gate is a candid
 
 ## Demand
 
-`demand.odTable(period)` returns one row per 15 minutes: `{ end: 'HH:MM', od: { origin: { dest: vehicles } },
+`demand.js` names the inputs (daily volumes with peak and direction shares, or peak-hour inflow with turn shares; a
+profile per period) and `pack.js` builds the demand with `kit.fitDemand(DEMAND_INPUTS)` (`sim/src/odfit.js`; the
+input format is in `demand.md`, "Writing demand.js"). `kit.PROFILES` holds the named 15-minute shapes. Whatever builds
+it, `demand.odTable(period)` returns one row per 15 minutes: `{ end: 'HH:MM', od: { origin: { dest: vehicles } },
 truck: { origin: share }, total }`. The rush runs from the first row's end minus 15 minutes to the last row's end.
 `rows(period)` (optional) are other 15-min rows that set the clock and pick the busiest hour (Kirkland: its 114th
 counts). Periods must be named `'AM'` and/or `'PM'` (the frame has those two buttons). Arrivals are Poisson per OD

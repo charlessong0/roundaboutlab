@@ -139,9 +139,10 @@ function clientStr(l, extra = {}) {
 }
 const strTag = (l, extra) => `<script type="application/json" id="rl-str">${JSON.stringify(clientStr(l, extra)).replace(/</g, '\\u003c')}</script>`;
 const homeUrl = (l) => (l === 'zh' ? '/zh/' : '/');
+const REPO = 'https://github.com/charlessong0/roundaboutlab'; // the public code (footer, About, llms.txt)
 function footer(l, otherUrl) {
   const L = t(l), lang = otherUrl ? `<a lang="${HTML_LANG[other(l)]}" hreflang="${HTML_LANG[other(l)]}" data-lang-link="${other(l)}" href="${otherUrl}">${L.langOther}</a>` : '';
-  return `<footer class="foot"><nav><a href="${homeUrl(l)}">${L.brand}</a><a href="/${l}/map/" data-panel="near">${L.findNearby}</a><a href="/${l}/method/">${L.footer.method}</a><a href="/${l}/about/" data-panel="about">${L.footer.about}</a><a href="/${l}/privacy/">${L.footer.privacy}</a>${lang}</nav>
+  return `<footer class="foot"><nav><a href="${homeUrl(l)}">${L.brand}</a><a href="/${l}/map/" data-panel="near">${L.findNearby}</a><a href="/${l}/method/">${L.footer.method}</a><a href="/${l}/about/" data-panel="about">${L.footer.about}</a><a href="/${l}/privacy/">${L.footer.privacy}</a><a href="${REPO}" target="_blank" rel="noopener">GitHub</a>${lang}</nav>
 <p class="fine">${esc(L.disclaimer)}</p><p class="fine">${esc(L.footer.osm)} · ${l === 'zh' ? '地图瓦片' : 'Map tiles'} © OpenFreeMap / OpenMapTiles</p></footer>`;
 }
 
@@ -181,7 +182,7 @@ ${strTag(l, { place: p.short[l], typeable: `${SITE.replace(/^https?:\/\//, '')}$
 <script type="application/json" id="rl-page">${JSON.stringify(story).replace(/</g, '\\u003c')}</script>`;
 }
 // a few hashtags for share captions: the brand, the topic, the city (Chinese posts use more of them)
-const shareTags = (p, l) => (l === 'zh' ? ['#环岛实验室', '#环岛', '#堵车', `#${p.place.cityZh || p.place.city}`] : ['#roundabout', '#traffic', `#${p.place.city.replace(/\s+/g, '')}`]).join(' ');
+const shareTags = (p, l) => (l === 'zh' ? ['#RoundaboutLab', '#环岛', '#堵车', `#${p.place.cityZh || p.place.city}`] : ['#roundabout', '#traffic', `#${p.place.city.replace(/\s+/g, '')}`]).join(' ');
 // secondary pages (about, method, privacy, map, city): an app-style bar whose back button returns to the sim you came
 // from (shell.js remembers it; lang.js wires the button), else to the home page
 const subBar = (l, otherUrl) => `<header class="topbar sub"><a class="tb-back" href="${homeUrl(l)}" data-back><span class="chev" aria-hidden="true">‹</span><span class="lbl">${esc(t(l).brand)}</span></a><nav>${otherUrl ? langMenu(l, () => otherUrl) : ''}</nav></header>`;
@@ -346,7 +347,7 @@ function homePage(l) {
   const wa = cities.filter((c) => c.k >= 5).slice(0, 12);
   const title = l === 'zh' ? `${L.brand} · 换个设计，看你家门口的环岛还堵不堵` : `${L.brand} · Switch the design, see if your roundabout still jams`;
   const desc = l === 'zh' ? `在浏览器里实时仿真真实的环岛：同一批车，换一种设计，排队会不会消掉？先从${p.short.zh}开始，再给你家附近的环岛 +1。` : `Live, in-browser simulations of real roundabouts: same cars, different design — does the queue clear? Start with ${p.short.en}, then +1 the one near you.`;
-  const ld = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Roundabout Lab', alternateName: '环岛实验室', url: SITE + url, inLanguage: HTML_LANG[l] };
+  const ld = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Roundabout Lab', url: SITE + url, inLanguage: HTML_LANG[l] };
   const html = head({ l, title, desc, path: url, alt, og: relUrl(`media/${p.id}/og-${l}.jpg`), ld, preload: posterPreload(p, l), scripts: [`${P}/shell.js`, ...(l === 'en' ? [`${P}/root.js`] : [])] })
     + `<body class="page-home sim-page">${stage(p, l, { otherUrl: homeUrl(other(l)), hint: L.homeHint })}
 <main id="read" class="doc"><h1>${esc(L.brand)}${L.brandSub ? ` <small>${esc(L.brandSub)}</small>` : ''}</h1><p class="lede">${esc(L.invite)}</p>
@@ -408,7 +409,7 @@ function mapPage(l) {
 
 function docPage(name, l) {
   const L = t(l), { meta, body } = frontmatter(read(`portal/content/${name}.${l}.md`)), url = `/${l}/${name}/`;
-  const html = head({ l, title: `${meta.title} · ${L.brand}`, desc: meta.description, path: url, alt: { zh: `/zh/${name}/`, en: `/en/${name}/` } })
+  const html = head({ l, title: meta.title.includes(L.brand) ? meta.title : `${meta.title} · ${L.brand}`, desc: meta.description, path: url, alt: { zh: `/zh/${name}/`, en: `/en/${name}/` } })
     + `<body class="page-doc">${subBar(l, `/${other(l)}/${name}/`)}<main class="doc"><h1>${esc(meta.title)}</h1>${md(body)}</main>${footer(l, `/${other(l)}/${name}/`)}</body></html>`;
   write(url + 'index.html', html);
   addSitemap({ zh: `/zh/${name}/`, en: `/en/${name}/` });
@@ -453,9 +454,9 @@ write('robots.txt', [
 ].join('\n'));
 const urlXml = (loc, alt, lastmod) => `<url><loc>${SITE}${loc}</loc><lastmod>${lastmod}</lastmod>${Object.entries(alt).map(([k, v]) => `<xhtml:link rel="alternate" hreflang="${k === 'x' ? 'x-default' : HTML_LANG[k]}" href="${SITE}${v}"/>`).join('')}</url>`;
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${pages.flatMap(({ alt, lastmod }) => [...new Set(Object.values(alt))].map((loc) => urlXml(loc, alt, lastmod))).join('\n')}\n</urlset>\n`);
-write('llms.txt', `# Roundabout Lab (环岛实验室)
+write('llms.txt', `# Roundabout Lab
 
-> Live, in-browser traffic simulations of real roundabouts. The same cars and drivers run through several designs of one junction, so differences come from the design alone. Illustrative, partly synthetic; not an engineering study; not affiliated with WSDOT or any city.
+> Live, in-browser traffic simulations of real roundabouts. The same cars and drivers run through several designs of one junction, so differences come from the design alone. Illustrative, partly synthetic; not an engineering study; not affiliated with any transportation agency or city.
 
 ## Simulations
 ${packs.map((p) => `- [${p.short.en}](${SITE}${packUrl(p, 'en')}): ${p.question.en} ${verdict(p, 'en')}`).join('\n')}
@@ -464,8 +465,11 @@ ${packs.map((p) => `- [${p.short.en}](${SITE}${packUrl(p, 'en')}): ${p.question.
 - [Method and data](${SITE}/en/method/): car-following, gap acceptance and signals; which inputs are measured and which are assumed.
 - [Roundabouts in Washington by city](${SITE}/en/c/wa-seattle/): catalog from OpenStreetMap (ODbL).
 
+## Source
+- [GitHub](https://github.com/charlessong0/roundaboutlab): the simulation, the site and the kit for new places (MIT)
+
 ## Chinese
-- [环岛实验室](${SITE}/zh/)
+- [Roundabout Lab in Chinese](${SITE}/zh/)
 `);
 const importmaps = new Set(rels.flatMap((r) => ['index.html', ...Object.values(FRAMES[r])].map((f) => path.join(DIST, 'assets/rel', r, 'app', f)))
   .filter((f) => fs.existsSync(f)).map((f) => fs.readFileSync(f, 'utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)?.[1]).filter(Boolean));

@@ -57,6 +57,11 @@ names the state or county route that runs through the ring (arms that carry it a
 usually the peak movement), and `PIECES` lists the ring way piece by piece (angle range, lanes, turn arrows) when it
 is mapped in several pieces, which is how a partial two-lane ("2x1") ring shows up (a `WARN` says so).
 
+In Washington State, `node tools/aadt.mjs --lat <lat> --lon <lon> [--r 1500] --out places/<id>/data/wsdot_aadt.json`
+lists WSDOT's counted daily volumes (AADT, truck shares, data year) on state routes within the radius, with distance
+and bearing from the point in the same frame. City and county roads are not in that service; an empty answer says so.
+The raw answers are cached in `.cache/aadt/`. These are rung 3 inputs for `demand.md`.
+
 `pack-new` then scaffolds the place: `node tools/pack-new.mjs <id> --lat <lat> --lon <lon> [--osm w123]`. It accepts
 the folder `osm-junction --out` created (research only: `data/`, `place.json`, `dossier.md`, `story.md`) and refuses
 only when starter files are already there.

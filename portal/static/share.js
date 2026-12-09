@@ -91,8 +91,8 @@ function words(M, S, pg, dest, url) {
 }
 
 // the card for a destination: place, takeaway, the junction, two bars, the label and the way in
-async function makeCard({ win, doc, M, S, dest, url, qrSrc }) {
-  const D = DEST[dest], SS = S.share, zh = M.zh, H = Math.round(W * (D.ratio || 5 / 4));
+async function makeCard({ win, doc, M, S, dest, url, qrSrc, qr }) {
+  const D = DEST[dest], SS = S.share, zh = M.zh, H = Math.round(W * (D.ratio || 5 / 4)), brand = SS.brand || S.brand;
   win.app.frame?.(0); // A's frame draws on demand; B keeps its drawing buffer
   const shot = await img(doc.querySelector('#stage canvas').toDataURL('image/jpeg', 0.92));
   const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -113,8 +113,8 @@ async function makeCard({ win, doc, M, S, dest, url, qrSrc }) {
   const pad = 64;
   g.fillStyle = '#0a0c10'; g.fillRect(0, 0, W, H);
   // top: the place (people recognise their junction first), the brand small on the right
-  g.font = font(600, 26); const bw = g.measureText(S.brand).width;
-  text(S.brand, W - pad - bw, 76, font(600, 26), '#6b7686');
+  g.font = font(600, 26); const bw = g.measureText(brand).width;
+  text(brand, W - pad - bw, 76, font(600, 26), '#6b7686');
   g.fillStyle = '#4b8dff'; g.beginPath(); g.arc(pad + 10, 66, 10, 0, Math.PI * 2); g.fill();
   text(S.place, pad + 32, 78, font(800, 38), '#e8edf3', W - 2 * pad - bw - 60);
   // the takeaway (the claim's question, or what the other design does), and the claim's answer under it
@@ -127,7 +127,7 @@ async function makeCard({ win, doc, M, S, dest, url, qrSrc }) {
     for (const ln of wrap(M.zh ? spaced(M.claim.short) : M.claim.short, font(500, 30), W - 2 * pad, 2)) { text(ln, pad, y, font(500, 30), '#aab4c2'); y += 40; }
   }
   // the junction, as large as the rest allows
-  const barsH = M.alt ? 190 : 120, footH = D.qr ? 270 : 160, imgTop = y + 6, imgH = Math.max(300, H - imgTop - barsH - footH);
+  const barsH = M.alt ? 190 : 120, footH = qr ? 270 : 160, imgTop = y + 6, imgH = Math.max(300, H - imgTop - barsH - footH);
   const tall = shot.height > shot.width * 1.1, dr = (W - pad) / imgH;
   let sw = shot.width, sh = shot.height, sx = 0, sy = 0;
   if (shot.width / shot.height > dr) { sw = sh * dr; sx = (shot.width - sw) / 2; } else { sh = sw / dr; sy = tall ? shot.height * 0.02 : (shot.height - sh) / 2; }
@@ -152,11 +152,11 @@ async function makeCard({ win, doc, M, S, dest, url, qrSrc }) {
     text(`${M.ov.totalQ} ${zh ? '辆车在排队' : 'cars in line'}`, pad + nw + 28, y + 26, font(600, 30), '#dfe6ee', W - 2 * pad - nw - 28);
   }
   // the label (it travels with forwarded copies) and the way in for this destination
-  const right = D.qr ? W - pad - 236 : W - pad;
+  const right = qr ? W - pad - 236 : W - pad;
   text(fill(SS.label, { time: M.time }), pad, H - 112, font(500, 24), '#8a94a3', right - pad);
   if (D.cta === 'search') text(SS.search, pad, H - 62, font(700, 32), '#8ab4ff', right - pad);
   else { text(SS.tryIt, pad, H - 68, font(700, 30), '#ffffff', right - pad); text(S.typeable, pad, H - 28, font(700, 28), '#8ab4ff', right - pad); }
-  if (D.qr) {
+  if (qr) {
     await loadQr(qrSrc);
     const qr = window.qrcode(0, 'M'); qr.addData(url); qr.make();
     const n = qr.getModuleCount(), cell = Math.max(2, Math.floor(190 / n)), q = cell * n, x0 = W - pad - q, y0 = H - pad - q + 24;
@@ -180,7 +180,7 @@ export async function openShare({ win, doc, url: baseUrl, S, pg, storyId, qrSrc,
   const dlg = document.createElement('dialog');
   dlg.className = 'share';
   dlg.innerHTML = `<div class="sh-head"><span class="grab" aria-hidden="true"></span><h2>${SS.title}</h2><button type="button" class="sh-x" aria-label="${S.panel?.close || '✕'}">✕</button></div>
-    ${M ? `<div class="sh-card"><div class="sh-wait"><i></i>${SS.making}</div></div>${inApp ? `<p class="sh-press">${SS.longPress}</p>` : ''}` : ''}
+    ${M ? `<div class="sh-card"><div class="sh-wait"><i></i>${SS.making}</div></div><div class="sh-under">${inApp ? `<p class="sh-press">${SS.longPress}</p>` : ''}<button type="button" class="sh-qrt" hidden></button></div>` : ''}
     <div class="sh-to"><span>${SS.to}</span><div class="sh-dests">${ROW[l].map(chip).join('')}<button type="button" class="sh-dest sh-more" aria-expanded="false"><i>＋</i><span>${SS.more}</span></button></div><div class="sh-dests sh-extra" hidden>${MORE[l].map(chip).join('')}</div></div>
     <textarea class="sh-text" rows="4" aria-label="${SS.edit}"></textarea>
     <div class="sh-main"><button type="button" class="primary" data-a="go"></button><button type="button" data-a="text">${SS.copyText}</button><button type="button" data-a="copy">${SS.copy}</button></div>
@@ -203,12 +203,14 @@ export async function openShare({ win, doc, url: baseUrl, S, pg, storyId, qrSrc,
 
   // one card per format (ratio, QR, way in, comparison), made once and kept, so a share button can hand it over inside
   // the same tap
-  const cards = new Map();
+  const cards = new Map(), qrPref = {};
   let file = null, objUrl = null, shown = '';
-  const fmt = (k) => `${DEST[k].ratio || 1.25}|${!!DEST[k].qr}|${DEST[k].cta || 'url'}|${M?.alt?.id || ''}|${M?.claim ? 1 : 0}`;
+  // a QR code where the destination usually wants one (WeChat); the switch under the card adds or removes it
+  const hasQr = (k) => qrPref[k] ?? !!DEST[k].qr;
+  const fmt = (k) => `${DEST[k].ratio || 1.25}|${hasQr(k)}|${DEST[k].cta || 'url'}|${M?.alt?.id || ''}|${M?.claim ? 1 : 0}`;
   const cardFor = (k) => {
     const f = fmt(k);
-    if (!cards.has(f)) cards.set(f, makeCard({ win, doc, M, S, dest: k, url: urlNow(), qrSrc }).then((blob) => ({ url: URL.createObjectURL(blob), file: new File([blob], 'roundabout-lab.jpg', { type: 'image/jpeg' }) })));
+    if (!cards.has(f)) cards.set(f, makeCard({ win, doc, M, S, dest: k, url: urlNow(), qrSrc, qr: hasQr(k) }).then((blob) => ({ url: URL.createObjectURL(blob), file: new File([blob], 'roundabout-lab.jpg', { type: 'image/jpeg' }) })));
     return cards.get(f);
   };
   const paint = async () => {
@@ -228,10 +230,13 @@ export async function openShare({ win, doc, url: baseUrl, S, pg, storyId, qrSrc,
     if (!edited) ta.value = M ? words(M, S, pg, dest, urlNow()).text : `${pg?.question || S.place} ${urlNow()}`;
     go.textContent = D.sys ? SS.system : D.link || inApp ? fill(SS.postTo, { app: name }) : canFiles ? SS.shareImage : SS.saveImage;
     go.hidden = !!D.img && inApp && !(D.sys && navigator.share); // in WeChat and co: press and hold the image (the hint above it)
+    const qt = $('.sh-qrt');
+    if (qt) { qt.hidden = !D.img; qt.textContent = hasQr(dest) ? SS.qrOff : SS.qrOn; qt.setAttribute('aria-pressed', String(hasQr(dest))); }
     say('');
     paint();
   };
   for (const b of dlg.querySelectorAll('[data-dest]')) b.addEventListener('click', () => { dest = b.dataset.dest; edited = false; refresh(); });
+  $('.sh-qrt')?.addEventListener('click', () => { qrPref[dest] = !hasQr(dest); refresh(); });
   $('.sh-more').addEventListener('click', (e) => { const x = $('.sh-extra'); x.hidden = !x.hidden; e.currentTarget.setAttribute('aria-expanded', String(!x.hidden)); });
 
   go.addEventListener('click', () => {

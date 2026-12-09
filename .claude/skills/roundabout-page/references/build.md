@@ -9,6 +9,7 @@ wall-clock time on a loaded machine.
 ```
 node tools/osm-junction.mjs --lat .. --lon .. [--r 600] --out places/<id>/data/osm.json
 node tools/pack-new.mjs <id> --lat .. --lon .. [--osm w123] [--name "NE 85th St & 114th Ave NE"]
+node tools/aadt.mjs --lat .. --lon .. [--r 1500] --out places/<id>/data/wsdot_aadt.json   # Washington state routes only
 ```
 
 `pack-new` copies the starter to `places/<id>/` (pack.js, demand.js, strings.js, manifest.json, page.json,

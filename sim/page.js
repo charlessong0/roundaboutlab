@@ -52,7 +52,11 @@ for (const h of [...$('#doc').querySelectorAll('h2')]) {
   let n = h.nextSibling; h.replaceWith(det);
   while (n && n.nodeName !== 'H2') { const nx = n.nextSibling; det.appendChild(n); n = nx; }
 }
-$('#dataSub').textContent = lang === 'zh' ? '四种设计的数字、数据来源、模型没算什么' : 'every design in numbers, the data, what the model leaves out';
+// the numbers section's subtitle: the pack's own (ui.dataSub), else counted from the place's designs (as the site does)
+{
+  const n = new Set(Object.values(P.table || {}).flat().map((r) => r.id)).size;
+  $('#dataSub').textContent = U.dataSub || (lang === 'zh' ? `${['', '一', '两', '三', '四', '五', '六', '七', '八'][n] || `${n} `}种设计的数字、数据来源、模型没算什么` : 'every design in numbers, the data, what the model leaves out');
+}
 $('#tables').innerHTML = ['PM', 'AM'].filter((per) => P.table[per]).map((per) => `<h4>${per === 'PM' ? U.pm : U.am}</h4><div class="tbl"><table><thead><tr><th>${U.th.design}</th><th>${U.th.delay}</th><th>${U.th.worst}</th><th>${U.th.queue}</th></tr></thead><tbody>${
   P.table[per].map((r) => `<tr><td>${esc(r.label)}</td><td>${r.delay}</td><td>${esc(r.worst)}</td><td>${r.queue}</td></tr>`).join('')}</tbody></table></div>`).join('');
 
@@ -81,7 +85,14 @@ const story = [
 function openScene(id) {
   const it = story.find((x) => x.id === id);
   if (!app || !it) return;
-  app.go(it.scene); app.storyAt(id); mark(id);
+  // scroll first, then open: opening a scene restores a world on this thread and holds the page for about a second,
+  // which froze the scroll before it started; now the page glides up and the scene arrives once the sim is in view
+  mark(id);
+  const open = () => { app.go(it.scene); app.storyAt(id); };
+  if (Math.abs($('#simbox').getBoundingClientRect().top) < 8) return open();
+  let done = false;
+  const once = () => { if (done) return; done = true; removeEventListener('scrollend', once); open(); };
+  addEventListener('scrollend', once); setTimeout(once, 900);
   $('#simbox').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function mark(id) { document.querySelectorAll('.card').forEach((c) => c.classList.toggle('on', c.dataset.card === id)); }

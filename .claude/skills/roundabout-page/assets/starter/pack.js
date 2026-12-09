@@ -4,17 +4,20 @@
 //
 // Rules for this file:
 // - It exports `default function definePack(kit)` and imports nothing but its own sibling files (./demand.js,
-//   ./strings.js). The engine passes the network kit in as `kit` (sim/src/net.js + sim/src/geometry.js), so the same
-//   file runs in the browser and in Node, from places/<id>/ (draft) or sim/packs/<id>/ (live).
+//   ./strings.js). The engine passes the network kit in as `kit` (sim/src/net.js + sim/src/geometry.js + the demand
+//   builder fitDemand from sim/src/odfit.js), so the same file runs in the browser and in Node, from places/<id>/
+//   (draft) or sim/packs/<id>/ (live).
 // - World frame: metres, x east, y north, the main junction at (0, 0). Angles in degrees, 0 = east, counter-clockwise
 //   (90 = north). Right-hand traffic only.
 // - Never tune a number to get a result. Every number below is either from a source you name in the comment, or
 //   labelled "assumed" / "synthetic".
-import { DEMAND } from './demand.js';
+import { DEMAND_INPUTS } from './demand.js';
 import { STRINGS } from './strings.js';
 
 export default function definePack(kit) {
-  const { Net, circleLoop, roundaboutNode, signalNode, finishNet, HCM_GAP } = kit;
+  const { Net, circleLoop, roundaboutNode, signalNode, finishNet, HCM_GAP, fitDemand } = kit;
+  // demand.js holds named inputs only; the kit turns them into the 15-minute origin-destination table
+  const DEMAND = fitDemand(DEMAND_INPUTS);
 
   // ---------------------------------------------------------------- the place's legs
   // Origins (where cars appear) and destinations (where they leave the map). Here each leg is both; a freeway on-ramp

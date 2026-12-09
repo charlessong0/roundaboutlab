@@ -30,6 +30,11 @@ Rules:
 
 ## Rung 3: from AADT to a peak hour
 
+In Washington State, `node tools/aadt.mjs --lat <lat> --lon <lon> [--r 1500] --out places/<id>/data/wsdot_aadt.json`
+lists the counted daily volumes on state routes near the junction (WSDOT Traffic Data GIS service: AADT, truck
+shares, data year, distance and bearing from the point). It covers state routes only: city and county arms need a
+city count map or an assumed volume. Elsewhere, look for the state's own count portal.
+
 Defaults chosen for this skill (typical planning values, not from the Kirkland sources; adjust when the agency
 publishes its own):
 
@@ -60,7 +65,8 @@ The engine reads 15-minute rows. Shapes for a 3-hour period (12 rows), as share 
 busiest four consecutive rows equal the peak-hour volume:
 
 - **Commuter peak** (PM 15:30-18:30 or AM 06:00-09:00): 0.055 0.065 0.075 0.085 0.095 0.100 0.100 0.095 0.090
-  0.085 0.080 0.075 (rises, a broad top, slow decay).
+  0.085 0.080 0.075 (rises, a broad top, slow decay). Shipped as `kit.PROFILES.commuter`; write
+  `profile: { start: '15:30', shape: 'commuter' }`.
 - **School peak** (07:30-09:00 plus a sharp 15 min): background commuter shape, plus a pulse of 35-45% of the school
   arm's hourly volume in the 15 minutes before the bell, half of it in the 15 minutes after.
 - **Weekend / leisure** (10:00-14:00 or a ferry / event wave): flat 0.08-0.09 per row, with pulses at known
@@ -71,19 +77,83 @@ form (see `build.md` for choosing the opening clock).
 
 ## Writing demand.js
 
-Read the starter's `demand.js` (`assets/starter/`) and `references/modeling.md` for the exact contract. The shape
-Kirkland uses (`sim/packs/kirkland/demand.js`): `odTable(period)` returns one row per 15 minutes:
+`demand.js` holds named inputs only. `pack.js` hands them to the engine, which builds the 15-minute table:
 
 ```js
-// one 15-minute row: vehicles arriving in those 15 minutes, by origin and destination
+import { DEMAND_INPUTS } from './demand.js';
+export default function definePack(kit) {
+  const DEMAND = kit.fitDemand(DEMAND_INPUTS);   // pass it as the scenario's and the pack's `demand`
+```
+
+`kit.fitDemand` (`sim/src/odfit.js`) is the same procedure for every place, so a place cannot quietly change how its
+numbers become cars. It checks the inputs and throws a readable error (a leg missing from a table, shares that do not
+sum to 1, a profile shorter than 4 rows, a period other than `AM` or `PM`). It returns `{ periods, odTable(period),
+rung, inputs }`.
+
+Common fields: `rung` (`counted` / `partial` / `estimated` / `synthetic`, as in `manifest.provenance.counts`),
+`legs` (every leg id the tables use), `truck` (one share for every origin, or `{ leg: share }`), `noRoute`
+(optional `['V>Q']`: pairs no design can route; kept at 0), and `periods` (`PM` and/or `AM`, each with its own
+numbers and profile). Each period takes one of two shapes.
+
+**From daily volumes (rung 3).** Two-way AADT per leg x `peakShare` (K) gives the peak hour; `inbound` (the share of
+each leg's peak-hour traffic arriving, from D) splits it in and out; outbound is scaled so the totals match; a seed
+table weighted by destination `attract` (no U-turns, `noRoute` at 0) is fitted to both by iterative proportional
+fitting (60 passes, rows then columns). From woodinville-145th:
+
+```js
+export const DEMAND_INPUTS = {
+  rung: 'estimated',
+  legs: ['N', 'E', 'W', 'P', 'Q', 'S', 'K', 'V'],
+  daily: { S: 17000, W: 11000, N: 9000, E: 5000, K: 1500, V: 2500, P: 800, Q: 1000 },  // counted or assumed, each commented
+  attract: { S: 3, W: 3, N: 2, E: 1.5, K: 0.6, V: 0.6, P: 0.2, Q: 0.6 },               // road-class weights (above)
+  truck: { S: 0.052, W: 0.029, N: 0.02, E: 0.02, K: 0.02, V: 0.02, P: 0.02, Q: 0.02 },
+  noRoute: ['V>Q'],
+  periods: {
+    PM: { peakShare: 0.09, inbound: { S: 0.6, W: 0.45, N: 0.45, E: 0.4, K: 0.45, V: 0.5, P: 0.5, Q: 0.45 },
+          profile: { start: '15:30', shape: 'commuter' } },
+  },
+};
+```
+
+**From peak-hour inflow and turn shares (counted turns, or synthetic).** `peakIn` is vehicles per hour entering
+from each leg in the busiest hour; `split[origin]` gives the share going to each destination (summing to 1). From the
+starter:
+
+```js
+export const DEMAND_INPUTS = {
+  rung: 'synthetic',
+  legs: ['W', 'E', 'N', 'S'],
+  truck: 0.03,
+  periods: {
+    PM: { peakIn: { W: 800, E: 560, N: 470, S: 430 },
+          split: { W: { E: 0.55, N: 0.25, S: 0.2 }, E: { W: 0.5, N: 0.2, S: 0.3 },
+                   N: { S: 0.5, E: 0.3, W: 0.2 }, S: { N: 0.5, E: 0.25, W: 0.25 } },
+          profile: { start: '16:00', rate: [0.55, 0.65, 0.75, 0.85, 0.95, 1, 1, 0.95, 0.85, 0.75, 0.65, 0.55] } },
+  },
+};
+```
+
+Profiles, one row per 15 minutes from `start`, at least 4 rows:
+- `share: [...]` or `shape: 'commuter'`: shares of the period, scaled so the busiest four consecutive rows equal the
+  peak hour (the defaults above are written this way).
+- `rate: [...]`: each row's share of the peak hourly rate (1 = the peak rate; a row carries rate / 4 of the hour).
+
+The table it builds, one row per 15 minutes (the shape the engine reads; `references/modeling.md`, "Demand"):
+
+```js
 { end: '16:45', od: { W: { N: 31, E: 80, S: 12 }, N: { ... } }, truck: { W: 0.03, N: 0.02 }, total: 412 }
 ```
+
+A place with counted 15-minute rows by origin and destination (rung 1-2) may write that object itself instead
+(Kirkland: `sim/packs/kirkland/demand.js`, from its 15-minute turning counts and fitted ramp turns).
 
 Practice:
 - Put raw inputs in `data/` as JSON with `source`, `url`, `date`, `retrieved`; generate any derived table with a
   small script, never by hand-typing numbers into code (Kirkland: `tools/gen_counts.mjs` -> `counts.js`).
-- Name every assumption as a constant at the top of `demand.js`, with a comment `// assumed: <why>`: K, D, turn
-  weights, profile, gate capacities.
+- Name every input as a constant at the top of `demand.js`, with a comment saying where it comes from or
+  `// assumed: <why>`: daily volumes, K, D, attractiveness, truck shares, profile, gate capacities.
+- Do not compute the table in `demand.js`; if an input shape is missing, extend `sim/src/odfit.js` for every place
+  (an engine change: run the Kirkland gate).
 - Boundaries that hold traffic back (a downstream signal, a metered or jammed on-ramp) are gates in the model, not
   demand changes; their capacity and active times are assumptions too (Kirkland: the I-405 on-ramp released 900
   veh/h, 16:15-18:15, assumed from a driver's report and the ramp's counted demand).

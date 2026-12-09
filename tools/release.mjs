@@ -145,12 +145,19 @@ const metricInputs = (rev, pk) => {
   return JSON.stringify([m.designs?.map((d) => d.id), m.periods, m.metricsRun, m.causeRuns, page && JSON.parse(page).scenes]);
 };
 const lastPub = (() => { try { const r = JSON.parse(fs.readFileSync(path.join(ROOT, 'portal/releases.json'), 'utf8')).releases; return r[r.length - 1]; } catch { return null; } })();
+// candidates: the last published release, then every release cut here (newest first, an aborted one included: its
+// numbers were complete before its posters failed)
+const cutHere = fs.readdirSync(path.join(ROOT, '.cache/releases')).filter((d) => d !== rel && /^\d{4}\.\d\d\.\d\d-[0-9a-f]+$/.test(d)).sort().reverse();
+let carriedFrom = null;
 const carryFrom = (pk) => {
-  if (dirty || args.has('--fresh') || !lastPub) return null;
-  const f = path.join(ROOT, '.cache/releases', lastPub.rel, 'metrics', `${pk}.json`);
-  if (!fs.existsSync(f) || gitq(['diff', '--quiet', lastPub.commit, 'HEAD', '--', ...SIM_PATHS]) === null) return null;
-  const a = metricInputs(lastPub.commit, pk);
-  return a && a === metricInputs('HEAD', pk) ? f : null;
+  if (dirty || args.has('--fresh')) return null;
+  for (const c of [...(lastPub ? [lastPub] : []), ...cutHere.map((r) => ({ rel: r, commit: r.split('-').pop() }))]) {
+    const f = path.join(ROOT, '.cache/releases', c.rel, 'metrics', `${pk}.json`);
+    if (!fs.existsSync(f) || gitq(['diff', '--quiet', c.commit, 'HEAD', '--', ...SIM_PATHS]) === null) continue;
+    const a = metricInputs(c.commit, pk);
+    if (a && a === metricInputs('HEAD', pk)) { carriedFrom = c; return f; }
+  }
+  return null;
 };
 for (const pk of packs) {
   const man = MAN[pk];
@@ -169,7 +176,7 @@ for (const pk of packs) {
   const reused = (metricsFrom && fs.existsSync(path.join(ROOT, '.cache/releases', metricsFrom, 'metrics', `${pk}.json`)) && path.join(ROOT, '.cache/releases', metricsFrom, 'metrics', `${pk}.json`)) || carryFrom(pk); // a pack the earlier release lacks runs here
   if (metricsFrom && !dirty) throw new Error('--metrics-from is for --dirty test releases only');
   const carried = reused && !metricsFrom;
-  if (reused) console.log(carried ? `metrics ${pk}: carried over from ${lastPub.rel} (simulation and metric inputs unchanged since ${lastPub.commit})` : `metrics ${pk}: taken from ${metricsFrom}`);
+  if (reused) console.log(carried ? `metrics ${pk}: carried over from ${carriedFrom.rel} (simulation and metric inputs unchanged since ${carriedFrom.commit})` : `metrics ${pk}: taken from ${metricsFrom}`);
   else await runAll(jobs, (m) => { const k = `${m.period}|${m.id}|${m.variant || ''}`; raw.set(k, [...(raw.get(k) || []), m]); });
   // a carried-over release keeps its scene runs too (they depend on the same things); --metrics-from re-runs them
   const out = reused ? (carried ? JSON.parse(fs.readFileSync(reused, 'utf8')) : (({ scene, sceneSeed, ...m }) => m)(JSON.parse(fs.readFileSync(reused, 'utf8')))) : {};
@@ -229,7 +236,8 @@ if (!args.has('--no-media')) {
       if (page) await tab.evaluate((items) => window.app.story?.(items), [{ id: 'hero', q: page.hero.question[lang], banner: page.hero.banner?.[lang] }, ...page.cards.map((c) => ({ id: c.id, q: c.q[lang] }))]);
       await tab.addStyleTag({ content: EMBED_CSS }); // the portal hides these inside its frame; the poster must match
       await tab.waitForTimeout(1500);
-      await tab.screenshot({ path: path.join(dir, `${s.name}-${lang}.jpg`), type: 'jpeg', quality: s.name === 'thumb' ? 78 : 82 });
+      // software GL on a loaded machine can take a while for a 1600x1000 frame
+      await tab.screenshot({ path: path.join(dir, `${s.name}-${lang}.jpg`), type: 'jpeg', quality: s.name === 'thumb' ? 78 : 82, timeout: 180000 });
       await ctx.close();
     }
     console.log(`media ${pk}: ${fs.readdirSync(dir).length} images`);
