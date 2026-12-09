@@ -9,44 +9,59 @@
 // - talks to the page: window.app (getScene/setScene/status as in A, plus go, setVariant, live, keep, pause,
 //   resume) and postMessage events {source:'rl-app', type: ready|scene|moment|numbers|lab}.
 import { TOUCH } from 'three';
-import { buildScenario, DEFAULT_OPTS, ORIGINS, odTable } from './src/corridor.js';
 import { Sim, makeArrivalsOD, fmtClock, toSec } from './src/sim.js';
 import { Renderer } from './src/render.js';
-import { LANG, t } from './src/i18n.js';
-import { SNAP_DEFAULTS, SNAP_FIXES } from './src/snapnames.js';
-import { SEED, HERO_T, START, VARIANTS, variantFor, DESIGNS, snapB } from './config.js';
+import { LANG, T } from './src/i18n.js';
+import { SNAP_DEFAULTS } from './src/snapnames.js';
+import { loadPack, packIdOf, snapDir, snapName } from './src/packs.js';
 import { SB } from './strings.js';
 
-const ORDER = ORIGINS;
 const $ = (s) => document.querySelector(s);
 const q = new URLSearchParams(location.search);
 if (q.get('lang') === 'zh' || q.get('lang') === 'en') LANG.cur = q.get('lang');
-const sb = () => SB[LANG.cur];
+// the place: ?pack=<id> (default kirkland). Everything place-specific below comes from it (sim/src/packs.js)
+const PACK_ID = packIdOf(q.get('pack'));
+const pack = await loadPack(PACK_ID, new URL('./', import.meta.url).href);
+const CFG = pack.config, VIEW = pack.view;
+const SEED = CFG.seed, HERO_T = CFG.heroT, START = CFG.start, VARIANTS = CFG.variants;
+const variantFor = (v, period) => (v && VARIANTS[v]?.periods.includes(period) ? v : null);
+const snapB = (period, id, variant, atStart = false) => snapName(SEED, period, id, variant, atStart);
+const ORDER = pack.origins;
+const PERIODS = pack.demand.periods;
+// generic UI text with the place's text laid over it (one level deep for objects such as designs, approach, explain)
+const over = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b || {})) { const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x); o[k] = isObj(v) && isObj(a[k]) ? { ...a[k], ...v } : v; } return o; };
+const tCache = {}, sbCache = {};
+const t = () => (tCache[LANG.cur] ||= over(T[LANG.cur], pack.strings?.[LANG.cur]));
+const sb = () => (sbCache[LANG.cur] ||= over(SB[LANG.cur], pack.strings?.[LANG.cur]));
 const LEVEL_COL = ['#34d399', '#fbbf24', '#fb923c', '#f43f5e'];
-const DESIGN_ORDER = DESIGNS;
-const FIX_KEYS = ['bypassS', 'nLeftBoth', 'metering'];
-const FIX_FOR = Object.fromEntries(FIX_KEYS.map((k) => [k, DESIGN_ORDER.filter((id) => SNAP_FIXES[id].includes(k))]));
+const DESIGN_ORDER = pack.designs.map((d) => d.id);
+const FIX_KEYS = Object.keys(pack.fixes);
+const FIX_FOR = Object.fromEntries(FIX_KEYS.map((k) => [k, pack.designs.filter((d) => d.fixes.includes(k)).map((d) => d.id)]));
+const QTAGS = VIEW.queueTags || [];
+const DECOR = (VIEW.decor || [])[0] || null;
 const tf = (pct) => 1 + pct / 100;
-const PEAK_VOL = Object.fromEntries(['AM', 'PM'].map((p) => {
-  const tot = odTable(p).map((r) => Object.values(r.od).reduce((a, d) => a + Object.values(d).reduce((x, y) => x + y, 0), 0));
+const PEAK_VOL = Object.fromEntries(PERIODS.map((p) => {
+  const tot = pack.demand.odTable(p).map((r) => Object.values(r.od).reduce((a, d) => a + Object.values(d).reduce((x, y) => x + y, 0), 0));
   let best = 0; for (let i = 0; i + 4 <= tot.length; i++) best = Math.max(best, tot[i] + tot[i + 1] + tot[i + 2] + tot[i + 3]);
   return [p, best];
 }));
+// built-in design icons; a pack's design names one (icon: 'signal') or brings its own SVG string
 const ICONS = {
-  signal2022: '<svg viewBox="0 0 40 40"><rect x="13" y="4" width="14" height="32" rx="6" fill="#1b2029" stroke="#3a4150"/><circle cx="20" cy="12" r="3.6" fill="#f43f5e"/><circle cx="20" cy="20" r="3.6" fill="#fbbf24" opacity=".35"/><circle cx="20" cy="28" r="3.6" fill="#34d399" opacity=".35"/></svg>',
-  interim2026: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13" fill="none" stroke="#9aa4b2" stroke-width="5"/><g fill="#ff7a1a"><path d="M20 3l2.6 6h-5.2z"/><path d="M37 20l-6 2.6v-5.2z"/><path d="M20 37l-2.6-6h5.2z"/><path d="M3 20l6-2.6v5.2z"/></g></svg>',
-  final2027: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="#cfd6df" stroke-width="7"/><circle cx="20" cy="20" r="14" fill="none" stroke="#1b2029" stroke-width="1" stroke-dasharray="3 3"/><circle cx="20" cy="20" r="6.5" fill="#2f4a3a"/></svg>',
-  signal2027: '<svg viewBox="0 0 40 40"><rect x="13" y="4" width="14" height="32" rx="6" fill="#1b2029" stroke="#4b8dff"/><circle cx="20" cy="12" r="3.6" fill="#f43f5e" opacity=".35"/><circle cx="20" cy="20" r="3.6" fill="#fbbf24" opacity=".35"/><circle cx="20" cy="28" r="3.6" fill="#34d399"/><circle cx="31" cy="9" r="6" fill="#4b8dff"/><path d="M28.5 9h5M31 6.5v5" stroke="#fff" stroke-width="1.8"/></svg>',
+  signal: '<svg viewBox="0 0 40 40"><rect x="13" y="4" width="14" height="32" rx="6" fill="#1b2029" stroke="#3a4150"/><circle cx="20" cy="12" r="3.6" fill="#f43f5e"/><circle cx="20" cy="20" r="3.6" fill="#fbbf24" opacity=".35"/><circle cx="20" cy="28" r="3.6" fill="#34d399" opacity=".35"/></svg>',
+  'roundabout-work': '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13" fill="none" stroke="#9aa4b2" stroke-width="5"/><g fill="#ff7a1a"><path d="M20 3l2.6 6h-5.2z"/><path d="M37 20l-6 2.6v-5.2z"/><path d="M20 37l-2.6-6h5.2z"/><path d="M3 20l6-2.6v5.2z"/></g></svg>',
+  roundabout: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="#cfd6df" stroke-width="7"/><circle cx="20" cy="20" r="14" fill="none" stroke="#1b2029" stroke-width="1" stroke-dasharray="3 3"/><circle cx="20" cy="20" r="6.5" fill="#2f4a3a"/></svg>',
+  'signal-new': '<svg viewBox="0 0 40 40"><rect x="13" y="4" width="14" height="32" rx="6" fill="#1b2029" stroke="#4b8dff"/><circle cx="20" cy="12" r="3.6" fill="#f43f5e" opacity=".35"/><circle cx="20" cy="20" r="3.6" fill="#fbbf24" opacity=".35"/><circle cx="20" cy="28" r="3.6" fill="#34d399"/><circle cx="31" cy="9" r="6" fill="#4b8dff"/><path d="M28.5 9h5M31 6.5v5" stroke="#fff" stroke-width="1.8"/></svg>',
 };
 // phones (by device, not by frame size) keep only what is on screen plus what the page asked for
 const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
 const COARSE = matchMedia('(pointer: coarse)').matches;
 
+const iconOf = (id) => { const ic = pack.designs.find((d) => d.id === id)?.icon || 'roundabout'; return ic.trim().startsWith('<') ? ic : ICONS[ic] || ICONS.roundabout; };
 const state = {
-  scenario: 'interim2026', variant: null, opts: { ...DEFAULT_OPTS }, period: 'PM', traffic: 0, bad: 0.1,
+  scenario: pack.defaultDesign, variant: null, opts: { ...pack.defaultOpts }, period: CFG.defaultPeriod, traffic: 0, bad: 0.1,
   speed: 5, playing: true, cam: 'overview', follow: null, divert: true, compare: false, compareWith: null,
 };
-const renderer = new Renderer($('#stage'));
+const renderer = new Renderer($('#stage'), VIEW);
 const lightenForPhone = (r) => { if (PHONE) r.sun.shadow.mapSize.set(1024, 1024); };
 lightenForPhone(renderer);
 let sc, sim;
@@ -68,7 +83,7 @@ const FRAME_BUDGET = 30, POOL_BUDGET = PHONE ? 4 : 6;
 const arrCache = new Map();
 function arrivalsFor(period, traffic) {
   const k = `${period}:${traffic}`;
-  if (!arrCache.has(k)) arrCache.set(k, makeArrivalsOD(period, tf(traffic), SEED));
+  if (!arrCache.has(k)) arrCache.set(k, makeArrivalsOD(period, tf(traffic), SEED, pack.demand));
   return arrCache.get(k);
 }
 const params = () => ({ traffic: state.traffic, bad: state.bad, divert: state.divert });
@@ -77,7 +92,7 @@ const effVar = (v) => variantFor(v, world?.period || state.period);
 const poolKey = (id, v = state.variant) => `${id}|${effVar(v) || ''}|${JSON.stringify(optsFor(id))}`;
 let keep = []; // [{ design, variant }] worlds the page wants kept in lockstep (its hero comparison)
 let ranking = false; // the end-of-rush card wants every design
-// the world the I-405 switch goes to (none in the morning)
+// the world the what-if switch goes to (Kirkland: I-405 not jammed; none in the morning)
 const partnerVar = () => (state.variant ? null : Object.keys(VARIANTS).find((v) => variantFor(v, world?.period || state.period)) || null);
 function liveKeys() {
   const ks = new Set([poolKey(state.scenario), poolKey(state.scenario, partnerVar())]);
@@ -103,7 +118,7 @@ function logChange() {
 function entry(id, v = state.variant) {
   const k = poolKey(id, v);
   if (!pool.has(k)) {
-    const ev = effVar(v), s = buildScenario(id, { ...DEFAULT_OPTS, ...optsFor(id) }), b = world.base;
+    const ev = effVar(v), s = pack.buildScenario(id, { ...pack.defaultOpts, ...optsFor(id) }), b = world.base;
     for (const g of ev ? VARIANTS[ev].drop : []) delete s.gates[g];
     const e = { key: k, id, variant: ev, sc: s, sim: new Sim(s, { period: world.period, demand: tf(b.traffic), badShare: b.bad, divert: b.divert, arrivals: arrivalsFor(world.period, b.traffic) }) };
     e.sim.logIdx = 0;
@@ -150,7 +165,7 @@ function snapPlan(e) {
   if (Object.values(optsFor(e.id)).some(Boolean)) return null;
   for (const [hhmm, atStart] of [[HERO_T, false], [START, true]]) {
     const ts = toSec(hhmm[world.period]);
-    if (g >= ts - 5 && world.log.every((c) => c.t >= ts - 1e-6)) return { url: new URL(`snap/${snapB(world.period, e.id, e.variant, atStart)}.json`, location.href).href, t: ts };
+    if (g >= ts - 5 && world.log.every((c) => c.t >= ts - 1e-6)) return { url: new URL(`snap/${snapDir(PACK_ID)}${snapB(world.period, e.id, e.variant, atStart)}.json`, location.href).href, t: ts };
   }
   return null;
 }
@@ -175,7 +190,7 @@ function requestWarm(e, noSnap = false) {
   e.pending = true;
   const P = (p) => ({ demand: tf(p.traffic), bad: p.bad, divert: p.divert });
   const plan = noSnap ? null : snapPlan(e);
-  jobs.push({ job: ++jobSeq, gen: world.gen, key: e.key, id: e.id, variant: e.variant, opts: optsFor(e.id), period: world.period, base: P(world.base), log: world.log.map((c) => ({ t: c.t, ...P(c) })), logLen: world.log.length, t: tt, snapUrl: plan?.url || null });
+  jobs.push({ job: ++jobSeq, pack: PACK_ID, gen: world.gen, key: e.key, id: e.id, variant: e.variant, opts: optsFor(e.id), period: world.period, base: P(world.base), log: world.log.map((c) => ({ t: c.t, ...P(c) })), logLen: world.log.length, t: tt, snapUrl: plan?.url || null });
   dispatch();
 }
 function dispatch() {
@@ -275,7 +290,7 @@ function applyText() {
   $('#recenterLbl').textContent = B.recenter; $('#varLbl').textContent = B.varLbl; $('#speedBtn').title = B.speedTip; syncSpeed();
   $('#syMore').textContent = B.storyMore; $('#storyPill').textContent = B.storyPill; paintStory();
   document.querySelectorAll('#cams button[data-cam]').forEach((b) => (b.textContent = L.cams[b.dataset.cam]));
-  $('#fwToggle').textContent = L.showI405;
+  $('#fwToggle').textContent = DECOR ? L.decor?.[DECOR.id] || DECOR.id : ''; $('#fwToggle').style.display = DECOR ? '' : 'none';
   $('#advBadL').textContent = B.colourBad; $('#advDivL').textContent = B.reroute;
   $('#numbersBtn').textContent = `${B.allNumbers} ↓`;
   $('#legend').innerHTML = [
@@ -290,11 +305,12 @@ function applyText() {
 function buildDesigns() {
   const L = t();
   const two = (a, b) => (a === b ? a : `<span class="long">${a}</span><span class="short">${b}</span>`);
-  $('#designs').innerHTML = DESIGN_ORDER.map((id) => { const d = L.designs[id], s = L.designsShort?.[id] || d; return `<button class="dcard ${id === state.scenario ? 'on' : ''}" data-id="${id}">${ICONS[id]}<div><div class="dt">${two(d[0], s[0])}</div><div class="ds">${two(d[1], s[1])}</div></div></button>`; }).join('');
+  $('#designs').innerHTML = DESIGN_ORDER.map((id) => { const d = L.designs[id], s = L.designsShort?.[id] || d; return `<button class="dcard ${id === state.scenario ? 'on' : ''}" data-id="${id}">${iconOf(id)}<div><div class="dt">${two(d[0], s[0])}</div><div class="ds">${two(d[1], s[1])}</div></div></button>`; }).join('');
   document.querySelectorAll('.dcard').forEach((el, i) => { el.title = `${L.designs[el.dataset.id].join(' · ')} (${i + 1})`; el.addEventListener('click', () => pickDesign(el.dataset.id)); });
 }
 function buildFixes() {
   const L = t();
+  $('#fixes').style.display = FIX_KEYS.length ? '' : 'none';
   $('#fixes').innerHTML = `<span class="lab">${L.fixes}</span>` + FIX_KEYS.map((k) => {
     const ok = FIX_FOR[k].includes(state.scenario);
     return `<button class="chip ${state.opts[k] && ok ? 'on' : ''}" data-k="${k}" ${ok ? '' : `disabled title="${L.fixOnlyFor}"`}>${L.fix[k]}</button>`;
@@ -313,7 +329,7 @@ document.querySelectorAll('#rushSeg button').forEach((b) => b.addEventListener('
   if (state.period === b.dataset.p) return;
   state.period = b.dataset.p; syncRush(); rebuild({ targetT: busyT() }); sceneChanged();
 }));
-function syncRush() { document.querySelectorAll('#rushSeg button').forEach((x) => x.classList.toggle('on', x.dataset.p === state.period)); updateSliderLabels(); }
+function syncRush() { document.querySelectorAll('#rushSeg button').forEach((x) => { x.classList.toggle('on', x.dataset.p === state.period); x.style.display = PERIODS.includes(x.dataset.p) ? '' : 'none'; }); updateSliderLabels(); }
 $('#rstStart').addEventListener('click', () => restart());
 $('#rstEmpty').addEventListener('click', () => restart(true));
 $('#traffic').addEventListener('input', (e) => { state.traffic = +e.target.value; updateSliderLabels(); });
@@ -323,7 +339,7 @@ $('#bad').addEventListener('change', logChange);
 const SPEEDS = [1, 5, 20];
 function syncSpeed() { $('#speedBtn').textContent = `${state.speed || 5}×`; }
 $('#speedBtn').addEventListener('click', () => { state.speed = SPEEDS[(SPEEDS.indexOf(state.speed) + 1) % SPEEDS.length]; syncSpeed(); });
-// the I-405 switch: the same cars in the world without the on-ramp jam, and back
+// the what-if switch (Kirkland: the I-405 switch): the same cars in the world without an assumed boundary, and back
 function syncVar() {
   const v = effVar(state.variant), can = !!Object.keys(VARIANTS).find((x) => variantFor(x, state.period));
   $('#varBtn').classList.toggle('on', !!v); $('#varBtn').disabled = !can; $('#varBtn').title = can ? sb().varTip : sb().varOff;
@@ -372,7 +388,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
   else if (e.key === 'r' || e.key === 'R') restart(e.shiftKey);
-  else if (/^[1-4]$/.test(e.key)) pickDesign(DESIGN_ORDER[+e.key - 1]);
+  else if (/^[1-9]$/.test(e.key) && DESIGN_ORDER[+e.key - 1]) pickDesign(DESIGN_ORDER[+e.key - 1]);
   else if (e.key === 'c' || e.key === 'C') toggleCompare();
   else if (e.key === 'l' || e.key === 'L') setLab();
 });
@@ -399,14 +415,14 @@ function setCam(mode) {
   syncInsets();
   sceneChanged();
 }
-// the frame is narrower than a full screen: step back until the whole corridor (114th to I-405) fits
-const overK = () => Math.min(1.6, Math.max(1, 1.62 / (renderer.W / renderer.H)));
-function fitFog() { if (!renderer.portrait()) { const k = overK(); renderer.scene.fog.near = 450 * k; renderer.scene.fog.far = 1100 * k; } }
+// the frame is narrower than a full screen: step back until the whole place fits (view.overview.fitAspect)
+const overK = () => Math.min(1.6, Math.max(1, renderer.view.overview.fitAspect / (renderer.W / renderer.H)));
+function fitFog() { if (!renderer.portrait()) { const k = overK(); renderer.scene.fog.near = renderer.view.fog[0] * k; renderer.scene.fog.far = renderer.view.fog[1] * k; } }
 let homePose = null;
 function fitOverview() {
   fitFog();
   if (state.cam !== 'overview') return;
-  if (!renderer.portrait()) renderer.placeOrbit(renderer.orbitAz, (55 * Math.PI) / 180, 470 * overK(), renderer.center.clone());
+  if (!renderer.portrait()) renderer.placeOrbit(renderer.orbitAz, (renderer.view.overview.el * Math.PI) / 180, renderer.view.overview.dist * overK(), renderer.center.clone());
   homePose = renderer.savePose();
 }
 function recenter() { renderer.setCam('overview'); fitOverview(); syncRecenter(); }
@@ -462,17 +478,23 @@ cv.addEventListener('pointermove', (e) => {
   hoverT = performance.now();
   cv.style.cursor = renderer.pick(e.clientX, e.clientY) ? 'pointer' : '';
 });
-function nbOnly(s0 = sc) {
-  if (s0._nbOnly) return s0._nbOnly;
+// extra queue tags (view.queueTags, e.g. Kirkland's I-405 NB on-ramp): cars slower than 3 m/s on road that leads only
+// to the tag's sink
+function sinkOnly(sink, s0 = sc) {
+  const key = `_only_${sink}`;
+  if (s0[key]) return s0[key];
   const memo = new Map();
-  const only = (s) => { if (memo.has(s.id)) return memo.get(s.id); memo.set(s.id, true); const r = s.next.length ? s.next.every((n) => only(s0.segs[n])) : s.sink === 'NBon'; memo.set(s.id, r); return r; };
-  return (s0._nbOnly = s0.segs.filter((s) => !s.dead && (s.kind === 'exit' || s.kind === 'exitc' || s.kind === 'ramp') && only(s)));
+  const only = (s) => { if (memo.has(s.id)) return memo.get(s.id); memo.set(s.id, true); const r = s.next.length ? s.next.every((n) => only(s0.segs[n])) : s.sink === sink; memo.set(s.id, r); return r; };
+  return (s0[key] = s0.segs.filter((s) => !s.dead && (s.kind === 'exit' || s.kind === 'exitc' || s.kind === 'ramp') && only(s)));
 }
-const nbOnQueue = (s0 = sc) => { let n = 0; for (const s of nbOnly(s0)) for (const v of s.vehicles) if (v.v < 3) n++; return n; };
+const tagQueue = (qt, s0 = sc) => { let n = 0; for (const s of sinkOnly(qt.sink, s0)) for (const v of s.vehicles) if (v.v < 3) n++; return n; };
+// the frame API's nbOnQ: the first extra queue tag's line (Kirkland: the I-405 NB on-ramp), 0 without one
+const nbOnQueue = (s0 = sc) => (QTAGS[0] ? tagQueue(QTAGS[0], s0) : 0);
 function pickQueueCar(leg, pos = 'mid') {
-  if (leg === 'NBonQ') {
+  const qt = QTAGS.find((x) => x.id === leg);
+  if (qt) {
     const rest = (v) => { let d = -v.s; for (let k = v.ri; k < v.route.length; k++) d += sc.segs[v.route[k]].len; return d; };
-    const cand = nbOnly().flatMap((s) => s.vehicles).filter((v) => v.v < 3).sort((a, b) => rest(b) - rest(a));
+    const cand = sinkOnly(qt.sink).flatMap((s) => s.vehicles).filter((v) => v.v < 3).sort((a, b) => rest(b) - rest(a));
     return cand[0]?.id ?? null;
   }
   const ov = sim.overall();
@@ -486,15 +508,16 @@ function pickQueueCar(leg, pos = 'mid') {
 // ------------------------------------------------------------------ timeline
 function buildTimeline() {
   if (!sim) return;
-  const L = t(), k = tf(state.traffic), tot = odTable(state.period).map((r) => r.total * k), max = Math.max(...tot);
+  const L = t(), k = tf(state.traffic), tot = pack.demand.odTable(state.period).map((r) => r.total * k), max = Math.max(...tot);
   const span = sim.tEnd - sim.t0, pct = (tt) => `${(100 * (tt - sim.t0)) / span}%`;
   $('#tlBars').innerHTML = tot.map((v) => `<i style="height:${Math.max(10, (100 * v) / max)}%"></i>`).join('');
   let bi = 0, best = 0;
   for (let i = 0; i + 4 <= tot.length; i++) { const sum = tot[i] + tot[i + 1] + tot[i + 2] + tot[i + 3]; if (sum > best) { best = sum; bi = i; } }
   const busy = $('#tlBusy'); busy.style.left = pct(sim.t0 + bi * 900); busy.style.width = `${(100 * 3600) / span}%`; busy.title = L.busiest;
-  const g = sc?.gates?.NBon?.[state.period], fw = $('#tlFwy');
+  // the hours an extra queue tag's gate holds traffic back (view.queueTags band: true), as a band on the timeline
+  const bt = QTAGS.find((x) => x.band), g = bt ? sc?.gates?.[bt.sink]?.[state.period] : null, fw = $('#tlFwy');
   fw.style.display = g ? 'block' : 'none';
-  if (g) { const a = Math.max(sim.t0, g.from), b = Math.min(sim.tEnd, g.to); fw.style.left = pct(a); fw.style.width = `${(100 * (b - a)) / span}%`; fw.title = L.fwyBand; }
+  if (g) { const a = Math.max(sim.t0, g.from), b = Math.min(sim.tEnd, g.to); fw.style.left = pct(a); fw.style.width = `${(100 * (b - a)) / span}%`; fw.title = L.tags?.[bt.id]?.band || ''; }
   let ticks = '';
   for (let h = Math.ceil(sim.t0 / 3600); h * 3600 <= sim.tEnd; h++) ticks += `<span style="left:${pct(h * 3600)}">${fmtClock(h * 3600)}</span>`;
   $('#tlTicks').innerHTML = ticks;
@@ -593,14 +616,14 @@ function refreshUI() {
     // narrow frames: name and line only (the wait is in the page's table and the ride card)
     el.innerHTML = `<span class="td" style="background:${LEVEL_COL[k]};box-shadow:0 0 10px ${LEVEL_COL[k]}"></span><span class="tn">${L.approach[l]}</span>` + (minor ? '' : narrow ? `<span class="tq">${a.queue} ${L.cars}</span>` : `<span class="tq">${L.tagQueue(a.queue)} · ${L.tagWait} ${fmtWait(a.delay)}</span>`);
   }
-  {
-    const el = $('#tg-NBonQ');
+  for (const qt of QTAGS) {
+    const el = $(`#tg-${qt.id}`), TL = L.tags?.[qt.id] || {};
     if (el) {
-      const g = sc.gates?.NBon?.[state.period], on = !!g && sim.t >= g.from && sim.t <= g.to, n = nbOnQueue();
+      const g = sc.gates?.[qt.sink]?.[state.period], on = !!g && sim.t >= g.from && sim.t <= g.to, n = tagQueue(qt);
       const k = n < 5 ? 0 : n < 20 ? 1 : n < 40 ? 2 : 3, minor = !on && n < 5;
       el.className = 'tag fwy' + (k === 3 ? ' l3' : '') + (minor ? ' mini' : '');
-      el.dataset.minor = minor ? '1' : ''; el.dataset.q = on ? 1e6 : n; // while I-405 is jammed this line always gets a label
-      el.innerHTML = `<span class="td" style="background:${LEVEL_COL[k]};box-shadow:0 0 10px ${LEVEL_COL[k]}"></span><span class="tn">${L.nbOnTag}</span>` + (minor ? '' : narrow ? `<span class="tq">${n} ${L.cars}</span>` : `<span class="tq">${on ? `${L.nbOnJam} · ` : ''}${L.tagQueue(n)}</span>`);
+      el.dataset.minor = minor ? '1' : ''; el.dataset.q = on ? 1e6 : n; // while its gate holds traffic this line always gets a label
+      el.innerHTML = `<span class="td" style="background:${LEVEL_COL[k]};box-shadow:0 0 10px ${LEVEL_COL[k]}"></span><span class="tn">${TL.name || qt.id}</span>` + (minor ? '' : narrow ? `<span class="tq">${n} ${L.cars}</span>` : `<span class="tq">${on && TL.jam ? `${TL.jam} · ` : ''}${L.tagQueue(n)}</span>`);
     }
   }
   if (state.cam === 'chase' && state.follow) {
@@ -618,11 +641,11 @@ function refreshUI() {
   if (state.compare) syncCmpCards();
 }
 let rideInfo = null;
-const NODES = ['A', 'B'];
-const TAGS = [...ORDER, 'NBonQ'];
+const NODES = Object.keys(VIEW.nodes || {});
+const TAGS = [...ORDER, ...QTAGS.map((x) => x.id)];
 function buildTags() {
   if (!renderer.anchors) return;
-  $('#tags').innerHTML = TAGS.map((l) => `<div class="tag" id="tg-${l}" title="${l === 'NBonQ' ? t().nbOnTip : t().tagFollow}"></div>`).join('') + NODES.map((n) => `<div class="note" id="nt-${n}"></div>`).join('');
+  $('#tags').innerHTML = TAGS.map((l) => `<div class="tag" id="tg-${l}" title="${QTAGS.some((x) => x.id === l) ? t().tags?.[l]?.tip || t().tagFollow : t().tagFollow}"></div>`).join('') + NODES.map((n) => `<div class="note" id="nt-${n}"></div>`).join('');
   for (const l of TAGS) $(`#tg-${l}`).addEventListener('click', () => { const id = pickQueueCar(l, 'back'); if (id != null) follow(id); else toast(t().noCar); });
   syncNotes();
 }
@@ -753,7 +776,7 @@ function showEndCard() {
     const medal = ['🥇', '🥈', '🥉', '4'], pend = rows.filter((x) => !x.done), per = state.period === 'AM' ? L.rushAM : L.rushPM;
     $('#endCard').innerHTML = `<div class="end-head"><div><h2>${B.endTitle(per)}</h2><p>${B.endSub}${effVar(state.variant) ? ` · ${B.variant[effVar(state.variant)]}` : ''}</p></div><button class="x" id="endX" aria-label="close">✕</button></div>
       <div class="end-tbl"><div class="end-h"><span></span><span>${LANG.cur === 'zh' ? '设计' : 'Design'}</span><span>${B.endWait}</span><span>${B.endQueue}</span><span>${B.mk.close}</span></div>
-      ${ready.map((x) => `<div class="end-r ${x.id === state.scenario ? 'me' : ''}"><span class="md">${medal[x.rank]}</span><span><b>${L.designs[x.id][0]}</b> <i>${L.designs[x.id][1]}</i>${x.id === state.scenario ? `<em>${B.endWatching}</em>` : ''}</span><span>${fmtWait(x.wait)}</span><span>${Math.round(x.q)} ${L.cars}</span><span>${Math.round(x.close)}${B.perHourShort}</span></div>`).join('')}
+      ${ready.map((x) => `<div class="end-r ${x.id === state.scenario ? 'me' : ''}"><span class="md">${medal[x.rank] ?? x.rank + 1}</span><span><b>${L.designs[x.id][0]}</b> <i>${L.designs[x.id][1]}</i>${x.id === state.scenario ? `<em>${B.endWatching}</em>` : ''}</span><span>${fmtWait(x.wait)}</span><span>${Math.round(x.q)} ${L.cars}</span><span>${Math.round(x.close)}${B.perHourShort}</span></div>`).join('')}
       ${pend.map((x) => `<div class="end-r pend"><span class="md">…</span><span><b>${L.designs[x.id][0]}</b></span><span>${B.endFinishing}</span><span></span><span></span></div>`).join('')}</div>
       <div class="end-act"><button class="ghost" id="endAgain">⟲ ${B.endAgain}</button><button class="ghost" id="endCmp">${L.compare}</button></div>`;
     $('#endCard').classList.remove('hidden');
@@ -772,13 +795,13 @@ function showEndCard() {
 // ------------------------------------------------------------------ side by side
 let renderer2 = null, camLead = null, jamT2 = 0, cmpPose = null;
 const cmpEntry = () => (state.compare && state.compareWith && world ? entry(state.compareWith) : null);
-function otherDesign(id) { return id === 'signal2022' ? 'interim2026' : 'signal2022'; }
+function otherDesign(id) { return pack.compareWith(id); }
 function toggleCompare(on = !state.compare) {
   state.compare = on;
   if (on) {
     exitFollow();
     if (!renderer2) {
-      renderer2 = new Renderer($('#stage2')); lightenForPhone(renderer2);
+      renderer2 = new Renderer($('#stage2'), VIEW); lightenForPhone(renderer2);
       renderer2.showBad = renderer.showBad;
       touchMode(renderer2);
       camLead = renderer;
@@ -873,7 +896,7 @@ function restoreScene(s) {
     divert: p?.divert === undefined ? d.divert : !!p.divert,
   });
   if (DESIGN_ORDER.includes(s.design)) state.scenario = s.design;
-  state.period = s.period === 'AM' ? 'AM' : 'PM';
+  state.period = PERIODS.includes(s.period) ? s.period : CFG.defaultPeriod;
   state.variant = s.variant && VARIANTS[s.variant] ? s.variant : null;
   for (const k of FIX_KEYS) state.opts[k] = !!s.opts?.[k];
   const base = P(s.base, SNAP_DEFAULTS);
@@ -968,7 +991,7 @@ const api = {
   // as in A (the portal shell uses these)
   getScene() { return sceneNow(); },
   setScene(s) { return restoreScene(s); },
-  status() { return { ready: !!sim && catchUp == null && !restoring, t: sim ? sim.t : 0, playing: state.playing, design: state.scenario, variant: effVar(state.variant), period: state.period, seed: SEED }; },
+  status() { return { ready: !!sim && catchUp == null && !restoring, t: sim ? sim.t : 0, playing: state.playing, design: state.scenario, variant: effVar(state.variant), period: state.period, seed: SEED, pack: PACK_ID }; },
   // a named scene from the page: the default world (no slider changes) at that moment, so the page's numbers match the screen
   go(scene) { return restoreScene({ ...scene, base: SNAP_DEFAULTS, log: [], crash: [], opts: scene.opts || {}, playing: scene.playing !== false }); },
   // the page's what-if switch: the same cars in a world where an assumed boundary is gone (instant when kept)
@@ -989,7 +1012,7 @@ const api = {
       if (!e || e.pending || !sim || Math.abs(e.sim.t - sim.t) > 2) return null;
       const ov = e.sim.overall();
       return { design: e.id, variant: e.variant, t: Math.round(e.sim.t), delay: Math.round(ov.delay), totalQ: ov.totalQ, level: ov.level,
-        legs: Object.fromEntries(ORDER.map((l) => [l, { q: ov.live[l].queue, d: Math.round(ov.live[l].delay) }])), nbOnQ: nbOnQueue(e.sc) };
+        legs: Object.fromEntries(ORDER.map((l) => [l, { q: ov.live[l].queue, d: Math.round(ov.live[l].delay) }])), nbOnQ: nbOnQueue(e.sc), tags: Object.fromEntries(QTAGS.map((x) => [x.id, tagQueue(x, e.sc)])) };
     });
   },
   // scrolled away / tab hidden: stop (sleep also stops drawing)
@@ -1009,7 +1032,7 @@ $('#bad').value = Math.round(state.bad * 100);
 // the page can name the opening scene: ?scene=<json> (otherwise the default moment of the default design)
 let opening = null;
 try { opening = q.get('scene') ? JSON.parse(q.get('scene')) : null; } catch {}
-if (opening) { state.period = opening.period === 'AM' ? 'AM' : 'PM'; syncRush(); }
+if (opening) { state.period = PERIODS.includes(opening.period) ? opening.period : CFG.defaultPeriod; syncRush(); }
 rebuild({ keepTime: true, targetT: startT() });
 if (opening) api.go(opening);
 requestAnimationFrame(() => { syncInsets(); fitOverview(); });

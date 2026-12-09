@@ -11,7 +11,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "start": "python3 -m http.server 8085 --directory sim",
+    "start": "node tools/serve.mjs",
     "snapshots": "node tools/snapshots.mjs",
     "test": "node tools/regress-kirkland.mjs",
     "cause": "node tools/cause.mjs",

@@ -436,7 +436,6 @@
       "seedNote": "画面用的是 3 组随机车流里最接近平均的一组（#{{seed}}），所以屏幕上的数和文字里的平均讲的是同一件事。",
       "disclaimer": "示意性仿真，并非工程研究，与 WSDOT 和 Kirkland 市政府无关。",
       "version": "模型版本 {{rel}}",
-      "protoNote": "页面 B（原型）· 页面 A 不变",
       "scrollHint": "往下滑：为啥这么堵？换回红绿灯会怎样？"
     },
     "en": {
@@ -464,7 +463,6 @@
       "seedNote": "The screen shows the one of the 3 random arrival sets closest to the average (#{{seed}}), so the numbers on screen and the averages in the text tell the same story.",
       "disclaimer": "Illustrative simulation, not an engineering study; not affiliated with WSDOT or the City of Kirkland.",
       "version": "Model version {{rel}}",
-      "protoNote": "Page B (prototype) · page A unchanged",
       "scrollHint": "Scroll down: why does it jam? Would lights be better?"
     }
   }

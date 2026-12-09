@@ -4,7 +4,9 @@
 const $ = (s) => document.querySelector(s);
 const q = new URLSearchParams(location.search);
 const lang = q.get('lang') === 'en' ? 'en' : q.get('lang') === 'zh' ? 'zh' : (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
-const D = await (await fetch('data.json')).json();
+// ?pack=<id>: another place's page (a draft is served by tools/serve.mjs); Kirkland (no parameter) reads ./data.json
+const PACK = /^[a-z0-9][a-z0-9-]{0,40}$/.test(q.get('pack') || '') && q.get('pack') !== 'kirkland' ? q.get('pack') : null;
+const D = await (await fetch(PACK ? `packs/${PACK}/data.json` : 'data.json')).json();
 const P = D[lang], U = P.ui;
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fmtWait = (s) => { const n = Math.round(s); return n < 60 ? `${n} ${lang === 'zh' ? '秒' : 's'}` : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
@@ -18,7 +20,7 @@ $('#brand').textContent = U.brand;
 $('#proto').textContent = U.protoNote;
 $('#helpLink').textContent = lang === 'zh' ? '说明' : 'About';
 $('#langLink').textContent = U.langOther;
-$('#langLink').href = `?lang=${lang === 'zh' ? 'en' : 'zh'}`;
+$('#langLink').href = `?lang=${lang === 'zh' ? 'en' : 'zh'}${PACK ? `&pack=${PACK}` : ''}`;
 $('#shareBtn').textContent = U.share;
 $('#loadingTxt').textContent = U.loading;
 // the text is below the sim: say so until the reader scrolls
@@ -35,7 +37,7 @@ $('#designsTitle').textContent = U.designsTitle;
 $('#disclaimer').textContent = U.disclaimer;
 $('#version').textContent = U.version;
 $('#doc').innerHTML = P.doc;
-$('#tables').innerHTML = ['PM', 'AM'].map((per) => `<h4>${per === 'PM' ? U.pm : U.am}</h4><div class="tbl"><table><thead><tr><th>${U.th.design}</th><th>${U.th.delay}</th><th>${U.th.worst}</th><th>${U.th.queue}</th></tr></thead><tbody>${
+$('#tables').innerHTML = ['PM', 'AM'].filter((per) => P.table[per]).map((per) => `<h4>${per === 'PM' ? U.pm : U.am}</h4><div class="tbl"><table><thead><tr><th>${U.th.design}</th><th>${U.th.delay}</th><th>${U.th.worst}</th><th>${U.th.queue}</th></tr></thead><tbody>${
   P.table[per].map((r) => `<tr><td>${esc(r.label)}</td><td>${r.delay}</td><td>${esc(r.worst)}</td><td>${r.queue}</td></tr>`).join('')}</tbody></table></div>`).join('');
 
 // the two worlds at the hero moment, as a small table to read (the switch itself lives in the sim)
@@ -84,7 +86,7 @@ window.addEventListener('message', (e) => {
   if (m.type === 'numbers') $('#numbers').scrollIntoView({ behavior: 'smooth', block: 'start' });
   if (m.type === 'help') $('#how').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
-frame.src = `app.html?lang=${lang}`;
+frame.src = `app.html?lang=${lang}${PACK ? `&pack=${PACK}` : ''}`;
 // scrolled away or tab hidden: the sim sleeps (no stepping, no drawing)
 let paused = false;
 const setAway = (away) => { if (!app || away === paused) return; paused = away; if (away) app.pause({ sleep: true }); else app.resume(); };
