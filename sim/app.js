@@ -63,8 +63,12 @@ const state = {
   speed: 5, playing: true, cam: 'overview', follow: null, divert: true, compare: false, compareWith: null,
 };
 const renderer = new Renderer($('#stage'), VIEW);
-const lightenForPhone = (r) => { if (PHONE) r.sun.shadow.mapSize.set(1024, 1024); };
+// the bold look (render.js): brighter roads, wider markings, cars drawn bigger when zoomed out; the default since
+// 9 Dec 2026 for every place (?look=classic shows the old look)
+const BOLD = q.get('look') !== 'classic';
+const lightenForPhone = (r) => { if (PHONE) r.sun.shadow.mapSize.set(1024, 1024); r.bold = BOLD; };
 lightenForPhone(renderer);
+if (BOLD) renderer.setCam('overview'); // the bold look's portrait camera sits a little closer (any place's portrait view x 0.85)
 let sc, sim;
 
 // events for the page around the frame
@@ -305,6 +309,8 @@ function applyText() {
   const two2 = (k) => `<span class="long">${B.mk[k]}</span><span class="short">${(B.mkShort || B.mk)[k]}</span>`;
   $('#mkWait').innerHTML = two2('wait'); $('#mkQ').innerHTML = two2('queue'); $('#mkClose').innerHTML = two2('close');
   document.querySelectorAll('.met').forEach((b) => (b.title = B.explain[b.dataset.k]));
+  document.querySelectorAll('#labTabs button').forEach((b) => (b.textContent = B.labTabs[b.dataset.tab]));
+  $('#labClose').innerHTML = `<span class="x-ic">✕</span><span class="x-txt">${B.labDone}</span>`;
   $('#recenterLbl').textContent = B.recenter; $('#vcRot').title = B.vcRotate; $('#vcNorth').title = B.vcNorth; $('#varLbl').textContent = B.varLbl; $('#speedBtn').title = B.speedTip; syncSpeed();
   $('#syMore').textContent = B.storyMore; $('#storyPill').textContent = B.storyPill; paintStory();
   document.querySelectorAll('#cams button[data-cam]').forEach((b) => (b.textContent = L.cams[b.dataset.cam]));
@@ -323,7 +329,8 @@ function applyText() {
 function buildDesigns() {
   const L = t();
   const two = (a, b) => (a === b ? a : `<span class="long">${a}</span><span class="short">${b}</span>`);
-  $('#designs').innerHTML = DESIGN_ORDER.map((id) => { const d = L.designs[id], s = L.designsShort?.[id] || d; return `<button class="dcard ${id === state.scenario ? 'on' : ''}" data-id="${id}">${iconOf(id)}<div><div class="dt">${two(d[0], s[0])}</div><div class="ds">${two(d[1], s[1])}</div></div></button>`; }).join('');
+  const side = (id) => (!state.compare ? '' : id === state.scenario ? sb().cmpSide[0] : id === state.compareWith ? sb().cmpSide[1] : '');
+  $('#designs').innerHTML = DESIGN_ORDER.map((id) => { const d = L.designs[id], s = L.designsShort?.[id] || d, sd = side(id); return `<button class="dcard ${id === state.scenario ? 'on' : ''} ${sd && id !== state.scenario ? 'alt' : ''}" data-id="${id}">${iconOf(id)}<div><div class="dt">${two(d[0], s[0])}</div><div class="ds">${two(d[1], s[1])}</div></div>${sd ? `<i class="dside">${sd}</i>` : ''}</button>`; }).join('');
   document.querySelectorAll('.dcard').forEach((el, i) => { el.title = `${L.designs[el.dataset.id].join(' · ')} (${i + 1})`; el.addEventListener('click', () => pickDesign(el.dataset.id)); });
 }
 function buildFixes() {
@@ -395,6 +402,22 @@ function setLab(open = !state.lab) {
   post('lab', { open });
 }
 $('#labBtn').addEventListener('click', () => setLab());
+// Lab tabs (traffic / fixes / view): one group at a time keeps the sheet low
+function showLabTab(tab) {
+  document.querySelectorAll('#labTabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  document.querySelectorAll('.lab-pane').forEach((p) => (p.hidden = p.dataset.pane !== tab));
+}
+$('#labTabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-tab]'); if (b) showLabTab(b.dataset.tab); });
+// the road stays usable while the Lab is open (drag and zoom to watch a change take effect); it closes from its own
+// "Hide" button, its grip (tap or pull down), Esc, or the Lab button
+{
+  let y0 = null;
+  for (const el of [$('#labGrip'), $('#lab .lab-head')]) {
+    el.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; }, { passive: true });
+    el.addEventListener('touchmove', (e) => { if (y0 != null && e.touches[0].clientY - y0 > 40) { y0 = null; setLab(false); } }, { passive: true });
+  }
+  $('#labGrip').addEventListener('click', () => setLab(false));
+}
 $('#labClose').addEventListener('click', () => setLab(false));
 $('#numbersBtn').addEventListener('click', () => { setLab(false); post('numbers'); });
 $('#advBad').addEventListener('change', (e) => (renderer.showBad = e.target.checked));
@@ -402,7 +425,8 @@ $('#advDiv').addEventListener('change', (e) => { state.divert = e.target.checked
 window.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || (e.target.tagName === 'INPUT' && e.target.type !== 'range')) return;
   if (e.key === 'Escape') {
-    if (state.lab) setLab(false);
+    if (!$('#cmpMenu').hidden) closeCmpMenu();
+    else if (state.lab) setLab(false);
     else if (!$('#endCard').classList.contains('hidden')) closeEnd();
     else if (state.cam === 'chase') exitFollow();
     return;
@@ -438,7 +462,11 @@ function setCam(mode) {
 }
 // the frame is narrower than a full screen: step back until the whole place fits (view.overview.fitAspect)
 const overK = () => Math.min(1.6, Math.max(1, renderer.view.overview.fitAspect / (renderer.W / renderer.H)));
-function fitFog() { if (!renderer.portrait()) { const k = overK(); renderer.scene.fog.near = renderer.view.fog[0] * k; renderer.scene.fog.far = renderer.view.fog[1] * k; } }
+function fitFog() {
+  // side by side steps further back (cmpK): both views' fog moves back with it
+  if (state.compare && renderer2) { for (const r of [renderer, renderer2]) if (!r.portrait()) { r.scene.fog.near = r.view.fog[0] * cmpK; r.scene.fog.far = r.view.fog[1] * cmpK; } return; }
+  if (!renderer.portrait()) { const k = overK(); renderer.scene.fog.near = renderer.view.fog[0] * k; renderer.scene.fog.far = renderer.view.fog[1] * k; }
+}
 let homePose = null;
 function fitOverview() {
   fitFog();
@@ -500,17 +528,20 @@ function syncViewCtl() {
   const top = cameraAngles(renderer).el > 1.25;
   $('#vcTilt').textContent = top ? '3D' : '2D'; $('#vcTilt').title = top ? sb().vcTilt3d : sb().vcTop;
 }
+// a tap on a car rides with it: fingers wobble and miss, so a touch may move 14 px and lands on the nearest car within
+// 30 px (a mouse: 6 px, 12 px)
 let downAt = null, hoverT = 0;
-cv.addEventListener('pointerdown', (e) => (downAt = [e.clientX, e.clientY]));
+cv.addEventListener('pointerdown', (e) => (downAt = [e.clientX, e.clientY, e.pointerType === 'touch']));
 cv.addEventListener('click', (e) => {
-  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
-  const id = renderer.pick(e.clientX, e.clientY);
+  const touch = downAt?.[2];
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > (touch ? 14 : 6)) return;
+  const id = renderer.pick(e.clientX, e.clientY, touch ? 30 : 12);
   if (id) follow(id);
 });
 cv.addEventListener('pointermove', (e) => {
   if (e.buttons || e.pointerType !== 'mouse' || performance.now() - hoverT < 80) return;
   hoverT = performance.now();
-  cv.style.cursor = renderer.pick(e.clientX, e.clientY) ? 'pointer' : '';
+  cv.style.cursor = renderer.pick(e.clientX, e.clientY, 12) ? 'pointer' : '';
 });
 // extra queue tags (view.queueTags, e.g. Kirkland's I-405 NB on-ramp): cars slower than 3 m/s on road that leads only
 // to the tag's sink
@@ -585,17 +616,23 @@ function syncInsets() {
   fitFog(); wake();
   // the frame changed size (or turned portrait/landscape): if the view was at home, fit home to the new size
   const size = `${renderer.W}x${renderer.H}`;
-  if (size !== lastSize) { const atHome = $('#recenter').hidden; lastSize = size; if (atHome && homePose) requestAnimationFrame(fitOverview); }
+  if (size !== lastSize) { const atHome = $('#recenter').hidden; lastSize = size; if (state.compare) requestAnimationFrame(fitCompare); else if (atHome && homePose) requestAnimationFrame(fitOverview); }
   const dock = $('#dock').getBoundingClientRect();
   document.body.style.setProperty('--dock', `${Math.round(innerHeight - dock.top)}px`); // the Lab and end card sit above it
-  const fit = (r, cardSel) => {
-    const c = r.container.getBoundingClientRect(), top = $(cardSel).getBoundingClientRect().bottom;
-    r.setInsets(Math.max(0, top - c.top), dock.height ? Math.max(0, c.bottom - dock.top) : 0);
+  // whatever covers the top or the bottom of a view (the top stack or the scoreboard, the dock) moves its centre away
+  const fit = (r, covers) => {
+    const c = r.container.getBoundingClientRect(); let top = 0, bot = 0;
+    for (const el of covers) {
+      const b = el.getBoundingClientRect();
+      if (!b.height || b.bottom <= c.top || b.top >= c.bottom || b.right <= c.left || b.left >= c.right) continue;
+      if (b.top + b.bottom < c.top + c.bottom) top = Math.max(top, b.bottom - c.top); else bot = Math.max(bot, c.bottom - b.top);
+    }
+    r.setInsets(top, bot);
   };
-  if (state.compare && renderer2) { fit(renderer, '#cmpL'); fit(renderer2, '#cmpR'); return; }
-  fit(renderer, '#topStack');
+  if (state.compare && renderer2) { fit(renderer, [$('#cmpBoard'), $('#dock')]); fit(renderer2, [$('#cmpBoard'), $('#dock')]); return; }
+  fit(renderer, [$('#topStack'), $('#dock')]);
 }
-new ResizeObserver(() => syncInsets()).observe(document.body);
+{ const ro = new ResizeObserver(() => syncInsets()); ro.observe(document.body); ro.observe($('#dock')); }
 {
   const track = () => $('#tl .tl-track').getBoundingClientRect();
   const at = (x) => { const r = track(); return sim.t0 + Math.min(1, Math.max(0, (x - r.left) / r.width)) * (sim.tEnd - sim.t0); };
@@ -835,11 +872,32 @@ function showEndCard() {
 }
 
 // ------------------------------------------------------------------ side by side
-let renderer2 = null, camLead = null, jamT2 = 0, cmpPose = null;
+// Two worlds, the same cars at the same clock, one camera. A scoreboard sits where the views meet (over the divider on
+// wide screens, across it on portrait phones): a one-line verdict on the extra wait per car, then each design's name
+// (tap: pick another), its word and three numbers, the better number green. Entering fits the whole place into a half.
+let renderer2 = null, camLead = null, jamT2 = 0, cmpPose = null, cmpFit = true, cmpK = 1;
 const cmpEntry = () => (state.compare && state.compareWith && world ? entry(state.compareWith) : null);
 function otherDesign(id) { return pack.compareWith(id); }
-function toggleCompare(on = !state.compare) {
+function fitCompare() {
+  if (!state.compare || !renderer2 || !cmpFit || state.cam !== 'overview') return;
+  const r = renderer, ov = r.view.overview;
+  if (r.portrait()) r.setCam('overview');
+  else {
+    // step back until the place fits the narrower half (with a little margin) and, roughly, the height the scoreboard
+    // and the dock leave open (the place fills about 70% of the height at the overview's own fit)
+    let k = 1;
+    for (const x of [renderer, renderer2]) {
+      const ins = x.insets || { top: 0, bottom: 0 }, hv = Math.max(80, x.H - ins.top - ins.bottom);
+      k = Math.max(k, (1.08 * ov.fitAspect) / (x.W / x.H), (0.7 * x.H) / hv);
+    }
+    cmpK = Math.min(2.4, k);
+    r.placeOrbit(r.orbitAz, (ov.el * Math.PI) / 180, ov.dist * cmpK, r.center.clone());
+  }
+  renderer2.copyView(r); camLead = r; fitFog(); wake();
+}
+function toggleCompare(on = !state.compare, { fit = true } = {}) {
   state.compare = on;
+  closeCmpMenu();
   if (on) {
     exitFollow();
     if (!renderer2) {
@@ -851,25 +909,55 @@ function toggleCompare(on = !state.compare) {
     }
     if (!state.compareWith || state.compareWith === state.scenario) state.compareWith = otherDesign(state.scenario);
     renderer2.sc = null;
-    cmpPose = renderer.savePose();
-    const tg = renderer.controls.target; renderer.camera.position.sub(tg).multiplyScalar(1.7).add(tg); renderer.camera.lookAt(tg);
-  } else if (cmpPose && state.cam !== 'chase') { renderer.restorePose(cmpPose); cmpPose = null; }
+    cmpPose = renderer.savePose(); cmpFit = fit;
+    // a scene that brings its own view keeps it, one step back
+    if (!fit) { const tg = renderer.controls.target; renderer.camera.position.sub(tg).multiplyScalar(1.5).add(tg); renderer.camera.lookAt(tg); }
+  }
   document.body.classList.toggle('compare', on); wake();
-  syncCmpBtn();
-  requestAnimationFrame(() => { renderer.resize(); renderer2?.resize(); syncInsets(); if (on) renderer2.copyView(renderer); refreshUI(); });
+  syncCmpBtn(); buildDesigns();
+  requestAnimationFrame(() => {
+    syncInsets(); renderer.resize(); renderer2?.resize(); syncInsets();
+    if (on) { if (fit) fitCompare(); else renderer2.copyView(renderer); }
+    else {
+      cmpK = 1; renderer.resize(); fitFog();
+      // back to the camera from before (the recenter pill then tells whether that was the whole place)
+      if (cmpPose && state.cam !== 'chase') renderer.restorePose(cmpPose);
+      cmpPose = null; syncRecenter(); syncInsets();
+    }
+    refreshUI();
+  });
   sceneChanged();
 }
 function syncCmpBtn() { const L = t(), B = sb(), x = state.compare ? B.cmpOff : B.cmp; $('#cmpBtn').innerHTML = `<span class="long">${x[0]}</span><span class="short">${x[1]}</span>`; $('#cmpBtn').title = L.cmpTip; $('#cmpBtn').classList.toggle('on', state.compare); }
 $('#cmpBtn').addEventListener('click', () => { setLab(false); toggleCompare(); });
-$('#cmpL').addEventListener('click', () => {
-  const opts = DESIGN_ORDER.filter((id) => id !== state.compareWith);
-  pickDesign(opts[(opts.indexOf(state.scenario) + 1) % opts.length]);
-});
-$('#cmpR').addEventListener('click', () => {
-  const opts = DESIGN_ORDER.filter((id) => id !== state.scenario);
-  state.compareWith = opts[(opts.indexOf(state.compareWith) + 1) % opts.length];
-  renderer2.sc = null; prevPoses2 = null; refreshUI(); sceneChanged();
-});
+// picking a design for one side; the design already on the other side swaps the two
+function cmpSet(side, id) {
+  if (side === 'A') return pickDesign(id);
+  if (id === state.compareWith) return;
+  if (id === state.scenario) return pickDesign(state.compareWith);
+  state.compareWith = id;
+  renderer2.sc = null; prevPoses2 = null; buildDesigns(); refreshUI(); sceneChanged();
+}
+function closeCmpMenu() { const m = $('#cmpMenu'); m.hidden = true; m.dataset.side = ''; }
+function openCmpMenu(side, btn) {
+  const L = t(), B = sb(), m = $('#cmpMenu');
+  if (!m.hidden && m.dataset.side === side) return closeCmpMenu();
+  const cur = side === 'A' ? state.scenario : state.compareWith, other = side === 'A' ? state.compareWith : state.scenario;
+  m.dataset.side = side;
+  m.innerHTML = `<div class="cm-h">${B.cmpPick}</div>` + DESIGN_ORDER.map((id) => {
+    const d = L.designs[id];
+    return `<button data-id="${id}" class="${id === cur ? 'on' : ''}">${iconOf(id)}<span><b>${d[0]}</b><small>${d[1]}</small></span>${id === cur ? '<i>✓</i>' : id === other ? `<i class="sw">⇄ ${B.cmpSwapTag}</i>` : ''}</button>`;
+  }).join('');
+  m.hidden = false;
+  const r = btn.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+  const x = Math.min(innerWidth - mw - 6, Math.max(6, r.left + r.width / 2 - mw / 2));
+  let y = r.bottom + 6; if (y + mh > innerHeight - 6) y = Math.max(6, r.top - mh - 6);
+  m.style.left = `${x}px`; m.style.top = `${y}px`;
+  m.querySelectorAll('button[data-id]').forEach((b) => b.addEventListener('click', () => { closeCmpMenu(); cmpSet(side, b.dataset.id); }));
+}
+for (const b of document.querySelectorAll('.cb-name')) b.addEventListener('click', () => openCmpMenu(b.dataset.side, b));
+for (const b of document.querySelectorAll('.cb-lbl')) b.addEventListener('click', () => toast(sb().explain[b.dataset.k], false, 6000));
+document.addEventListener('pointerdown', (e) => { if (!$('#cmpMenu').hidden && !e.target.closest('#cmpMenu, .cb-name')) closeCmpMenu(); }, true);
 function drawCompare(dtReal, now) {
   const e = cmpEntry(); if (!e) return;
   if (renderer2.sc !== e.sc) { renderer2.buildScene(e.sc); renderer2.copyView(renderer); prevPoses2 = null; }
@@ -882,20 +970,35 @@ function drawCompare(dtReal, now) {
   fol.copyView(lead);
   renderer2.render();
 }
-function cmpCard(id, s2) {
-  const L = t(), ov = s2.overall(), lv = ov.level;
-  if (innerWidth <= 640) return `<div class="cc-line"><b>${L.designs[id][0]}</b> <span style="color:${LEVEL_COL[lv]}">${L.status[lv]}</span> · ${fmtWait(ov.delay)} · ${ov.totalQ} ${L.cars}</div>`;
-  return `<div class="cc-top"><b>${L.designs[id][0]}</b><span>${L.designs[id][1]}</span></div>` +
-    `<div class="cc-word" style="color:${LEVEL_COL[lv]}">${L.status[lv]}</div>` +
-    `<div class="cc-m">${L.avgWait} <b>${fmtWait(ov.delay)}</b> · ${L.totalQ} <b>${ov.totalQ} ${L.cars}</b></div>`;
-}
+// lower is better; a difference counts when it is above abs and above rel of the larger value
+const cmpBetter = (a, b, abs, rel) => { const thr = Math.max(abs, rel * Math.max(a, b)); return b - a > thr ? 'A' : a - b > thr ? 'B' : ''; };
 function syncCmpCards() {
   const e = cmpEntry(); if (!e) return;
-  const a = sim.overall(), b = e.sim.overall();
-  $('#cmpL').innerHTML = cmpCard(state.scenario, sim);
-  $('#cmpR').innerHTML = cmpCard(state.compareWith, e.sim) + (innerWidth <= 640 ? '' : `<div class="cc-swap">${t().cmpSwap}</div>`);
-  $('#cmpL').classList.toggle('win', a.totalQ + 5 < b.totalQ);
-  $('#cmpR').classList.toggle('win', b.totalQ + 5 < a.totalQ);
+  const L = t(), B = sb(), zh = LANG.cur === 'zh';
+  const wA = { id: state.scenario, ov: sim.overall() }, wB = { id: state.compareWith, ov: e.sim.overall() };
+  const catching = e.pending || Math.abs(e.sim.t - sim.t) > 2;
+  const short = (id) => (L.designsShort?.[id] || L.designs[id])[0];
+  for (const [side, w] of [['A', wA], ['B', wB]]) {
+    const nm = $(`#cbName${side}`), key = `${w.id}:${LANG.cur}`;
+    if (nm.dataset.key !== key) {
+      const d = L.designs[w.id];
+      nm.dataset.key = key; nm.title = B.cmpPick;
+      nm.innerHTML = `<span class="cb-n"><span class="long">${d[0]}</span><span class="short">${short(w.id)}</span><span class="cb-car">▾</span></span><small>${d[1]}</small>`;
+    }
+    const lv = w.ov.level, wd = $(`#cbWord${side}`), dash = side === 'B' && catching;
+    wd.textContent = dash ? '' : L.status[lv]; wd.style.color = LEVEL_COL[lv];
+    $(`#cbD${side}`).textContent = dash ? '–' : fmtWait(w.ov.delay);
+    $(`#cbQ${side}`).textContent = dash ? '–' : `${w.ov.totalQ} ${L.cars}`;
+    $(`#cbC${side}`).textContent = dash ? '–' : `${Math.round(w.ov.nearMiss)}${zh ? ' ' : ''}${B.perHourShort}`;
+  }
+  const win = catching ? {} : { D: cmpBetter(wA.ov.delay, wB.ov.delay, 3, 0.1), Q: cmpBetter(wA.ov.totalQ, wB.ov.totalQ, 3, 0.1), C: cmpBetter(wA.ov.nearMiss, wB.ov.nearMiss, 5, 0.15) };
+  for (const k of ['D', 'Q', 'C']) for (const sd of ['A', 'B']) $(`#cb${k}${sd}`).classList.toggle('good', win[k] === sd);
+  const d = Math.abs(wA.ov.delay - wB.ov.delay), wn = win.D ? short(win.D === 'A' ? wA.id : wB.id) : '';
+  $('#cbHead').textContent = catching ? B.cmpCatch : wn ? B.cmpBetter(wn, fmtWait(d)) : B.cmpEven;
+  $('#cbCorner').textContent = catching ? B.cmpCatch : wn ? B.cmpBetterShort(wn, fmtWait(d)) : B.cmpEvenShort;
+  $('#cbHead').classList.toggle('even', !wn); $('#cbCorner').classList.toggle('even', !wn);
+  $('#cbSub').textContent = B.cmpSame;
+  for (const [id, k] of [['#cbLd', 'wait'], ['#cbLq', 'queue'], ['#cbLc', 'close']]) $(id).innerHTML = `<span class="long">${B.mk[k]}</span><span class="short">${B.mkShort[k]}</span>`;
 }
 
 // ------------------------------------------------------------------ crashes (logged for scenes)
@@ -995,7 +1098,7 @@ function restoreTick() {
   const fid = r.follow && typeof r.follow === 'object' ? pickQueueCar(r.follow.leg, r.follow.pos || 'back') : r.follow;
   if (fid != null && sim.vehicles.some((v) => v.id === fid)) follow(fid);
   else if (r.cam && r.cam !== 'chase') setCam(r.cam);
-  if (r.compare && DESIGN_ORDER.includes(r.compare) && r.compare !== state.scenario) { state.compareWith = r.compare; toggleCompare(true); }
+  if (r.compare && DESIGN_ORDER.includes(r.compare) && r.compare !== state.scenario) { state.compareWith = r.compare; toggleCompare(true, { fit: !r.view }); }
   state.playing = r.play; syncPlay(); refreshUI(); sceneChanged();
 }
 

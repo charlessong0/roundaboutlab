@@ -33,13 +33,14 @@ button, input, select { font: inherit; color: inherit; }
 .stage .poster, .stage .poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .6s ease; }
 .stage iframe.sim { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .6s ease; background: var(--bg); }
 .stage.live iframe.sim { opacity: 1; } .stage.live .poster { opacity: 0; pointer-events: none; }
-.stage-ui { position: absolute; inset: auto 0 0 0; display: grid; place-items: center; gap: 10px; padding: 18px; pointer-events: none; }
+/* over the whole stage (the loading bar packs at the bottom), so the note and the play button place against the stage */
+.stage-ui { position: absolute; inset: 0; display: grid; place-items: center; align-content: end; gap: 10px; padding: 18px; pointer-events: none; }
 .stage-ui > * { pointer-events: auto; }
 .bar { width: min(260px, 60vw); height: 3px; border-radius: 2px; background: rgba(255,255,255,.12); overflow: hidden; }
 .bar i { display: block; width: 40%; height: 100%; background: var(--blue); animation: slide 1.1s ease-in-out infinite; }
 @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 .play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 16px 28px; border-radius: 999px; border: 0; background: var(--blue); color: #fff; font-weight: 700; font-size: 18px; box-shadow: 0 10px 40px rgba(75,141,255,.35); cursor: pointer; pointer-events: auto; }
-.note { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); max-width: min(520px, 90vw); margin: 0; padding: 10px 16px; border-radius: 12px; background: rgba(18,22,29,.92); border: 1px solid var(--line); color: var(--text); font-size: 14px; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+.note { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); width: max-content; max-width: min(520px, 90vw); margin: 0; padding: 10px 16px; border-radius: 12px; background: rgba(18,22,29,.92); border: 1px solid var(--line); color: var(--text); font-size: 14px; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
 .stage.failed .note { top: auto; bottom: 18px; }
 .fallback-video { position: absolute; inset: 8% auto auto 50%; transform: translateX(-50%); max-height: 70%; max-width: 92%; border-radius: 12px; }
 /* under the sim: there is more below, until the reader scrolls */
@@ -188,32 +189,44 @@ button.big { width: 100%; margin: 16px 0 6px; padding: 14px; font-size: 17px; bo
 .why label { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); font-size: 14px; cursor: pointer; } .why input { accent-color: var(--blue); }
 button.link { border: 0; background: none; color: var(--dim); text-decoration: underline; cursor: pointer; padding: 0; }
 
-/* ---------------- share sheet: the card at once, then one button per app */
-dialog.share { width: min(540px, 96vw); max-height: 92dvh; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); color: var(--text); padding: 0 18px 18px; overflow: auto; transition: transform .2s ease; }
-dialog.share::backdrop { background: rgba(0,0,0,.6); }
-.sh-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; margin: 0 -18px 8px; padding: 14px 56px 10px 18px; background: var(--panel); touch-action: none; }
+/* ---------------- share sheet: the card first, then where it goes, the words, one button */
+dialog.share { width: min(520px, 96vw); max-height: 94dvh; border: 1px solid var(--line); border-radius: 20px; background: var(--panel); color: var(--text); padding: 0 16px 16px; overflow: auto; transition: transform .2s ease; }
+dialog.share::backdrop { background: rgba(0,0,0,.62); backdrop-filter: blur(2px); }
+.sh-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; margin: 0 -16px 8px; padding: 14px 56px 10px 16px; background: var(--panel); touch-action: none; }
 .sh-head h2 { margin: 0; font-size: 18px; }
-.sh-card { display: grid; place-items: center; min-height: 200px; border-radius: 14px; background: #0d1117; overflow: hidden; }
-.sh-card img { display: block; width: 100%; max-height: 46dvh; object-fit: contain; -webkit-touch-callout: default; }
-.sh-card.busy img { opacity: .5; } .sh-card .hint { margin: 6px 0 8px; color: var(--dim); font-size: 13px; }
-.sh-wait { color: var(--dim); font-size: 14px; }
-.sh-qr { display: flex; align-items: center; gap: 8px; margin: 10px 2px 0; color: var(--dim); font-size: 13.5px; } .sh-qr input { accent-color: var(--blue); width: 17px; height: 17px; }
-.sh-main { display: flex; gap: 8px; margin-top: 12px; } .sh-main button { flex: 1; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); font-weight: 700; font-size: 15px; cursor: pointer; }
-.sh-main button.primary { background: var(--blue); border-color: var(--blue); color: #fff; } .sh-main button:disabled { opacity: .5; cursor: default; }
-.sh-apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 10px 4px; margin: 16px 0 4px; }
-.sh-apps button { display: grid; justify-items: center; gap: 6px; padding: 4px 0; border: 0; background: none; color: var(--dim); font-size: 12px; cursor: pointer; }
-.sh-apps i { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; color: #fff; font-style: normal; font-weight: 800; font-size: 20px; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
-.sh-apps i.more { background: #2a313c; } .sh-apps button:hover i { filter: brightness(1.12); }
+.sh-card { position: relative; display: grid; place-items: center; min-height: 240px; border-radius: 16px; background: #0d1117; overflow: hidden; }
+.sh-card img { display: block; width: auto; max-width: 100%; max-height: 44dvh; border-radius: 12px; -webkit-touch-callout: default; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+/* the card "prints": a quick rise and a flash, like a photo taken of the screen */
+.sh-card.in img { animation: sh-print .45s cubic-bezier(.2,.8,.2,1); }
+.sh-card.in::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; animation: sh-flash .35s ease-out; }
+@keyframes sh-print { from { transform: translateY(14px) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes sh-flash { 0% { opacity: .35; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sh-card.in img, .sh-card.in::after { animation: none; } }
+.sh-wait { display: grid; justify-items: center; gap: 10px; color: var(--dim); font-size: 14px; }
+.sh-wait i { width: 120px; height: 150px; border-radius: 10px; background: linear-gradient(100deg, #161b23 30%, #222a35 50%, #161b23 70%); background-size: 300% 100%; animation: sh-shimmer 1.1s linear infinite; }
+@keyframes sh-shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+.sh-press { margin: 8px 0 0; text-align: center; color: #c9f5e3; font-size: 13.5px; font-weight: 600; }
+.sh-to { margin-top: 12px; } .sh-to > span { display: block; margin: 0 2px 6px; color: var(--dim); font-size: 12.5px; font-weight: 600; }
+.sh-dests { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; } .sh-dests::-webkit-scrollbar { display: none; }
+.sh-extra { margin-top: 6px; }
+.sh-dest { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 5px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 13.5px; font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s; }
+.sh-dest i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-style: normal; font-weight: 800; font-size: 12.5px; background: #2a313c; }
+.sh-dest[aria-pressed="true"] { border-color: var(--blue); background: rgba(75,141,255,.16); box-shadow: 0 0 0 1px rgba(75,141,255,.4) inset; }
+.sh-more[aria-expanded="true"] { border-color: #3a4350; }
+.sh-text { display: block; width: 100%; margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: #cfd6df; font: 13.5px/1.5 inherit; font-family: inherit; resize: vertical; }
+.sh-main { display: flex; gap: 8px; margin-top: 10px; }
+.sh-main button { padding: 11px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.sh-main button.primary { flex: 1; background: var(--blue); border-color: var(--blue); color: #fff; font-size: 15px; box-shadow: 0 8px 24px rgba(75,141,255,.35); }
+.sh-main button:disabled { opacity: .5; cursor: default; }
 .sh-msg { margin: 10px 0 0; padding: 9px 12px; border-radius: 10px; background: rgba(52,211,153,.12); border: 1px solid rgba(52,211,153,.35); color: #c9f5e3; font-size: 13.5px; }
-.sh-cap { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
-.sh-cap p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.5; color: #cfd6df; }
-.sh-cap button, .sh-link button { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.06); font-size: 13px; font-weight: 600; cursor: pointer; }
-.sh-link { display: flex; gap: 8px; margin-top: 10px; } .sh-link input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--dim); font-size: 12.5px; }
 @media (max-width: 760px) {
-  dialog.share { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 18px 18px 0 0; max-height: calc(100dvh - 28px); padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+  dialog.share { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 20px 20px 0 0; max-height: calc(100dvh - 20px); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
   .sh-head { padding-top: 18px; } .sh-head .grab { display: block; }
-  .sh-card img { max-height: 38dvh; }
+  .sh-card img { max-height: 40dvh; }
+  .sh-main button:not(.primary) { padding: 11px 10px; font-size: 13px; }
 }
+/* whoever opens a shared link: one tap to the design the sender compared with */
+.note .note-act { margin-left: 6px; border: 0; border-radius: 999px; padding: 4px 11px; background: var(--blue); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
 
 /* ---------------- footer */
 .foot { border-top: 1px solid var(--line); padding: 22px 18px 40px; text-align: center; } .foot nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin-bottom: 8px; }

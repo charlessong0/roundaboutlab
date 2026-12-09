@@ -14,19 +14,33 @@ export const STR = {
     sections: { question: '这个路口的问题', verdict: '一句话结论', designs: '四种设计对比', numbers: '这些数字从哪来', faq: '常见问题', nearby: '附近的环岛', cta: '想看你家门口那个？' },
     th: { design: '设计', delay: '平均每车多等', worst: '最堵的方向', queue: '高峰平均排队', calls: '险情/小时' },
     am: '早高峰', pm: '晚高峰', sec: '秒', cars: '辆',
-    disclaimer: '示意性仿真，部分数据是模拟值，不是工程研究，与 WSDOT 和市政府无关。',
+    disclaimer: '示意性仿真，部分数据是模拟值，不是工程研究，与任何交通部门和市政府无关。',
     updated: (d, v) => `更新于 ${d} · 模型版本 ${v}`,
     footer: { method: '方法与数据', about: '关于', privacy: '隐私', osm: '路网与环岛目录 © OpenStreetMap 贡献者（ODbL）' },
     shareSheet: {
-      title: '分享这一刻', link: '链接', copy: '复制链接', copied: '已复制', copyText: '复制文案', textCopied: '文案已复制', saved: '图片已保存，文案已复制。', system: '更多…', card: '结果海报', making: '正在生成海报…',
-      withQr: '海报带二维码', shareImage: '分享图片', saveImage: '保存图片', saveHint: '长按图片保存', download: '下载图片',
-      scan: '扫码打开这个场景', typeable: '手机浏览器打开', tryIt: '换个设计，自己试试',
-      // {placeholders} are filled in the browser (portal/static/share.js)
-      imageApp: '图片已准备好，文案已复制：打开{app}，选这张图，粘贴文案。', imageAppLong: '长按上面的图片保存，文案已复制：打开{app}发布。',
-      waits: '每车多等', queued: '{n} 辆车在排队', swap: '同一批车换成', unofficial: '示意性仿真 · 非官方', changed: '我改了：',
-      caption: '{when}，{place}（{design}）：每车多等 {delay}，{queued} 辆车在排队。{alt}你觉得哪种设计更好？自己换着试 👉 {url}',
-      captionAlt: '同一批车换成{name}：每车多等 {delay}。',
-      short: '{place}：每车多等 {delay}{alt}。换个设计自己试试：', shortAlt: '，换成{name}只要 {delay}',
+      // {placeholders} are filled in the browser (portal/static/share.js); every text works for any place
+      title: '分享这一刻', to: '发到', making: '正在生成…', more: '更多',
+      copy: '复制链接', copied: '已复制', copyText: '复制配文', textCopied: '配文已复制', edit: '配文可以改',
+      shareImage: '分享图片', saveImage: '保存图片', system: '用系统分享…', postTo: '发到{app}',
+      longPress: '长按图片保存，再发给朋友',
+      done: { image: '配文已复制：在{app}里选这张图，粘贴配文。', saved: '图片已保存，配文已复制：去{app}发布吧。', longPress: '长按上面的图片保存；配文已复制，去{app}发布吧。', link: '已在新窗口打开{app}。' },
+      // the card
+      now: '现在', swap: '同一批车换成', at: '{time} 这一刻', label: '示意仿真 · 同一批车 · {time}', average: '高峰平均',
+      tryIt: '换个设计，自己试试 →', search: '搜索「环岛实验室」，自己换个设计试试', scan: '扫码打开这一刻',
+      rush: { AM: '早高峰', PM: '晚高峰' }, sec: '约 {n} 秒', min: '约 {n} 分钟',
+      // the takeaway ({A}/{B}: designs; {a}/{b}: rounded waits; {d}: rounded difference; {n}: cars in line)
+      head: { better: '同一批车换成{B}，每车少等{d}', worse: '同一批车换成{B}，每车反而多等{d}', same: '换成{B}，差别不大', alone: '每车多等{a}，{n} 辆车在排队' },
+      cmp: { diff: '同一批车，{A}每车多等{a}，换成{B}{b}。', same: '同一批车，{A}和{B}都是每车多等{a}左右，差别不大。', alone: '{A}：每车多等{a}，{n} 辆车在排队。' },
+      // in the sender's voice, per destination
+      caption: {
+        wechat: '有人把{place}做成了能动的模拟器。{time}这一刻：{cmp}跟你平时走的时候像吗？（模拟示意，不是实测）{url}',
+        xhs: '{place}，换个设计会怎样？\n\n{question}拿{time}的车流跑了一下：{cmp}\n走过这个路口的人，你平时看到的也差不多吗？\n\n模拟示意，不是实测。想自己换个设计试试，搜索「环岛实验室」。\n{tags}',
+        weibo: '{question}拿{time}的车流做了个模拟对比：{cmp}模拟示意，不是实测。{url}',
+        link: '{question}{place}，{time}：{cmp}模拟示意，不是实测。自己试试：{url}',
+      },
+      apps: { wechat: '微信', xhs: '小红书', weibo: '微博', x: 'X', whatsapp: 'WhatsApp', telegram: 'Telegram', facebook: 'Facebook', instagram: 'Instagram', reddit: 'Reddit', threads: 'Threads', bluesky: 'Bluesky', linkedin: 'LinkedIn', other: '其他' },
+      // whoever opens the link
+      tryAlt: '换成{B}看看 →',
     },
     explore: {
       title: '找你家附近的环岛', placeholder: '输入 ZIP（如 98033）或城市（如 贝尔维尤）', go: '搜索',
@@ -74,19 +88,34 @@ export const STR = {
     sections: { question: 'The question here', verdict: 'Verdict in one line', designs: 'The four designs compared', numbers: 'Where the numbers come from', faq: 'Questions', nearby: 'Roundabouts nearby', cta: 'Want to see the one near you?' },
     th: { design: 'Design', delay: 'Extra wait per car', worst: 'Worst approach', queue: 'Avg. peak queue', calls: 'Close calls/h' },
     am: 'Morning rush', pm: 'Evening rush', sec: 's', cars: 'cars',
-    disclaimer: 'An illustrative simulation with partly synthetic data. Not an engineering study; not affiliated with WSDOT or the city.',
+    disclaimer: 'An illustrative simulation with partly synthetic data. Not an engineering study; not affiliated with any transportation agency or city.',
     updated: (d, v) => `Updated ${d} · model version ${v}`,
     footer: { method: 'Method & data', about: 'About', privacy: 'Privacy', osm: 'Road network and roundabout catalog © OpenStreetMap contributors (ODbL)' },
     shareSheet: {
-      title: 'Share this moment', link: 'Link', copy: 'Copy link', copied: 'Copied', copyText: 'Copy text', textCopied: 'Text copied', saved: 'Image saved and the text copied.', system: 'More…', card: 'Result card', making: 'Making the card…',
-      withQr: 'QR code on the card', shareImage: 'Share image', saveImage: 'Save image', saveHint: 'Press and hold the image to save it', download: 'Download image',
-      scan: 'Scan to open this scene', typeable: 'Open in a browser', tryIt: 'Switch the design, try it yourself',
-      // {placeholders} are filled in the browser (portal/static/share.js)
-      imageApp: 'Image ready and the text is copied: open {app}, pick the image, paste the text.', imageAppLong: 'Press and hold the image to save it; the text is copied. Then post it in {app}.',
-      waits: 'extra per car', queued: '{n} cars in line', swap: 'Same cars with', unofficial: 'Illustrative simulation · unofficial', changed: 'I changed: ',
-      caption: '{when} at {place} ({design}): {delay} extra per car, {queued} cars in line. {alt}Which design would you pick? Try it yourself 👉 {url}',
-      captionAlt: 'Same cars with {name}: {delay}. ',
-      short: '{place}: {delay} extra per car{alt}. Switch the design and see for yourself:', shortAlt: ', {delay} with {name}',
+      // {placeholders} are filled in the browser (portal/static/share.js); every text works for any place
+      title: 'Share this moment', to: 'Post to', making: 'Making the card…', more: 'More',
+      copy: 'Copy link', copied: 'Copied', copyText: 'Copy text', textCopied: 'Text copied', edit: 'You can edit the text',
+      shareImage: 'Share image', saveImage: 'Save image', system: 'Share…', postTo: 'Post to {app}',
+      longPress: 'Press and hold the image to save it, then send it',
+      done: { image: 'Text copied: pick this image in {app} and paste the text.', saved: 'Image saved and text copied: post it in {app}.', longPress: 'Press and hold the image to save it; the text is copied. Then post it in {app}.', link: 'Opened {app} in a new tab.' },
+      // the card
+      now: 'Now', swap: 'Same cars with', at: 'At {time}', label: 'Illustrative simulation · same cars · {time}', average: 'Rush-hour average',
+      tryIt: 'Switch the design, try it yourself →', search: 'Search "Roundabout Lab" and try another design', scan: 'Scan to open this moment',
+      rush: { AM: 'morning rush', PM: 'evening rush' }, sec: '~{n} s', min: '~{n} min',
+      // the takeaway ({A}/{B}: designs; {a}/{b}: rounded waits; {d}: rounded difference; {n}: cars in line)
+      head: { better: 'Same cars with {B}: {d} less wait per car', worse: 'Same cars with {B}: {d} more wait per car', same: '{B} would barely change it', alone: '{a} extra per car, {n} cars in line' },
+      cmp: { diff: 'Same cars: {a} extra per car with {A}, {b} with {B}.', same: 'Same cars: about {a} extra per car with {A} or {B}.', alone: '{A}: {a} extra per car, {n} cars in line.' },
+      // in the sender's voice, per destination
+      caption: {
+        x: '{question} {place}, {time}. {cmp} Sim, not a study. Flip it yourself: {url}',
+        reddit: '{place} at {time} in a traffic simulator. {cmp}',
+        chat: 'Someone built a live simulation of {place} 😅 {question} {cmp} Does that match what you see there? {url}',
+        instagram: '{place}, {time}. {cmp} Illustrative simulation, not a traffic study. Try it yourself: {typeable}\n{tags}',
+        link: '{question} {place}, {time}. {cmp} Illustrative simulation, not a study: {url}',
+      },
+      apps: { wechat: 'WeChat', xhs: 'Xiaohongshu', weibo: 'Weibo', x: 'X', whatsapp: 'WhatsApp', telegram: 'Telegram', facebook: 'Facebook', instagram: 'Instagram', reddit: 'Reddit', threads: 'Threads', bluesky: 'Bluesky', linkedin: 'LinkedIn', other: 'Other' },
+      // whoever opens the link
+      tryAlt: 'Try {B} →',
     },
     explore: {
       title: 'Find a roundabout near you', placeholder: 'ZIP (e.g. 98033) or city (e.g. Bellevue)', go: 'Search',

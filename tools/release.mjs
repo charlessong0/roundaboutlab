@@ -1,5 +1,5 @@
 // Cut an immutable release of the sim app for the portal (docs/architecture.md, §6):
-//   .cache/releases/<rel>/app/       the app as committed (engine + Kirkland scenario), with fresh snapshots
+//   .cache/releases/<rel>/app/       the app as committed (engine + every live place pack), with fresh snapshots
 //   .cache/releases/<rel>/metrics/   per-pack, per-period, per-design numbers from full-period runs; for a pack with a
 //                                    page (manifest "page"), also what each of its named scenes shows on screen
 //   A pack names its frame inside the app (manifest "frame", default index.html) and the tool that makes its
@@ -26,30 +26,38 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
 
 // ---------------------------------------------------------------- metrics worker
 if (!isMainThread && workerData.kind === 'scene') {
-  // a page's named scene: run its world with the page's seed to the scene's clock and record what the screen shows
-  // (per-approach line and wait, cars in line, the I-405 on-ramp line, and the ride's total time when it follows a car)
-  const { dir, name, s, seed, drop } = workerData;
-  const { buildScenario, DEFAULT_OPTS } = await import(pathToFileURL(path.join(dir, 'sim/src/corridor.js')));
+  // a page's named scene: run its world with the pack's seed to the scene's clock and record what the screen shows
+  // (per-approach line and wait, cars in line, the pack's extra queue tags, and the ride's total time when it follows a
+  // car); the same counting as tools/page.mjs and the frame
+  const { dir, pk, name, s } = workerData;
+  const { loadPackNode } = await import(pathToFileURL(path.join(dir, 'sim/src/packs.js')));
   const { Sim, makeArrivalsOD, toSec } = await import(pathToFileURL(path.join(dir, 'sim/src/sim.js')));
-  const sc = buildScenario(s.design, { ...DEFAULT_OPTS });
-  for (const k of drop) delete sc.gates[k];
-  const sim = new Sim(sc, { period: s.period, demand: 1, badShare: 0.1, divert: true, arrivals: makeArrivalsOD(s.period, 1, seed) });
+  const pack = await loadPackNode(pk, dir), C = pack.config;
+  const sc = pack.buildScenario(s.design, { ...pack.defaultOpts });
+  for (const k of s.variant ? C.variants[s.variant]?.drop || [] : []) delete sc.gates[k];
+  const sim = new Sim(sc, { period: s.period, demand: 1, badShare: 0.1, divert: true, arrivals: makeArrivalsOD(s.period, 1, C.seed, pack.demand) });
   const T = toSec(s.t);
   while (sim.t < T) sim.step();
   const ov = sim.overall();
-  // the I-405 NB on-ramp line as the frame counts it: cars slower than 3 m/s on road that leads only to NBon
-  const memo = new Map();
-  const only = (g) => { if (memo.has(g.id)) return memo.get(g.id); memo.set(g.id, true); const r = g.next.length ? g.next.every((n) => only(sc.segs[n])) : g.sink === 'NBon'; memo.set(g.id, r); return r; };
-  const nbSegs = sc.segs.filter((g) => !g.dead && (g.kind === 'exit' || g.kind === 'exitc' || g.kind === 'ramp') && only(g));
-  const nbOnQ = nbSegs.reduce((n, g) => n + g.vehicles.filter((v) => v.v < 3).length, 0);
-  const out = { name, t: T, delay: ov.delay, totalQ: ov.totalQ, nbOnQ, legs: Object.fromEntries(Object.entries(ov.live).map(([k, a]) => [k, { q: a.queue, d: a.delay }])), ride: null };
+  // each queue tag's line as the frame counts it: cars slower than 3 m/s on road that leads only to the tag's sink;
+  // nbOnQ is the first tag's (the name is historical: Kirkland's first tag is its I-405 on-ramp)
+  const tagSegs = {};
+  for (const qt of pack.view.queueTags || []) {
+    const memo = new Map();
+    const only = (g) => { if (memo.has(g.id)) return memo.get(g.id); memo.set(g.id, true); const r = g.next.length ? g.next.every((n) => only(sc.segs[n])) : g.sink === qt.sink; memo.set(g.id, r); return r; };
+    tagSegs[qt.id] = sc.segs.filter((g) => !g.dead && (g.kind === 'exit' || g.kind === 'exitc' || g.kind === 'ramp') && only(g));
+  }
+  const tagQ = Object.fromEntries(Object.entries(tagSegs).map(([k, segs]) => [k, segs.reduce((n, g) => n + g.vehicles.filter((v) => v.v < 3).length, 0)]));
+  const firstTag = (pack.view.queueTags || [])[0]?.id;
+  const out = { name, t: T, delay: ov.delay, totalQ: ov.totalQ, nbOnQ: firstTag ? tagQ[firstTag] : 0, legs: Object.fromEntries(Object.entries(ov.live).map(([k, a]) => [k, { q: a.queue, d: a.delay }])), ride: null };
+  if (Object.keys(tagQ).length > 1 || (firstTag && firstTag !== 'NBonQ')) out.tags = tagQ;
   // the car a scene follows, picked as the frame picks it, and how long its whole trip takes
   const f = s.follow;
   if (f && typeof f === 'object') {
     let id = null;
-    if (f.leg === 'NBonQ') {
+    if (tagSegs[f.leg]) {
       const rest = (v) => { let d = -v.s; for (let k = v.ri; k < v.route.length; k++) d += sc.segs[v.route[k]].len; return d; };
-      id = nbSegs.flatMap((g) => g.vehicles).filter((v) => v.v < 3).sort((a, b) => rest(b) - rest(a))[0]?.id ?? null;
+      id = tagSegs[f.leg].flatMap((g) => g.vehicles).filter((v) => v.v < 3).sort((a, b) => rest(b) - rest(a))[0]?.id ?? null;
     } else {
       const ord = (v) => v.ri * 1000 + v.s;
       const cand = sim.vehicles.filter((v) => v.leg === f.leg && v.tEnter == null).sort((a, b) => ord(b) - ord(a));
@@ -66,12 +74,13 @@ if (!isMainThread && workerData.kind === 'scene') {
   process.exit(0);
 }
 if (!isMainThread) {
-  const { dir, id, period, opts, seed, drop = [], variant = null } = workerData;
-  const { buildScenario, DEFAULT_OPTS } = await import(pathToFileURL(path.join(dir, 'sim/src/corridor.js')));
+  const { dir, pk, id, period, opts, seed, drop = [], variant = null } = workerData;
+  const { loadPackNode } = await import(pathToFileURL(path.join(dir, 'sim/src/packs.js')));
   const { Sim, makeArrivalsOD } = await import(pathToFileURL(path.join(dir, 'sim/src/sim.js')));
-  const sc = buildScenario(id, { ...DEFAULT_OPTS });
-  for (const k of drop) delete sc.gates[k]; // cause runs: switch off an assumed boundary (120th signal, on-ramp jam)
-  const sim = new Sim(sc, { period, demand: opts.demand, badShare: opts.badShare, divert: true, arrivals: makeArrivalsOD(period, opts.demand, seed) });
+  const pack = await loadPackNode(pk, dir);
+  const sc = pack.buildScenario(id, { ...pack.defaultOpts });
+  for (const k of drop) delete sc.gates[k]; // cause runs: switch off an assumed boundary (manifest causeRuns)
+  const sim = new Sim(sc, { period, demand: opts.demand, badShare: opts.badShare, divert: true, arrivals: makeArrivalsOD(period, opts.demand, seed, pack.demand) });
   const res = sim.runToEnd();
   const legs = Object.fromEntries(Object.entries(res.approaches).map(([k, a]) => [k, Math.max(a.peakDelay, a.delayInclUnserved)]));
   parentPort.postMessage({ id, period, variant, delay: res.total.delay, queueAvg: res.totalQueue.avg, callsPerHour: res.safety.perHour, peakHour: res.peakHour, legs });
@@ -101,11 +110,11 @@ if (dirty) {
 } else {
   execSync(`git archive HEAD sim ${snapTools.join(' ')} | tar -x -C "${SRC}"`, { cwd: ROOT, shell: '/bin/zsh' });
 }
-// 2. snapshots for this exact engine, made by each pack's own tool
-for (const tool of snapTools) execFileSync(process.execPath, [tool], { cwd: SRC, stdio: ['ignore', 'ignore', 'inherit'] });
+// 2. snapshots for this exact engine, made by each pack's own tool (sim/snap/ for Kirkland, sim/snap/<id>/ for others)
+for (const pk of packs) execFileSync(process.execPath, [MAN[pk].snapshotTool || 'tools/snapshots.mjs', '--pack', pk], { cwd: SRC, stdio: ['ignore', 'ignore', 'inherit'] });
 fs.cpSync(path.join(SRC, 'sim'), path.join(OUT, 'app'), { recursive: true });
 const countSnaps = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? countSnaps(path.join(d, e.name)) : e.name.endsWith('.json') ? 1 : 0), 0) : 0);
-console.log(`app: ${countSnaps(path.join(OUT, 'app/snap'))} snapshots (${snapTools.join(', ')})`);
+console.log(`app: ${countSnaps(path.join(OUT, 'app/snap'))} snapshots (${packs.join(', ')})`);
 
 // 3. metrics per pack (full-period runs, in parallel)
 fs.mkdirSync(path.join(OUT, 'metrics'), { recursive: true });
@@ -123,13 +132,33 @@ const runAll = async (jobs, onMessage) => {
   });
   await Promise.all(Array.from({ length: Math.max(1, Math.min(jobs.length, os.cpus().length - 2)) }, lane));
 };
+// Numbers depend only on the simulation (engine and place packs) and a pack's metric inputs (manifest designs, periods,
+// runs, cause runs, the page's named scenes). When none of them changed since the last published release, its numbers
+// carry over, so a release for a rendering or page change takes minutes; otherwise every run is made fresh. --fresh
+// always runs them. (Snapshots and posters are always made fresh.)
+const SIM_PATHS = ['sim/src', ':(exclude)sim/src/render.js', ':(exclude)sim/src/gestures.js', 'sim/packs', 'sim/config.js'];
+const gitq = (a) => { try { return execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return null; } };
+const metricInputs = (rev, pk) => {
+  const src = gitq(['show', `${rev}:packs/${pk}/manifest.json`]);
+  if (!src) return null;
+  const m = JSON.parse(src), page = m.page ? gitq(['show', `${rev}:packs/${pk}/${m.page}`]) : null;
+  return JSON.stringify([m.designs?.map((d) => d.id), m.periods, m.metricsRun, m.causeRuns, page && JSON.parse(page).scenes]);
+};
+const lastPub = (() => { try { const r = JSON.parse(fs.readFileSync(path.join(ROOT, 'portal/releases.json'), 'utf8')).releases; return r[r.length - 1]; } catch { return null; } })();
+const carryFrom = (pk) => {
+  if (dirty || args.has('--fresh') || !lastPub) return null;
+  const f = path.join(ROOT, '.cache/releases', lastPub.rel, 'metrics', `${pk}.json`);
+  if (!fs.existsSync(f) || gitq(['diff', '--quiet', lastPub.commit, 'HEAD', '--', ...SIM_PATHS]) === null) return null;
+  const a = metricInputs(lastPub.commit, pk);
+  return a && a === metricInputs('HEAD', pk) ? f : null;
+};
 for (const pk of packs) {
   const man = MAN[pk];
   // every number is the average over metricsRun.seeds (one seed swings a design's evening average by ±20%)
   const seeds = man.metricsRun.seeds || [man.metricsRun.seed];
-  const jobs = man.periods.flatMap((period) => man.designs.flatMap((d) => seeds.map((seed) => ({ dir: SRC, id: d.id, period, opts: man.metricsRun, seed }))));
+  const jobs = man.periods.flatMap((period) => man.designs.flatMap((d) => seeds.map((seed) => ({ dir: SRC, pk, id: d.id, period, opts: man.metricsRun, seed }))));
   // optional "what causes the queue" runs: the same design with assumed boundaries switched off (manifest causeRuns)
-  for (const [period, cr] of Object.entries(man.causeRuns || {})) for (const id of cr.designs) for (const [variant, drop] of Object.entries(cr.variants)) for (const seed of seeds) jobs.push({ dir: SRC, id, period, opts: man.metricsRun, seed, drop, variant });
+  for (const [period, cr] of Object.entries(man.causeRuns || {})) for (const id of cr.designs) for (const [variant, drop] of Object.entries(cr.variants)) for (const seed of seeds) jobs.push({ dir: SRC, pk, id, period, opts: man.metricsRun, seed, drop, variant });
   const raw = new Map(); // "period|id|variant" -> per-seed results
   const mean = (rs) => {
     const avg = (f) => rs.reduce((a, r) => a + f(r), 0) / rs.length;
@@ -137,23 +166,26 @@ for (const pk of packs) {
     const worstLeg = Object.keys(legs).reduce((a, b) => (legs[b] > legs[a] ? b : a));
     return { id: rs[0].id, period: rs[0].period, delay: Math.round(avg((r) => r.delay)), worstLeg, worstDelay: legs[worstLeg], queueAvg: Math.round(avg((r) => r.queueAvg)), callsPerHour: Math.round(avg((r) => r.callsPerHour)), peakHour: rs[0].peakHour, legs, seeds: rs.length, delayBySeed: rs.map((r) => Math.round(r.delay)) };
   };
-  const reused = metricsFrom && path.join(ROOT, '.cache/releases', metricsFrom, 'metrics', `${pk}.json`);
-  if (reused) { if (!dirty) throw new Error('--metrics-from is for --dirty test releases only'); console.log(`metrics ${pk}: taken from ${metricsFrom}`); }
+  const reused = (metricsFrom && fs.existsSync(path.join(ROOT, '.cache/releases', metricsFrom, 'metrics', `${pk}.json`)) && path.join(ROOT, '.cache/releases', metricsFrom, 'metrics', `${pk}.json`)) || carryFrom(pk); // a pack the earlier release lacks runs here
+  if (metricsFrom && !dirty) throw new Error('--metrics-from is for --dirty test releases only');
+  const carried = reused && !metricsFrom;
+  if (reused) console.log(carried ? `metrics ${pk}: carried over from ${lastPub.rel} (simulation and metric inputs unchanged since ${lastPub.commit})` : `metrics ${pk}: taken from ${metricsFrom}`);
   else await runAll(jobs, (m) => { const k = `${m.period}|${m.id}|${m.variant || ''}`; raw.set(k, [...(raw.get(k) || []), m]); });
-  const out = reused ? (({ scene, sceneSeed, ...m }) => m)(JSON.parse(fs.readFileSync(reused, 'utf8'))) : {};
+  // a carried-over release keeps its scene runs too (they depend on the same things); --metrics-from re-runs them
+  const out = reused ? (carried ? JSON.parse(fs.readFileSync(reused, 'utf8')) : (({ scene, sceneSeed, ...m }) => m)(JSON.parse(fs.readFileSync(reused, 'utf8')))) : {};
   for (const [k, rs] of raw) {
     const [period, id, variant] = k.split('|'), m = mean(rs);
     if (variant) (((out.cause ||= {})[period] ||= {})[id] ||= {})[variant] = m; else (out[period] ||= {})[id] = m;
   }
   // a page's named scenes (manifest "page": scenes { name: { design, variant?, period, t, follow? } }), run with the seed
-  // the frame shows (its config.js SEED), so the page can quote what the screen shows when a scene opens
-  if (man.page) {
+  // the frame shows (the pack's config.seed), so the page can quote what the screen shows when a scene opens
+  if (man.page && !carried) {
     const page = JSON.parse(fs.readFileSync(path.join(ROOT, 'packs', pk, man.page), 'utf8'));
-    const cfg = await import(pathToFileURL(path.join(SRC, man.appDir || 'sim', path.dirname(man.frame || 'index.html'), 'config.js')));
-    const drops = (v) => (v ? cfg.VARIANTS?.[v]?.drop || [] : []);
-    out.sceneSeed = cfg.SEED; out.scene = {};
-    await runAll(Object.entries(page.scenes || {}).map(([name, s]) => ({ kind: 'scene', dir: SRC, name, s, seed: cfg.SEED, drop: drops(s.variant) })), (m) => { out.scene[m.name] = m; });
-    console.log(`scenes ${pk} (seed ${cfg.SEED}): ${Object.values(out.scene).map((x) => `${x.name} ${Math.round(x.delay)}s/${x.totalQ}q${x.ride ? ` ride ${Math.round(x.ride.total)}s` : ''}`).join(' · ')}`);
+    const { loadPackNode } = await import(pathToFileURL(path.join(SRC, 'sim/src/packs.js')));
+    const seed = (await loadPackNode(pk, SRC)).config.seed;
+    out.sceneSeed = seed; out.scene = {};
+    await runAll(Object.entries(page.scenes || {}).map(([name, s]) => ({ kind: 'scene', dir: SRC, pk, name, s })), (m) => { out.scene[m.name] = m; });
+    console.log(`scenes ${pk} (seed ${seed}): ${Object.values(out.scene).map((x) => `${x.name} ${Math.round(x.delay)}s/${x.totalQ}q${x.ride ? ` ride ${Math.round(x.ride.total)}s` : ''}`).join(' · ')}`);
   }
   fs.writeFileSync(path.join(OUT, 'metrics', `${pk}.json`), JSON.stringify(out, null, 1));
   console.log(`metrics ${pk}: ${man.periods.map((p) => `${p} ${Object.entries(out[p] || {}).map(([k, v]) => `${k}=${v.delay}s`).join(' ')}`).join(' | ')}`);
@@ -191,7 +223,7 @@ if (!args.has('--no-media')) {
       const ctx = await browser.newContext({ viewport: { width: s.w, height: s.h }, deviceScaleFactor: s.dpr });
       await ctx.addInitScript((l) => { localStorage.setItem('lang', l); localStorage.setItem('onb1', '1'); }, lang);
       const tab = await ctx.newPage();
-      await tab.goto(`http://127.0.0.1:${port}/${frame}?lang=${lang}`, { waitUntil: 'load' });
+      await tab.goto(`http://127.0.0.1:${port}/${frame}?lang=${lang}&pack=${pk}`, { waitUntil: 'load' });
       await tab.waitForFunction(() => window.app?.status?.().ready === true, null, { timeout: 60000 });
       // the scenario card as the page sets it up on "ready" (folded: only the banner and the count show)
       if (page) await tab.evaluate((items) => window.app.story?.(items), [{ id: 'hero', q: page.hero.question[lang], banner: page.hero.banner?.[lang] }, ...page.cards.map((c) => ({ id: c.id, q: c.q[lang] }))]);

@@ -1,154 +1,190 @@
-// The share sheet (docs/architecture.md): opening it makes a result card of this moment at once (the frame,
-// the wait, the same cars in another design when the frame has it running), a ready-to-post caption, and one button
-// per app people post to. Image-first apps (WeChat, Xiaohongshu, Instagram) get the image through the system share
-// sheet on phones, or a saved image elsewhere, with the caption already copied; link apps get their own share page.
-const W = 1080, H = 1350;
+// The share sheet (docs/architecture.md). People forward a sentence they can repeat, so the card leads with a
+// takeaway: the claim the visitor just opened (while the screen still shows it), else what the same cars do in the
+// other design. Rounded numbers back it up as two bars. The sheet asks where it goes (not which logo), and the
+// destination sets the card's format (Xiaohongshu 3:4 without QR or link; WeChat with a QR code) and the caption's
+// voice. Everything comes from the place's own data (its designs, question, claims), so it works for any place.
+const W = 1080;
 let qrLoaded = null;
 const loadQr = (src) => (qrLoaded ||= new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }));
 const img = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
 const clock = (t) => { const h = Math.floor(t / 3600) % 24, m = Math.floor(t / 60) % 60; return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
-const mmss = (s, zh) => { const r = Math.round(s); return r >= 60 ? `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}` : `${r} ${zh ? '秒' : 's'}`; }; // as the sim prints waits
-const fill = (tpl, v) => tpl.replace(/\{(\w+)\}/g, (_, k) => (v[k] ?? ''));
+const toSec = (hhmm) => { const [h, m] = String(hhmm).split(':').map(Number); return h * 3600 + m * 60; };
+const fill = (tpl, v) => String(tpl).replace(/\{(\w+)\}/g, (_, k) => (v[k] ?? ''));
 const LEVEL = ['#34d399', '#fbbf24', '#fb923c', '#f43f5e'];
+// Chinese text: a space between Han characters and Latin letters or digits ("把 Kirkland 花生环岛", "5:40 PM 这一刻")
+const spaced = (s) => String(s).replace(/([\u3400-\u9fff])([A-Za-z0-9])/g, '$1 $2').replace(/([A-Za-z0-9%])([\u3400-\u9fff])/g, '$1 $2');
+const levelOf = (d) => (d < 15 ? 0 : d < 35 ? 1 : d < 80 ? 2 : 3);
 
-// where people post, per language: 'img' apps take the card, the others a link (u = url, x = short text)
-const APPS = {
-  wechat: { name: { zh: '微信', en: 'WeChat' }, bg: '#07c160', g: '微', img: true },
-  xhs: { name: { zh: '小红书', en: 'Xiaohongshu' }, bg: '#ff2442', g: '红', img: true },
-  weibo: { name: { zh: '微博', en: 'Weibo' }, bg: '#e6162d', g: '博', link: (u, x) => `https://service.weibo.com/share/share.php?url=${u}&title=${x}` },
-  x: { name: { zh: 'X', en: 'X' }, bg: '#000', g: '𝕏', link: (u, x) => `https://x.com/intent/post?text=${x}&url=${u}` },
-  facebook: { name: { zh: 'Facebook', en: 'Facebook' }, bg: '#1877f2', g: 'f', link: (u) => `https://www.facebook.com/sharer/sharer.php?u=${u}` },
-  reddit: { name: { zh: 'Reddit', en: 'Reddit' }, bg: '#ff4500', g: 'r/', link: (u, x) => `https://www.reddit.com/submit?url=${u}&title=${x}` },
-  whatsapp: { name: { zh: 'WhatsApp', en: 'WhatsApp' }, bg: '#25d366', g: '✆', link: (u, x) => `https://wa.me/?text=${x}%20${u}` },
-  threads: { name: { zh: 'Threads', en: 'Threads' }, bg: '#101010', g: '@', link: (u, x) => `https://www.threads.net/intent/post?text=${x}%20${u}` },
-  bluesky: { name: { zh: 'Bluesky', en: 'Bluesky' }, bg: '#1185fe', g: '🦋', link: (u, x) => `https://bsky.app/intent/compose?text=${x}%20${u}` },
-  linkedin: { name: { zh: 'LinkedIn', en: 'LinkedIn' }, bg: '#0a66c2', g: 'in', link: (u) => `https://www.linkedin.com/sharing/share-offsite/?url=${u}` },
-  telegram: { name: { zh: 'Telegram', en: 'Telegram' }, bg: '#229ed9', g: '➤', link: (u, x) => `https://t.me/share/url?url=${u}&text=${x}` },
-  instagram: { name: { zh: 'Instagram', en: 'Instagram' }, bg: 'linear-gradient(45deg,#f09433,#dc2743 50%,#bc1888)', g: '◎', img: true },
+// waits as people say them: "约 45 秒", "约 2.5 分钟", "~2½ min" (the screen shows the exact m:ss)
+function approx(sec, SS, zh) {
+  const s = Math.max(0, sec);
+  if (s < 55) return fill(SS.sec, { n: Math.max(5, Math.round(s / 5) * 5) });
+  const m = Math.round(s / 30) / 2;
+  return fill(SS.min, { n: zh ? String(m) : String(m).replace(/\.5$/, '½') });
+}
+
+// where it goes: what the card looks like there, and how it gets there
+//   img: the card goes as an image (system share sheet on phones, else saved); link: the app's own share page
+const DEST = {
+  wechat: { bg: '#07c160', g: '微', img: true, qr: true },
+  xhs: { bg: '#ff2442', g: '红', img: true, ratio: 4 / 3, cta: 'search' },
+  weibo: { bg: '#e6162d', g: '博', link: (u, x) => `https://service.weibo.com/share/share.php?url=${u}&title=${x}` },
+  x: { bg: '#000', g: '𝕏', cap: 'x', link: (u, x) => `https://x.com/intent/post?text=${x}&url=${u}` },
+  reddit: { bg: '#ff4500', g: 'r/', cap: 'reddit', link: (u, x) => `https://www.reddit.com/submit?url=${u}&title=${x}` },
+  facebook: { bg: '#1877f2', g: 'f', cap: 'chat', link: (u) => `https://www.facebook.com/sharer/sharer.php?u=${u}` },
+  whatsapp: { bg: '#25d366', g: '✆', cap: 'chat', link: (u, x) => `https://wa.me/?text=${x}`, urlInText: true },
+  instagram: { bg: 'linear-gradient(45deg,#f09433,#dc2743 50%,#bc1888)', g: '◎', img: true, cap: 'instagram' },
+  threads: { bg: '#101010', g: '@', cap: 'x', link: (u, x) => `https://www.threads.net/intent/post?text=${x}`, urlInText: true },
+  bluesky: { bg: '#1185fe', g: '🦋', cap: 'x', link: (u, x) => `https://bsky.app/intent/compose?text=${x}`, urlInText: true },
+  linkedin: { bg: '#0a66c2', g: 'in', cap: 'link', link: (u) => `https://www.linkedin.com/sharing/share-offsite/?url=${u}` },
+  telegram: { bg: '#229ed9', g: '➤', cap: 'link', link: (u, x) => `https://t.me/share/url?url=${u}&text=${x}` },
+  other: { bg: '#2a313c', g: '⋯', img: true, sys: true, cap: 'link' },
 };
-const ORDER = { zh: ['wechat', 'xhs', 'weibo', 'x', 'whatsapp', 'telegram', 'facebook', 'instagram'], en: ['x', 'facebook', 'reddit', 'whatsapp', 'instagram', 'threads', 'bluesky', 'linkedin'] };
+// the first row per language; the rest behind "more"
+const ROW = { zh: ['wechat', 'xhs', 'weibo', 'other'], en: ['x', 'reddit', 'facebook', 'whatsapp', 'other'] };
+const MORE = { zh: ['x', 'whatsapp', 'telegram', 'facebook', 'instagram'], en: ['instagram', 'threads', 'bluesky', 'linkedin', 'telegram'] };
+// which caption voice a destination gets in each language
+const capKey = (k, zh) => (zh ? ({ wechat: 'wechat', xhs: 'xhs', weibo: 'weibo' }[k] || 'link') : DEST[k].cap || 'link');
 
-// a design's name as its card in the frame shows it (title, subtitle)
-const labelOf = (doc, id) => { const c = doc.querySelector(`.dcard[data-id="${id}"]`); const pick = (sel) => { const e = c?.querySelector(sel); return (e?.querySelector('.long') || e)?.textContent?.trim() || ''; }; return { t: pick('.dt') || id, s: pick('.ds') }; };
-// of the other designs the frame has running at this clock, the one whose wait differs most (any, if forced)
-function pickAlt(win, ids, st, ov, any) {
-  let alt = null;
-  try {
-    for (const x of win.app.live(ids.map((design) => ({ design, variant: st.variant || null })))) {
-      if (!x) continue;
-      const diff = Math.abs(x.delay - ov.delay);
-      if ((any || diff >= Math.max(20, 0.25 * Math.max(x.delay, ov.delay))) && (!alt || diff > Math.abs(alt.delay - ov.delay))) alt = x;
-    }
-  } catch {}
-  return alt;
+// a design's name as the frame's card shows it
+const labelOf = (doc, id) => { const c = doc.querySelector(`.dcard[data-id="${id}"]`); const e = c?.querySelector('.dt'); return ((e?.querySelector('.long') || e)?.textContent || id).trim(); };
+
+// the design to compare with: today's if this is another one, else the one before it, else the next one
+function altFor(design, pg, ids) {
+  const kinds = Object.fromEntries((pg?.designs || []).map((d) => [d.id, d.kind]));
+  const others = ids.filter((id) => id !== design);
+  return (kinds[design] !== 'current' && others.find((id) => kinds[id] === 'current')) || others.find((id) => kinds[id] === 'past') || others[0] || null;
 }
 
-// what is on screen now, in words and numbers
-function moment(win, doc, S) {
-  const zh = S.lang === 'zh', SS = S.share;
+// what is on screen now
+function moment(win, doc, S, pg, storyId) {
   const st = win.app.status(), ov = win.app.overall ? win.app.overall() : win.app.debug().sim.overall(), scene = win.app.getScene();
-  const cur = labelOf(doc, st.design);
-  // the same cars in another design at this clock, if the frame is running it (all of them on wide screens)
-  const ids = [...doc.querySelectorAll('.dcard')].map((c) => c.dataset.id).filter((id) => id && id !== st.design);
-  const alt = win.app.live ? pickAlt(win, ids, st, ov, false) : null;
-  const last = scene.log?.[scene.log.length - 1] || scene.base || {};
-  const tweaks = [
-    last.traffic ? (zh ? `车流 ${last.traffic > 0 ? '+' : ''}${last.traffic}%` : `traffic ${last.traffic > 0 ? '+' : ''}${last.traffic}%`) : null,
-    last.bad != null && Math.abs(last.bad - 0.1) > 0.001 ? (zh ? `问题司机 ${Math.round(last.bad * 100)}%` : `bad drivers ${Math.round(last.bad * 100)}%`) : null,
-    ...Object.keys(scene.opts || {}).filter((k) => scene.opts[k]).map((k) => doc.querySelector(`#fixes .chip[data-k="${k}"]`)?.textContent || k),
-    scene.crash?.length ? (zh ? '有事故' : 'crash staged') : null,
-  ].filter(Boolean);
-  const when = `${zh ? (st.period === 'AM' ? '早高峰' : '晚高峰') : st.period === 'AM' ? 'Morning rush' : 'Evening rush'} ${clock(st.t)}`;
-  return { zh, SS, st, ov, cur, ids, when, tweaks, alt: alt && { ...alt, name: labelOf(doc, alt.design) } };
+  const ids = [...doc.querySelectorAll('.dcard')].map((c) => c.dataset.id).filter(Boolean);
+  const SS = S.share, zh = S.lang === 'zh', rush = SS.rush[st.period];
+  const time = zh && rush ? `${rush} ${clock(st.t)}` : clock(st.t); // "晚高峰 5:40 PM", "5:40 PM"
+  // the claim the visitor opened, while the screen still shows its world: same design and "what if", no slider moved,
+  // no crash, within 20 minutes of its moment
+  const it = storyId && pg?.story?.find((x) => x.id === storyId), sc = it?.scene;
+  const claim = sc && sc.design === st.design && (sc.variant || null) === (st.variant || null) && sc.period === st.period && Math.abs(st.t - toSec(sc.t)) <= 1200
+    && !(scene.log || []).length && !(scene.crash || []).length ? { q: it.q, short: String(it.short || '').replace(/<[^>]+>/g, '') } : null;
+  return { st, ov, ids, zh, time, claim, cur: { id: st.design, name: labelOf(doc, st.design) }, alt: null, altId: altFor(st.design, pg, ids) };
 }
 
-// the card: the frame on top, the number big, the other design as a bar, the address (and a QR code) at the bottom
-async function makeCard({ win, doc, M, S, url, withQr, qrSrc }) {
-  const { zh, SS, ov, cur, when, tweaks, alt } = M;
+// the takeaway, the comparison sentence and the caption, for a destination
+function words(M, S, pg, dest, url) {
+  const SS = S.share, zh = M.zh;
+  const v = { A: M.cur.name, a: approx(M.ov.delay, SS, zh), n: M.ov.totalQ };
+  let kind = 'alone';
+  if (M.alt) {
+    Object.assign(v, { B: M.alt.name, b: approx(M.alt.delay, SS, zh), d: approx(Math.abs(M.alt.delay - M.ov.delay), SS, zh) });
+    const diff = M.alt.delay - M.ov.delay;
+    kind = Math.abs(diff) < Math.max(15, 0.15 * Math.max(M.alt.delay, M.ov.delay)) ? 'same' : diff < 0 ? 'better' : 'worse';
+  }
+  const z = zh ? spaced : (x) => x;
+  const head = z(M.claim?.q || fill(SS.head[kind], v));
+  const cmp = fill(SS.cmp[kind === 'alone' ? 'alone' : kind === 'same' ? 'same' : 'diff'], v);
+  const question = M.claim?.q || pg?.question || '';
+  const text = fill(SS.caption[capKey(dest, zh)], { place: S.place, time: M.time, cmp, question, url, typeable: S.typeable, tags: S.tags || '' });
+  // the URL is left as it is (a space inside it would break it)
+  const out = zh ? text.split(/(https?:\/\/\S+)/).map((x, i) => (i % 2 ? x : spaced(x))).join('') : text;
+  return { head, cmp, text: out.replace(/[ \t]{2,}/g, ' ').replace(/\s+$/, ''), kind };
+}
+
+// the card for a destination: place, takeaway, the junction, two bars, the label and the way in
+async function makeCard({ win, doc, M, S, dest, url, qrSrc }) {
+  const D = DEST[dest], SS = S.share, zh = M.zh, H = Math.round(W * (D.ratio || 5 / 4));
   win.app.frame?.(0); // A's frame draws on demand; B keeps its drawing buffer
-  const glCanvas = doc.querySelector('#stage canvas');
-  const shot = await img(glCanvas.toDataURL('image/jpeg', 0.92));
+  const shot = await img(doc.querySelector('#stage canvas').toDataURL('image/jpeg', 0.92));
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
   const font = (w, px) => `${w} ${px}px -apple-system, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif`;
   const text = (s, x, y, f, col, maxW) => { g.font = f; g.fillStyle = col; g.fillText(s, x, y, maxW); return g.measureText(s).width; };
-  const pad = 60, top = alt ? 700 : 820, right = withQr ? W - pad - 230 : W - pad; // right: where the QR column starts
+  // wrap by words (Latin) or characters (CJK), at most `max` lines, the last one ellipsed
+  const wrap = (s, f, maxW, max) => {
+    g.font = f;
+    const parts = /[㐀-鿿]/.test(s) ? [...s] : s.split(/(\s+)/);
+    const lines = []; let line = '';
+    // CJK punctuation never starts a line: it stays on the line before, a little over the width
+    for (const p of parts) { if (g.measureText(line + p).width > maxW && line.trim() && !/^[，。？！、；：）」』…”’,.?!;:)]/.test(p)) { lines.push(line.trim()); line = p.trimStart(); } else line += p; }
+    if (line.trim()) lines.push(line.trim());
+    if (lines.length > max) { lines.length = max; let x = lines[max - 1]; while (g.measureText(`${x}…`).width > maxW && x.length > 1) x = x.slice(0, -1); lines[max - 1] = `${x}…`; }
+    return lines;
+  };
+  const pad = 64;
   g.fillStyle = '#0a0c10'; g.fillRect(0, 0, W, H);
-  // the frame, cover-cropped: centred on a wide screen; a phone's tall frame from its top, where the far junction is
-  // (centring it shows only the road between the two)
-  const sr = shot.width / shot.height, dr = W / top, tall = shot.height > shot.width * 1.1;
+  // top: the place (people recognise their junction first), the brand small on the right
+  g.font = font(600, 26); const bw = g.measureText(S.brand).width;
+  text(S.brand, W - pad - bw, 76, font(600, 26), '#6b7686');
+  g.fillStyle = '#4b8dff'; g.beginPath(); g.arc(pad + 10, 66, 10, 0, Math.PI * 2); g.fill();
+  text(S.place, pad + 32, 78, font(800, 38), '#e8edf3', W - 2 * pad - bw - 60);
+  // the takeaway (the claim's question, or what the other design does), and the claim's answer under it
+  const hf = font(800, 64);
+  let y = 172;
+  for (const ln of wrap(words(M, S, null, dest, url).head, hf, W - 2 * pad, 3)) { text(ln, pad, y, hf, '#ffffff'); y += 78; }
+  if (M.claim?.short) {
+    y += 4;
+    text(SS.average, pad, y - 2, font(700, 20), '#6b7686'); y += 34;
+    for (const ln of wrap(M.zh ? spaced(M.claim.short) : M.claim.short, font(500, 30), W - 2 * pad, 2)) { text(ln, pad, y, font(500, 30), '#aab4c2'); y += 40; }
+  }
+  // the junction, as large as the rest allows
+  const barsH = M.alt ? 190 : 120, footH = D.qr ? 270 : 160, imgTop = y + 6, imgH = Math.max(300, H - imgTop - barsH - footH);
+  const tall = shot.height > shot.width * 1.1, dr = (W - pad) / imgH;
   let sw = shot.width, sh = shot.height, sx = 0, sy = 0;
-  if (sr > dr) { sw = sh * dr; sx = (shot.width - sw) / 2; } else { sh = sw / dr; sy = tall ? shot.height * 0.02 : (shot.height - sh) / 2; }
-  g.drawImage(shot, sx, sy, sw, sh, 0, 0, W, top);
-  let grad = g.createLinearGradient(0, 0, 0, 170); grad.addColorStop(0, 'rgba(10,12,16,.85)'); grad.addColorStop(1, 'rgba(10,12,16,0)');
-  g.fillStyle = grad; g.fillRect(0, 0, W, 170);
-  grad = g.createLinearGradient(0, top - 300, 0, top); grad.addColorStop(0, 'rgba(10,12,16,0)'); grad.addColorStop(1, 'rgba(10,12,16,1)');
-  g.fillStyle = grad; g.fillRect(0, top - 300, W, 300);
-  // brand
-  g.fillStyle = '#4b8dff'; g.beginPath(); g.arc(pad + 12, 70, 12, 0, Math.PI * 2); g.fill();
-  text(S.brand, pad + 36, 82, font(800, 36), '#ffffff');
-  // place and design
-  text(S.place, pad, top - 72, font(800, 54), '#ffffff', W - 2 * pad);
-  text(`${cur.t}${cur.s ? ` · ${cur.s}` : ''} · ${when}`, pad, top - 22, font(500, 32), '#b7c1ce', W - 2 * pad);
-  // the number
-  const col = LEVEL[ov.level] || LEVEL[1];
-  const big = alt ? 140 : 160, ny = top + (alt ? 190 : 210);
-  text(SS.waits, pad, top + 60, font(600, 34), '#aab4c2');
-  const nw = text(mmss(ov.delay, zh), pad - 4, ny, font(900, big), col);
-  text(fill(SS.queued, { n: ov.totalQ }), pad + nw + 34, ny - 10, font(600, 36), '#dfe6ee', W - pad * 2 - nw - 34);
-  const y = ny + 60;
-  if (alt) {
-    // the same cars in the other design, as two bars (clear of the QR column)
-    const max = Math.max(ov.delay, alt.delay, 1), barW = right - pad - 200;
+  if (shot.width / shot.height > dr) { sw = sh * dr; sx = (shot.width - sw) / 2; } else { sh = sw / dr; sy = tall ? shot.height * 0.02 : (shot.height - sh) / 2; }
+  g.save(); g.beginPath(); if (g.roundRect) g.roundRect(pad / 2, imgTop, W - pad, imgH, 22); else g.rect(pad / 2, imgTop, W - pad, imgH); g.clip();
+  g.drawImage(shot, sx, sy, sw, sh, pad / 2, imgTop, W - pad, imgH);
+  g.restore();
+  // the evidence: rounded waits as bars, at this moment
+  y = imgTop + imgH + 56;
+  const col = LEVEL[M.ov.level ?? levelOf(M.ov.delay)] || LEVEL[1];
+  if (M.alt) {
+    const max = Math.max(M.ov.delay, M.alt.delay, 1), barW = W - 2 * pad - 250;
     const bar = (lbl, v, colr, yy) => {
-      text(lbl, pad, yy, font(600, 30), '#dfe6ee', right - pad);
-      g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(pad, yy + 14, barW, 24);
-      g.fillStyle = colr; g.fillRect(pad, yy + 14, Math.max(12, (barW * v) / max), 24);
-      text(mmss(v, zh), pad + barW + 20, yy + 38, font(800, 34), colr);
+      text(lbl, pad, yy, font(600, 28), '#dfe6ee', barW);
+      g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(pad, yy + 14, barW, 22);
+      g.fillStyle = colr; g.fillRect(pad, yy + 14, Math.max(10, (barW * v) / max), 22);
+      text(approx(v, SS, zh), pad + barW + 22, yy + 36, font(800, 32), colr, 228);
     };
-    bar(`${zh ? '现在' : 'Now'} · ${cur.t}`, ov.delay, col, y);
-    bar(`${SS.swap} ${alt.name.t}`, alt.delay, LEVEL[alt.level] || LEVEL[1], y + 86);
-  } else if (tweaks.length) text(SS.changed + tweaks.join(' · '), pad, y, font(600, 30), '#8ab4ff', right - pad);
-  // the call to try it, the address, and the QR code
-  text(SS.tryIt, pad, H - 118, font(700, 36), '#ffffff', right - pad);
-  text(`${S.typeable} →`, pad, H - 70, font(800, 38), '#8ab4ff', right - pad);
-  text(SS.unofficial, pad, H - 30, font(400, 22), '#6b7686', right - pad);
-  if (withQr) {
+    bar(`${SS.now} · ${M.cur.name}`, M.ov.delay, col, y);
+    bar(`${SS.swap} ${M.alt.name}`, M.alt.delay, LEVEL[M.alt.level ?? levelOf(M.alt.delay)] || LEVEL[1], y + 82);
+  } else {
+    const nw = text(approx(M.ov.delay, SS, zh), pad, y + 34, font(900, 72), col);
+    text(`${M.ov.totalQ} ${zh ? '辆车在排队' : 'cars in line'}`, pad + nw + 28, y + 26, font(600, 30), '#dfe6ee', W - 2 * pad - nw - 28);
+  }
+  // the label (it travels with forwarded copies) and the way in for this destination
+  const right = D.qr ? W - pad - 236 : W - pad;
+  text(fill(SS.label, { time: M.time }), pad, H - 112, font(500, 24), '#8a94a3', right - pad);
+  if (D.cta === 'search') text(SS.search, pad, H - 62, font(700, 32), '#8ab4ff', right - pad);
+  else { text(SS.tryIt, pad, H - 68, font(700, 30), '#ffffff', right - pad); text(S.typeable, pad, H - 28, font(700, 28), '#8ab4ff', right - pad); }
+  if (D.qr) {
     await loadQr(qrSrc);
     const qr = window.qrcode(0, 'M'); qr.addData(url); qr.make();
-    const n = qr.getModuleCount(), cell = Math.max(2, Math.floor(200 / n)), q = cell * n, x0 = W - pad - q, y0 = H - pad - q - 4;
-    g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect?.(x0 - 14, y0 - 14, q + 28, q + 28, 14); if (!g.roundRect) g.rect(x0 - 14, y0 - 14, q + 28, q + 28); g.fill();
+    const n = qr.getModuleCount(), cell = Math.max(2, Math.floor(190 / n)), q = cell * n, x0 = W - pad - q, y0 = H - pad - q + 24;
+    g.fillStyle = '#ffffff'; g.fillRect(x0 - 12, y0 - 12, q + 24, q + 24);
     g.fillStyle = '#0a0c10';
     for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) g.fillRect(x0 + k * cell, y0 + r * cell, cell, cell);
-    g.textAlign = 'center'; text(SS.scan, x0 + q / 2, y0 - 26, font(500, 22), '#aab4c2'); g.textAlign = 'left';
+    g.textAlign = 'center'; text(SS.scan, x0 + q / 2, y0 - 24, font(500, 20), '#aab4c2'); g.textAlign = 'left';
   }
   return new Promise((res) => c.toBlob((b) => res(b), 'image/jpeg', 0.9));
 }
 
-export async function openShare({ win, doc, url, S, qrSrc, inApp, beacon }) {
-  const SS = S.share, l = S.lang === 'zh' ? 'zh' : 'en', zh = l === 'zh';
-  const M = win ? (() => { try { return moment(win, doc, S); } catch { return null; } })() : null;
-  // the words: a caption for image posts (the typeable address, hashtags) and a short line for link posts
-  let caption = '', short = '';
-  const words = () => {
-    const altCap = M?.alt ? fill(SS.captionAlt, { name: M.alt.name.t, delay: mmss(M.alt.delay, zh) }) : '';
-    caption = M ? `${fill(SS.caption, { when: M.when, place: S.place, design: M.cur.t, delay: mmss(M.ov.delay, zh), queued: M.ov.totalQ, alt: altCap, url: S.typeable })}${S.tags ? `\n${S.tags}` : ''}` : `${S.place} 👉 ${S.typeable}`;
-    short = M ? fill(SS.short, { place: S.place, delay: mmss(M.ov.delay, zh), alt: M.alt ? fill(SS.shortAlt, { name: M.alt.name.t, delay: mmss(M.alt.delay, zh) }) : '' }) : S.place;
-  };
-  words();
-  const capHtml = () => caption.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>');
+export async function openShare({ win, doc, url: baseUrl, S, pg, storyId, qrSrc, inApp, beacon }) {
+  const SS = S.share, l = S.lang === 'zh' ? 'zh' : 'en';
+  const M = win ? (() => { try { return moment(win, doc, S, pg, storyId); } catch { return null; } })() : null;
   const canFiles = !!navigator.canShare && (() => { try { return navigator.canShare({ files: [new File([''], 'x.jpg', { type: 'image/jpeg' })] }); } catch { return false; } })();
+  let dest = ROW[l][0];
+  // the link carries the compared design, so whoever opens it can switch with one tap
+  const urlNow = () => (M?.alt && baseUrl.includes('#') ? `${baseUrl}&alt=${encodeURIComponent(M.alt.id)}` : baseUrl);
+  const chip = (k) => `<button type="button" class="sh-dest" data-dest="${k}" aria-pressed="false"><i style="background:${DEST[k].bg}">${DEST[k].g}</i><span>${SS.apps[k]}</span></button>`;
 
   const dlg = document.createElement('dialog');
   dlg.className = 'share';
   dlg.innerHTML = `<div class="sh-head"><span class="grab" aria-hidden="true"></span><h2>${SS.title}</h2><button type="button" class="sh-x" aria-label="${S.panel?.close || '✕'}">✕</button></div>
-    ${M ? `<div class="sh-card"><div class="sh-wait">${SS.making}</div></div>
-    <label class="sh-qr"><input type="checkbox" ${zh ? 'checked' : ''}> ${SS.withQr}</label>
-    <div class="sh-main">${canFiles ? `<button type="button" class="primary" data-a="file">${SS.shareImage}</button>` : ''}${inApp ? '' : `<button type="button" data-a="save" class="${canFiles ? '' : 'primary'}">${SS.saveImage}</button>`}</div>` : ''}
-    <div class="sh-apps">${ORDER[l].map((k) => `<button type="button" data-app="${k}"><i style="background:${APPS[k].bg}">${APPS[k].g}</i><span>${APPS[k].name[l]}</span></button>`).join('')}${navigator.share ? `<button type="button" data-a="sys"><i class="more">⋯</i><span>${SS.system}</span></button>` : ''}</div>
-    <p class="sh-msg" role="status" hidden></p>
-    <div class="sh-cap"><p>${capHtml()}</p><button type="button" data-a="text">${SS.copyText}</button></div>
-    <div class="sh-link"><input readonly aria-label="${SS.link}" value="${url.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"><button type="button" data-a="copy">${SS.copy}</button></div>`;
+    ${M ? `<div class="sh-card"><div class="sh-wait"><i></i>${SS.making}</div></div>${inApp ? `<p class="sh-press">${SS.longPress}</p>` : ''}` : ''}
+    <div class="sh-to"><span>${SS.to}</span><div class="sh-dests">${ROW[l].map(chip).join('')}<button type="button" class="sh-dest sh-more" aria-expanded="false"><i>＋</i><span>${SS.more}</span></button></div><div class="sh-dests sh-extra" hidden>${MORE[l].map(chip).join('')}</div></div>
+    <textarea class="sh-text" rows="4" aria-label="${SS.edit}"></textarea>
+    <div class="sh-main"><button type="button" class="primary" data-a="go"></button><button type="button" data-a="text">${SS.copyText}</button><button type="button" data-a="copy">${SS.copy}</button></div>
+    <p class="sh-msg" role="status" hidden></p>`;
   document.body.appendChild(dlg);
   const close = () => dlg.close();
   dlg.addEventListener('close', () => { dlg.remove(); document.documentElement.classList.remove('sheet-open'); });
@@ -158,63 +194,86 @@ export async function openShare({ win, doc, url, S, qrSrc, inApp, beacon }) {
   document.documentElement.classList.add('sheet-open');
   dlg.showModal();
 
-  const msg = dlg.querySelector('.sh-msg');
+  const $ = (q) => dlg.querySelector(q), box = $('.sh-card'), ta = $('.sh-text'), go = $('[data-a="go"]'), msg = $('.sh-msg');
   const say = (t) => { msg.textContent = t; msg.hidden = !t; };
-  const copy = (t) => { try { return navigator.clipboard.writeText(t); } catch { return Promise.reject(); } };
-  const copyFallback = (t) => { const ta = document.createElement('textarea'); ta.value = t; dlg.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch {} ta.remove(); };
-  const copyNow = (t) => copy(t).catch(() => copyFallback(t)); // started inside the tap, so no await before a share
+  // started inside the tap (no await before a share): the clipboard, with a fallback for old browsers
+  const copyNow = (t) => { const fb = () => { const x = document.createElement('textarea'); x.value = t; dlg.appendChild(x); x.select(); try { document.execCommand('copy'); } catch {} x.remove(); }; try { navigator.clipboard.writeText(t).catch(fb); } catch { fb(); } };
+  let edited = false;
+  ta.addEventListener('input', () => { edited = true; });
 
-  // the card is made once per QR choice and kept, so a share button can hand it over inside the same tap
-  let blob = null, file = null, objUrl = null, making = null;
-  const box = dlg.querySelector('.sh-card');
-  const make = async () => {
-    const withQr = dlg.querySelector('.sh-qr input').checked;
-    box.classList.add('busy');
-    blob = await makeCard({ win, doc, M, S, url, withQr, qrSrc });
-    file = new File([blob], 'roundabout-lab.jpg', { type: 'image/jpeg' });
-    if (objUrl) URL.revokeObjectURL(objUrl);
-    objUrl = URL.createObjectURL(blob);
-    box.innerHTML = `<img alt="" src="${objUrl}">${inApp ? `<p class="hint">${SS.saveHint}</p>` : ''}`;
-    box.classList.remove('busy');
-    beacon?.set('poster', 1);
+  // one card per format (ratio, QR, way in, comparison), made once and kept, so a share button can hand it over inside
+  // the same tap
+  const cards = new Map();
+  let file = null, objUrl = null, shown = '';
+  const fmt = (k) => `${DEST[k].ratio || 1.25}|${!!DEST[k].qr}|${DEST[k].cta || 'url'}|${M?.alt?.id || ''}|${M?.claim ? 1 : 0}`;
+  const cardFor = (k) => {
+    const f = fmt(k);
+    if (!cards.has(f)) cards.set(f, makeCard({ win, doc, M, S, dest: k, url: urlNow(), qrSrc }).then((blob) => ({ url: URL.createObjectURL(blob), file: new File([blob], 'roundabout-lab.jpg', { type: 'image/jpeg' }) })));
+    return cards.get(f);
   };
-  const fileBtn = dlg.querySelector('[data-a="file"]');
-  if (fileBtn) fileBtn.disabled = true;
-  if (M) { making = make().then(() => { if (fileBtn) fileBtn.disabled = false; }, () => { box.innerHTML = ''; }); dlg.querySelector('.sh-qr input').addEventListener('change', () => { making = make().catch(() => {}); }); }
-  dlg.addEventListener('close', () => { if (objUrl) setTimeout(() => URL.revokeObjectURL(objUrl), 1000); });
-  // phones run only the design on screen: have the frame run the first other design ("before", in most packs) in the
-  // same world while the sheet is open, and redo the card and the words when its numbers arrive
-  if (M && !M.alt && win.app.keep && win.app.live && M.ids.length) {
-    const want = [{ design: M.ids[0], variant: M.st.variant || null }], t0 = performance.now();
-    win.app.keep(want);
-    dlg.addEventListener('close', () => win.app.keep([]));
-    const poll = () => {
-      if (!dlg.open) return;
-      const x = pickAlt(win, [M.ids[0]], win.app.status(), M.ov, true);
-      if (x) { try { Object.assign(M, moment(win, doc, S)); } catch {} M.alt = { ...x, name: labelOf(doc, x.design) }; words(); dlg.querySelector('.sh-cap p').innerHTML = capHtml(); making = Promise.resolve(making).then(() => make()).catch(() => {}); }
-      else if (performance.now() - t0 < 12000) setTimeout(poll, 400);
-    };
-    setTimeout(poll, 400);
-  }
-  const save = () => { if (!objUrl) return false; const a = document.createElement('a'); a.href = objUrl; a.download = 'roundabout-lab.jpg'; document.body.appendChild(a); a.click(); a.remove(); return true; };
-  const shareFile = () => (file && canFiles ? navigator.share({ files: [file] }).then(() => true, () => false) : Promise.resolve(false));
+  const paint = async () => {
+    if (!M) return;
+    const k = dest, f = fmt(k);
+    if (DEST[k].img) go.disabled = true;
+    const card = await cardFor(k).catch(() => null);
+    if (k !== dest) return;
+    go.disabled = false;
+    if (!card) return;
+    file = card.file; objUrl = card.url;
+    if (shown !== f) { shown = f; box.innerHTML = `<img alt="" src="${card.url}">`; box.classList.remove('in'); void box.offsetWidth; box.classList.add('in'); beacon?.set('poster', 1); }
+  };
+  const refresh = () => {
+    for (const b of dlg.querySelectorAll('[data-dest]')) b.setAttribute('aria-pressed', String(b.dataset.dest === dest));
+    const D = DEST[dest], name = SS.apps[dest];
+    if (!edited) ta.value = M ? words(M, S, pg, dest, urlNow()).text : `${pg?.question || S.place} ${urlNow()}`;
+    go.textContent = D.sys ? SS.system : D.link || inApp ? fill(SS.postTo, { app: name }) : canFiles ? SS.shareImage : SS.saveImage;
+    go.hidden = !!D.img && inApp && !(D.sys && navigator.share); // in WeChat and co: press and hold the image (the hint above it)
+    say('');
+    paint();
+  };
+  for (const b of dlg.querySelectorAll('[data-dest]')) b.addEventListener('click', () => { dest = b.dataset.dest; edited = false; refresh(); });
+  $('.sh-more').addEventListener('click', (e) => { const x = $('.sh-extra'); x.hidden = !x.hidden; e.currentTarget.setAttribute('aria-expanded', String(!x.hidden)); });
 
-  dlg.querySelector('[data-a="file"]')?.addEventListener('click', () => { copyNow(caption); say(SS.textCopied); shareFile(); beacon?.set('share', 'image'); });
-  dlg.querySelector('[data-a="save"]')?.addEventListener('click', async () => { await making; save(); copyNow(caption); say(SS.saved); beacon?.set('share', 'save'); });
-  dlg.querySelector('[data-a="text"]').addEventListener('click', (e) => { copyNow(caption); e.target.textContent = SS.textCopied; beacon?.set('share', 'text'); });
-  dlg.querySelector('[data-a="copy"]').addEventListener('click', (e) => { copyNow(url); e.target.textContent = SS.copied; beacon?.set('share', 'copy'); });
-  dlg.querySelector('[data-a="sys"]')?.addEventListener('click', () => { navigator.share({ title: document.title, text: short, url }).then(() => beacon?.set('share', 'system'), () => {}); });
-  for (const b of dlg.querySelectorAll('[data-app]')) b.addEventListener('click', () => {
-    const k = b.dataset.app, a = APPS[k], name = a.name[l];
-    beacon?.set('share', k);
-    if (a.link) { window.open(a.link(encodeURIComponent(url), encodeURIComponent(short)), '_blank', 'noopener'); return; }
-    // image-first apps: the card goes through the system sheet (phones) or is saved, the caption is on the clipboard
-    copyNow(caption);
-    if (!M) { say(fill(SS.imageAppLong, { app: name })); return; }
-    if (file && canFiles) { shareFile(); say(fill(SS.imageApp, { app: name })); return; }
-    if (inApp) { say(fill(SS.imageAppLong, { app: name })); box.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-    (making || Promise.resolve()).then(() => { save(); say(fill(SS.imageApp, { app: name })); });
+  go.addEventListener('click', () => {
+    const D = DEST[dest], name = SS.apps[dest], t = ta.value;
+    beacon?.set('share', dest);
+    copyNow(t);
+    if (D.link) {
+      const u = urlNow(), x = D.urlInText ? t : t.replace(u, '').trim();
+      window.open(D.link(encodeURIComponent(u), encodeURIComponent(x)), '_blank', 'noopener');
+      say(fill(SS.done.link, { app: name }));
+      return;
+    }
+    if (D.sys && navigator.share) { navigator.share({ title: document.title, text: t, ...(file && canFiles ? { files: [file] } : { url: urlNow() }) }).catch(() => {}); return; }
+    if (file && canFiles) { navigator.share({ files: [file] }).catch(() => {}); say(fill(SS.done.image, { app: name })); return; }
+    if (inApp) { say(fill(SS.done.longPress, { app: name })); return; }
+    if (objUrl) { const a = document.createElement('a'); a.href = objUrl; a.download = 'roundabout-lab.jpg'; document.body.appendChild(a); a.click(); a.remove(); say(fill(SS.done.saved, { app: name })); }
   });
+  $('[data-a="text"]').addEventListener('click', (e) => { copyNow(ta.value); e.currentTarget.textContent = SS.textCopied; beacon?.set('share', 'text'); });
+  $('[data-a="copy"]').addEventListener('click', (e) => { copyNow(urlNow()); e.currentTarget.textContent = SS.copied; beacon?.set('share', 'copy'); });
+  dlg.addEventListener('close', () => { setTimeout(() => { for (const c of cards.values()) c.then((x) => URL.revokeObjectURL(x.url)).catch(() => {}); }, 1000); });
+
+  refresh();
+  // the design to compare with: at once if the frame runs it (wide screens run all of them), else ask the frame to run
+  // it in the same world while the sheet is open (phones run only what is on screen), and redo the card when it is there
+  if (M?.altId && win.app.live) {
+    const want = [{ design: M.altId, variant: M.st.variant || null }];
+    const take = () => {
+      const x = win.app.live(want)[0];
+      if (!x) return false;
+      try { Object.assign(M, moment(win, doc, S, pg, storyId)); } catch {}
+      M.alt = { id: x.design, name: labelOf(doc, x.design), delay: x.delay, level: x.level };
+      return true;
+    };
+    if (take()) refresh();
+    else if (win.app.keep) {
+      win.app.keep(want);
+      dlg.addEventListener('close', () => win.app.keep([]));
+      const t0 = performance.now();
+      const poll = () => { if (!dlg.open) return; if (take()) refresh(); else if (performance.now() - t0 < 12000) setTimeout(poll, 400); };
+      setTimeout(poll, 400);
+    }
+  }
 }
 
 // phones: drag the sheet's head down to close it

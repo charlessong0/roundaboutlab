@@ -15,7 +15,7 @@ function boot(el) {
   const browser = browserClass(), inApp = ['wechat', 'xhs', 'ig', 'fb'].includes(browser);
   document.documentElement.classList.toggle('in-app', inApp);
   const beacon = new Beacon({ api: cfg.api, lang, rel: cfg.rel, pack: cfg.pack, browser, entry: entryKind(cfg.code) });
-  let frame = null, win = null, doc = null, ready = false, relLoaded = cfg.rel, touched = false, pausedBy = null, failTimer = 0;
+  let frame = null, win = null, doc = null, ready = false, relLoaded = cfg.rel, touched = false, pausedBy = null, failTimer = 0, storyId = null;
 
   // a shared link (fragment) wins over the page's own scene (video code pages)
   let wanted = null, wantedRel = null;
@@ -48,7 +48,7 @@ function boot(el) {
     const scene = ready ? win.app.getScene() : null;
     const url = `${location.origin}${location.pathname}${scene ? `#${encodeScene(asShared(scene), relLoaded)}` : ''}`;
     const { openShare } = await import('./share.js');
-    openShare({ win: ready ? win : null, doc: ready ? doc : null, url, S, qrSrc: `${cfg.qr}/qrcode.js`, inApp, beacon });
+    openShare({ win: ready ? win : null, doc: ready ? doc : null, url, S, pg, storyId, qrSrc: `${cfg.qr}/qrcode.js`, inApp, beacon });
   });
   // the bar's Read: one tap from the sim to the text and back (scrolling past a full-screen sim is hard on phones)
   const read = document.querySelector('.tb-read');
@@ -84,9 +84,9 @@ function boot(el) {
     if (shared) localStorage.setItem('onb1', '1'); // a shared moment skips onboarding
     let src = cfg.app;
     if (wantedRel && wantedRel !== cfg.rel) {
-      // older releases stay online, so an old link replays on the engine it was made with
-      const alt = `/assets/rel/${encodeURIComponent(wantedRel)}/app/${frames[wantedRel] || 'index.html'}?lang=${lang}`;
-      try { if ((await fetch(alt, { method: 'HEAD' })).ok) { src = alt; relLoaded = wantedRel; } else say(S.oldRel, 6000); } catch { say(S.oldRel, 6000); }
+      // older releases stay online, so an old link replays on the engine it was made with (if that release has this place)
+      const alt = frames[wantedRel] && `/assets/rel/${encodeURIComponent(wantedRel)}/app/${frames[wantedRel]}?lang=${lang}&pack=${encodeURIComponent(cfg.pack)}`;
+      try { if (alt && (await fetch(alt, { method: 'HEAD' })).ok) { src = alt; relLoaded = wantedRel; } else say(S.oldRel, 6000); } catch { say(S.oldRel, 6000); }
     }
     frame = document.createElement('iframe');
     Object.assign(frame, { className: 'sim', title: S.place, src });
@@ -111,8 +111,22 @@ function boot(el) {
       if (!(await untilProgress(() => win.app.status(), 20000))) return fail('loadFailed');
       say(cfg.code ? S.videoScene.replace('{code}', cfg.code.toUpperCase()) : S.sharedScene, 7000);
       doc.querySelector('.dcard.on')?.parentElement?.classList.add('rl-hint');
+      offerAlt();
     }
     reveal();
+  }
+
+  // a share that compared two designs carries the other one (alt=): one tap runs the same cars with it
+  function offerAlt() {
+    let alt = null; try { alt = new URLSearchParams(location.hash.slice(1)).get('alt'); } catch {}
+    const card = alt && /^[A-Za-z0-9_-]{1,40}$/.test(alt) && alt !== win.app.status().design && doc.querySelector(`.dcard[data-id="${alt}"]`);
+    if (!card || !win.app.show) return;
+    const name = ((card.querySelector('.dt .long') || card.querySelector('.dt'))?.textContent || alt).trim();
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'note-act'; b.textContent = S.share.tryAlt.replace('{B}', name);
+    b.addEventListener('click', () => { touched = true; win.app.show({ design: alt, variant: win.app.status().variant }); note.hidden = true; beacon.touch('share_alt'); });
+    note.append(' ', b); note.hidden = false;
+    setTimeout(() => { if (b.isConnected) note.hidden = true; }, 15000);
   }
 
   function reveal() {
@@ -152,14 +166,14 @@ function boot(el) {
     const open = (id) => {
       const it = pg?.story?.find((x) => x.id === id);
       if (!it?.scene) return;
-      touched = true; win.app.go(it.scene); win.app.storyAt?.(id); mark(id); beacon.touch('story');
+      touched = true; win.app.go(it.scene); win.app.storyAt?.(id); mark(id); storyId = id; beacon.touch('story');
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
     document.querySelectorAll('[data-story]').forEach((b) => b.addEventListener('click', () => open(b.dataset.story)));
     window.addEventListener('message', (e) => {
       const m = e.data;
       if (!m || m.source !== 'rl-app' || e.source !== win) return;
-      if (m.type === 'story') { mark(m.id); touched = true; beacon.touch('story'); }
+      if (m.type === 'story') { mark(m.id); storyId = m.id; touched = true; beacon.touch('story'); }
       if (m.type === 'more') goTo(m.id === 'hero' ? '#hero' : `#c-${m.id}`, pg?.pack && `${pg.pack}#${m.id === 'hero' ? 'hero' : `c-${m.id}`}`);
       if (m.type === 'numbers') goTo('#numbers', pg?.pack && `${pg.pack}#numbers`);
       if (m.type === 'help') goTo('#how', pg?.pack && `${pg.pack}#how`);

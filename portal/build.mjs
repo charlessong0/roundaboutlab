@@ -40,9 +40,11 @@ for (const r of rels) {
   for (const sub of ['app', 'media']) fs.cpSync(path.join(src, sub), path.join(DIST, 'assets/rel', r, sub), { recursive: true });
 }
 const REL = json(`.cache/releases/${relId}/release.json`);
-// the page a pack's sim runs in, per release (release.json "frames"; releases before page B used app/index.html)
-const FRAMES = Object.fromEntries(rels.map((r) => [r, json(`.cache/releases/${r}/release.json`).frames || {}]));
-const frameOf = (r, id) => FRAMES[r]?.[id] || 'index.html';
+// the page a pack's sim runs in, per release (release.json "frames"; releases before page B had only Kirkland, in
+// app/index.html); null where a release does not carry the pack, so an old link to it opens in the current release
+const RJ = Object.fromEntries(rels.map((r) => [r, json(`.cache/releases/${r}/release.json`)]));
+const FRAMES = Object.fromEntries(rels.map((r) => [r, RJ[r].frames || {}]));
+const frameOf = (r, id) => (RJ[r].frames ? RJ[r].frames[id] || null : (RJ[r].packs || ['kirkland']).includes(id) ? 'index.html' : null);
 const relUrl = (p) => `/assets/rel/${relId}/${p}`;
 
 // ---------------------------------------------------------------- static assets (content-addressed directories)
@@ -164,17 +166,19 @@ const langMenu = (l, urlFor) => `<span class="lang-menu"><button class="tb-lang"
   LANG_MENU.map(([k, , name]) => (k === l ? `<b aria-current="true" lang="${HTML_LANG[k]}">✓ ${name}</b>` : `<a lang="${HTML_LANG[k]}" hreflang="${HTML_LANG[k]}" data-lang-link="${k}" href="${urlFor(k)}">${name}</a>`)).join('')}</span></span>`;
 function stage(p, l, extra = {}) {
   const m = (n) => relUrl(`media/${p.id}/${n}-${l}.jpg`), L = t(l);
-  const frames = Object.fromEntries(rels.map((r) => [r, frameOf(r, p.id)]));
-  const story = p.pg ? { story: pageText(p, l).story, pack: packUrl(p, l) } : null;
+  const frames = Object.fromEntries(rels.map((r) => [r, frameOf(r, p.id)]).filter(([, f]) => f));
+  // what the page scripts need about the place: its question and claims (the sim's scenario card, the share card's
+  // headline), its designs' kinds (which design a share compares against), its page
+  const story = { story: p.pg ? pageText(p, l).story : null, pack: packUrl(p, l), question: p.question[l], designs: p.designs.map((d) => ({ id: d.id, kind: d.kind })) };
   return `<header class="topbar"><a class="pk-brand" href="${homeUrl(l)}">${esc(L.brand)}</a><nav>
 <a class="tb-read" href="#read" data-up="${esc(L.readUp)}" data-down="${esc(L.readDown)}">${esc(L.readDown)}</a><a class="tb-about" href="/${l}/about/" data-panel="about" title="${esc(L.aboutShort)}"><span class="long">${esc(L.aboutShort)}</span><span class="short" aria-hidden="true">?</span></a><a class="tb-near" href="/${l}/map/" data-panel="near">${esc(L.nearShort)}</a>${langMenu(l, () => extra.otherUrl)}<button class="pk-share" type="button" data-act="share">${esc(L.share)}</button></nav></header>
-<section class="stage" id="stage" ${cfgAttrs(l, { app: `${relUrl(`app/${p.frame}`)}?lang=${l}`, frames: JSON.stringify(frames), pack: p.id, scene: extra.scene || '', code: extra.code || '', video: p.videoUrl?.[l] || '', place: p.place.citySlug })}>
+<section class="stage" id="stage" ${cfgAttrs(l, { app: `${relUrl(`app/${p.frame}`)}?lang=${l}&pack=${encodeURIComponent(p.id)}`, frames: JSON.stringify(frames), pack: p.id, scene: extra.scene || '', code: extra.code || '', video: p.videoUrl?.[l] || '', place: p.place.citySlug })}>
 <picture class="poster"><source media="(orientation: portrait)" srcset="${m('poster-p')}"><img src="${m('poster-l')}" alt="${esc(p.name[l])}" fetchpriority="high" decoding="async"></picture>
 <div class="stage-ui"><div class="bar" hidden><i></i></div><button class="play" type="button" hidden>▶ ${esc(L.play)}</button><p class="note" role="status" hidden></p></div>
-${strTag(l, { place: p.short[l], typeable: `${SITE.replace(/^https?:\/\//, '')}/${p.aliases?.[0] || ''}`, tags: shareTags(p, l) })}</section>
+${strTag(l, { place: p.short[l], typeable: `${SITE.replace(/^https?:\/\//, '')}${p.aliases?.[0] ? `/${p.aliases[0]}` : packUrl(p, l).replace(/\/$/, '')}`, tags: shareTags(p, l) })}</section>
 <a class="scroll-hint" href="#read"><span class="arr">↓</span><span>${esc(extra.hint || L.packHint)}</span></a>
 <button class="back-sim" type="button" hidden>${esc(L.backToSim)}</button>
-${story ? `<script type="application/json" id="rl-page">${JSON.stringify(story).replace(/</g, '\\u003c')}</script>` : ''}`;
+<script type="application/json" id="rl-page">${JSON.stringify(story).replace(/</g, '\\u003c')}</script>`;
 }
 // a few hashtags for share captions: the brand, the topic, the city (Chinese posts use more of them)
 const shareTags = (p, l) => (l === 'zh' ? ['#环岛实验室', '#环岛', '#堵车', `#${p.place.cityZh || p.place.city}`] : ['#roundabout', '#traffic', `#${p.place.city.replace(/\s+/g, '')}`]).join(' ');
@@ -341,7 +345,7 @@ function homePage(l) {
   const recent = packs.slice().sort((a, b) => (b.published || '').localeCompare(a.published || ''));
   const wa = cities.filter((c) => c.k >= 5).slice(0, 12);
   const title = l === 'zh' ? `${L.brand} · 换个设计，看你家门口的环岛还堵不堵` : `${L.brand} · Switch the design, see if your roundabout still jams`;
-  const desc = l === 'zh' ? `在浏览器里实时仿真真实的环岛：同一批车，换一种设计，排队会不会消掉？先从 Kirkland 的花生环岛开始，再给你家附近的环岛 +1。` : `Live, in-browser simulations of real roundabouts: same cars, different design — does the queue clear? Start with Kirkland's peanut roundabout, then +1 the one near you.`;
+  const desc = l === 'zh' ? `在浏览器里实时仿真真实的环岛：同一批车，换一种设计，排队会不会消掉？先从${p.short.zh}开始，再给你家附近的环岛 +1。` : `Live, in-browser simulations of real roundabouts: same cars, different design — does the queue clear? Start with ${p.short.en}, then +1 the one near you.`;
   const ld = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Roundabout Lab', alternateName: '环岛实验室', url: SITE + url, inLanguage: HTML_LANG[l] };
   const html = head({ l, title, desc, path: url, alt, og: relUrl(`media/${p.id}/og-${l}.jpg`), ld, preload: posterPreload(p, l), scripts: [`${P}/shell.js`, ...(l === 'en' ? [`${P}/root.js`] : [])] })
     + `<body class="page-home sim-page">${stage(p, l, { otherUrl: homeUrl(other(l)), hint: L.homeHint })}

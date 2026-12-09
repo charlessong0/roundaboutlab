@@ -161,7 +161,8 @@ export class Renderer {
     const scene = (this.scene = new THREE.Scene());
     scene.background = new THREE.Color(0x06080b);
     scene.fog = new THREE.Fog(0x06080b, 450, 1100);
-    this.camera = new THREE.PerspectiveCamera(40, (container.clientWidth || window.innerWidth) / (container.clientHeight || window.innerHeight), 0.5, 3000);
+    // near plane 1 m (was 0.5): twice the depth precision far away, where coplanar road layers used to speckle
+    this.camera = new THREE.PerspectiveCamera(40, (container.clientWidth || window.innerWidth) / (container.clientHeight || window.innerHeight), 1, 3000);
     this.controls = new OrbitControls(this.camera, r.domElement);
     this.controls.enableDamping = true; this.controls.dampingFactor = 0.08;
     this.controls.maxPolarAngle = 1.48; this.controls.minDistance = 15; this.controls.maxDistance = 1100;
@@ -174,12 +175,14 @@ export class Renderer {
     sun.target.position.set(this.view.sun[0], 0, -this.view.sun[1]); scene.add(sun.target); sun.position.set(60, 260, 120);
     sun.shadow.bias = -0.0005;
     scene.add(sun);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshStandardMaterial({ color: COL.ground, roughness: 1 }));
-    ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; ground.receiveShadow = false;
+    // the ground sits well below the roads and is pushed back in depth, so a road never fights it from far away
+    // (at -0.02 m it showed through brightened roads as dark speckle and flicker on designs without the trench)
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshStandardMaterial({ color: COL.ground, roughness: 1, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 4 }));
+    ground.rotation.x = -Math.PI / 2; ground.position.y = -0.3; ground.receiveShadow = false;
     scene.add(ground); this.ground = ground;
     // faint radial glow under the intersection
     const glow = new THREE.Mesh(new THREE.CircleGeometry(this.view.glow.r, 64), new THREE.MeshBasicMaterial({ color: 0x0e1a2a, transparent: true, opacity: 0.55 }));
-    glow.rotation.x = -Math.PI / 2; glow.position.set(this.view.glow.at[0], -0.015, -this.view.glow.at[1]); scene.add(glow); this.glow = glow;
+    glow.rotation.x = -Math.PI / 2; glow.position.set(this.view.glow.at[0], -0.2, -this.view.glow.at[1]); scene.add(glow); this.glow = glow;
 
     this.world = new THREE.Group(); scene.add(this.world);
 
@@ -195,6 +198,9 @@ export class Renderer {
     this.cars = mk(carGeo, bodyMat); this.cabs = mk(cabGeo, cabMat); this.trucks = mk(trkGeo, bodyMat.clone());
     this.cars.setColorAt(0, new THREE.Color()); this.trucks.setColorAt(0, new THREE.Color()); this.cabs.setColorAt(0, new THREE.Color());
     this.showBad = true; this.showFreeway = false;
+    // bold look (opt-in, set before buildScene): brighter roads and wider markings, and cars drawn wider and taller the
+    // further the camera is (real size up close), as maps draw roads wider than they are when zoomed out
+    this.bold = false; this.carScale = new THREE.Vector3(1, 1, 1); this.tmpV = new THREE.Vector3(); this.lastPoses = null;
     // queue "jam" ribbons
     this.jamMat = new THREE.MeshBasicMaterial({ color: 0xff2d55, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     this.jam = new THREE.Group(); scene.add(this.jam);
@@ -237,7 +243,7 @@ export class Renderer {
     this.view = viewOf(v);
     const V0 = this.view;
     this.sun.target.position.set(V0.sun[0], 0, -V0.sun[1]);
-    this.glow.geometry.dispose(); this.glow.geometry = new THREE.CircleGeometry(V0.glow.r, 64); this.glow.position.set(V0.glow.at[0], -0.015, -V0.glow.at[1]);
+    this.glow.geometry.dispose(); this.glow.geometry = new THREE.CircleGeometry(V0.glow.r, 64); this.glow.position.set(V0.glow.at[0], -0.2, -V0.glow.at[1]);
     this.center = new THREE.Vector3(V0.center[0], 0, -V0.center[1]); this.orbitAz = V0.orbitAz * D2R;
     if (this.fw) { this.scene.remove(this.fw); this.fw = null; }
     this.resize();
@@ -250,12 +256,15 @@ export class Renderer {
     for (const c of [...this.world.children]) { this.world.remove(c); c.geometry?.dispose?.(); }
     const W = this.world;
     const R = sc.render;
-    const roadMat = new THREE.MeshStandardMaterial({ color: COL.road, roughness: 0.92, side: THREE.DoubleSide });
-    const ringMat = new THREE.MeshStandardMaterial({ color: COL.roadRing, roughness: 0.9, side: THREE.DoubleSide });
-    const lineMat = new THREE.MeshBasicMaterial({ color: COL.line, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false });
-    const dimLineMat = new THREE.MeshBasicMaterial({ color: COL.line, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false });
-    const yelMat = new THREE.MeshBasicMaterial({ color: COL.yellow, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false });
-    const addRibbon = (pts, w, mat, y, off = 0) => { const m = new THREE.Mesh(ribbon(pts, w, y, off), mat); m.receiveShadow = true; m.renderOrder = 1; W.add(m); return m; };
+    const B = this.bold;
+    const roadMat = new THREE.MeshStandardMaterial({ color: B ? 0x4c535e : COL.road, roughness: 0.92, side: THREE.DoubleSide });
+    const ringMat = new THREE.MeshStandardMaterial({ color: B ? 0x525a66 : COL.roadRing, roughness: 0.9, side: THREE.DoubleSide });
+    const lineMat = new THREE.MeshBasicMaterial({ color: COL.line, transparent: true, opacity: B ? 0.95 : 0.78, side: THREE.DoubleSide, depthWrite: false });
+    const dimLineMat = new THREE.MeshBasicMaterial({ color: COL.line, transparent: true, opacity: B ? 0.6 : 0.45, side: THREE.DoubleSide, depthWrite: false });
+    const yelMat = new THREE.MeshBasicMaterial({ color: COL.yellow, transparent: true, opacity: B ? 0.95 : 0.8, side: THREE.DoubleSide, depthWrite: false });
+    for (const m of [lineMat, dimLineMat, yelMat]) Object.assign(m, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); // markings win over the road
+    const LW = B ? 1.8 : 1, isLine = (m) => m === lineMat || m === dimLineMat || m === yelMat;
+    const addRibbon = (pts, w, mat, y, off = 0) => { const m = new THREE.Mesh(ribbon(pts, isLine(mat) ? w * LW : w, y, off), mat); m.receiveShadow = true; m.renderOrder = 1; W.add(m); return m; };
     const flat = (pts, mat, y, holes = []) => {
       const shape = new THREE.Shape(pts.map((p) => new THREE.Vector2(p[0], p[1])));
       for (const h of holes) shape.holes.push(new THREE.Path(h.map((p) => new THREE.Vector2(p[0], p[1]))));
@@ -477,7 +486,7 @@ export class Renderer {
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.computeVertexNormals();
-    this.terrain = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+    this.terrain = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 3 }));
     this.terrain.receiveShadow = true; this.scene.add(this.terrain);
   }
   // decorative layers (view.decor), not simulated. kind 'overpass': elevated decks with steady traffic, one per point in
@@ -555,9 +564,13 @@ export class Renderer {
     const c = this.tmpC;
     this.instIds.cars.length = 0; this.instIds.trucks.length = 0;
     let selPose = null;
+    this.lastPoses = poses; // for pick(): the nearest car to a tap
+    // bold look: wider (x1.75), taller (x1.45) and a little longer (x1.2) when the camera is far, real size within ~100 m
+    const kb = this.bold && this.camMode !== 'chase' ? Math.min(1, Math.max(0, (this.camera.position.distanceTo(this.controls.target) - 100) / 400)) : 0;
+    this.carScale.set(1 + 0.2 * kb, 1 + 0.45 * kb, 1 + 0.75 * kb);
     for (const p of poses) {
       this.q.setFromAxisAngle(this.yAxis, p.h);
-      this.tmpM.compose(new THREE.Vector3(p.x, HZ(p.x, p.y) + (p.z || 0), -p.y), this.q, new THREE.Vector3(1, 1, 1));
+      this.tmpM.compose(new THREE.Vector3(p.x, HZ(p.x, p.y) + (p.z || 0), -p.y), this.q, this.carScale);
       // colour: neutral grey, warming to amber/red the longer the car has waited
       if (p.id === selId) { c.setHex(0xffffff); selPose = p; }
       else {
@@ -654,7 +667,8 @@ export class Renderer {
     }
     for (const [k, m] of this.markPool) if (!seen.has(k)) { this.marks.remove(m); this.markPool.delete(k); }
   }
-  pick(clientX, clientY) {
+  // the car under a screen point; with radius (px), the nearest car on screen within it when the ray misses
+  pick(clientX, clientY, radius = 0) {
     const rc = new THREE.Raycaster();
     const rc0 = this.container.getBoundingClientRect();
     const v = new THREE.Vector2(((clientX - rc0.left) / this.W) * 2 - 1, -((clientY - rc0.top) / this.H) * 2 + 1);
@@ -663,7 +677,15 @@ export class Renderer {
       const hit = rc.intersectObject(mesh, false)[0];
       if (hit && hit.instanceId != null) return ids[hit.instanceId];
     }
-    return null;
+    if (!radius || !this.lastPoses) return null;
+    let best = null, bd = radius;
+    for (const p of this.lastPoses) {
+      const s = this.project(this.tmpV.set(p.x, HZ(p.x, p.y) + (p.z || 0) + 0.8, -p.y));
+      if (!s.vis) continue;
+      const d = Math.hypot(s.x - clientX, s.y - clientY);
+      if (d < bd) { bd = d; best = p.id; }
+    }
+    return best;
   }
 
   // ----------------------------------------------------------------- camera
@@ -673,7 +695,7 @@ export class Renderer {
     if (mode === 'overview' || mode === 'orbit') {
       // portrait phones: the view's portrait camera (Kirkland: NE 85th runs up the screen, 114th at the bottom)
       const pv = this.view.portrait, ov = this.view.overview;
-      if (this.portrait()) this.placeOrbit(pv.az * D2R, pv.el * D2R, pv.dist, new THREE.Vector3(pv.target[0], 0, -pv.target[1]));
+      if (this.portrait()) this.placeOrbit(pv.az * D2R, pv.el * D2R, pv.dist * (this.bold ? 0.85 : 1), new THREE.Vector3(pv.target[0], 0, -pv.target[1]));
       else this.placeOrbit(this.orbitAz, ov.el * D2R, ov.dist, this.center.clone());
     }
     if (mode === 'top') { this.camera.position.set(this.center.x + 0.01, this.view.top, this.center.z + 0.01); this.controls.target.copy(this.center); }

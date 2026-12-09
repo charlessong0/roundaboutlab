@@ -42,7 +42,7 @@ export function decodeScene(hash) {
   const crash = (q.crash ? q.crash.split(';') : []).slice(0, MAX_CRASH).map((e) => { const [d, t] = e.split('@'); return ID.test(d || '') && Number.isFinite(+t) ? { design: d, t: +t } : null; }).filter(Boolean);
   const opts = Object.fromEntries((q.fx ? q.fx.split(',') : []).filter((k) => ID.test(k)).map((k) => [k, true]));
   const scene = {
-    design: q.d, variant: ID.test(q.w || '') ? q.w : null, period: q.p === 'AM' ? 'AM' : 'PM', t: +q.t, base, log, opts, crash,
+    design: q.d, variant: ID.test(q.w || '') ? q.w : null, period: ID.test(q.p || '') ? q.p : 'PM', t: +q.t, base, log, opts, crash, // the frame clamps a period its place lacks
     cam: ID.test(q.cam || '') ? q.cam : 'overview', follow: Number.isFinite(+q.fol) && q.fol !== undefined && q.fol !== '' ? +q.fol : null,
     compare: ID.test(q.cmp || '') ? q.cmp : null, playing: q.pl !== '0',
   };

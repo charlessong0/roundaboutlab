@@ -45,8 +45,11 @@ for (const id of packs) {
   // what the first screen fetches: the default period's opening snapshots, every design, no fixes, no "what if" world
   let first;
   if (frame !== 'index.html') {
-    const cfg = await import(pathToFileURL(path.join(R, 'app', path.dirname(frame), 'config.js')));
-    first = cfg.DESIGNS.map((d) => path.join(R, 'app/snap', path.dirname(frame), `${cfg.snapB(m.defaults.period, d, null, true)}.json`));
+    // the pack as the release ships it: its seed and designs name the snapshots (sim/src/packs.js)
+    const appRoot = pathToFileURL(path.join(R, 'app') + '/').href;
+    const { loadPack, snapDir, snapName } = await import(new URL('src/packs.js', appRoot).href);
+    const pack = await loadPack(id, appRoot);
+    first = pack.designs.map((d) => path.join(R, 'app/snap', snapDir(id), `${snapName(pack.config.seed, m.defaults.period, d.id, null, true)}.json`));
     ok(first.every((f) => fs.existsSync(f)), `opening snapshots for every design (${path.basename(first[0])}, ...)`);
   } else {
     // page A: the peak snapshots without fixes ("-start" ones load only on Restart)
@@ -69,8 +72,10 @@ if (!argv.includes('--no-browser')) {
   try {
     for (const id of packs) {
       const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'packs', id, 'manifest.json'), 'utf8'));
-      const d0 = m.designs.find((d) => d.kind === 'current')?.id || m.designs[0].id, t = 61500;
-      const frag = `v=1&rel=${rel}&d=${d0}&p=PM&t=${t}&b=0,0.1,1&log=61330,20,0.1,1;61420,0,0.2,1&crash=${d0}@61450&pl=0`; // paused: lands exactly on t
+      // a shared moment 3 minutes after the pack's default one, with two slider changes and a crash on the way
+      // (Kirkland: 17:02 -> 17:05, the test as it always was)
+      const d0 = m.designs.find((d) => d.kind === 'current')?.id || m.designs[0].id, [hh, mm] = m.defaults.time.split(':').map(Number), t0 = hh * 3600 + mm * 60, t = t0 + 180;
+      const frag = `v=1&rel=${rel}&d=${d0}&p=${m.defaults.period}&t=${t}&b=0,0.1,1&log=${t0 + 10},20,0.1,1;${t0 + 100},0,0.2,1&crash=${d0}@${t0 + 130}&pl=0`; // paused: lands exactly on t
       const fingerprint = async () => {
         const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
         const page = await ctx.newPage();

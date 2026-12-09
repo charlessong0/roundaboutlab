@@ -14,9 +14,11 @@
 //   scenes     every named scene in page.json opens: status() reports its design, variant and clock
 //   designs    each design switches (show)
 //   whatif     the dock's what-if switch reaches the level-one variant and back (when the period has one)
-//   compare    side by side opens and closes
+//   compare    side by side opens and closes; both views show road (a view lost in its fog once went black), the
+//              scoreboard sits inside the frame and names both designs, and picking the other side's design swaps them
 //   crash      stage a crash: a car stops (or the frame says no car is moving)
-//   lab        Lab opens and Esc closes it
+//   lab        Lab opens and Esc closes it; its tabs switch; on portrait phones the sheet leaves >= 50% of the frame
+//              to the road, a tap on the road leaves it open, and its Hide button closes it
 //   ride       a queue tag starts ride-along (no tag on screen: a named scene that follows a car); Esc exits
 //   viewctl    the view controls (right edge: turn, 2D/3D, compass) are in view, clear of the status card, the
 //              scenario banner, the dock and every queue tag on screen
@@ -163,9 +165,20 @@ async function run(lang, [w, h]) {
     await fr.click('#cmpBtn'); await pg.waitForTimeout(1500);
     const cmp = await app(() => window.app.getScene().compare);
     await shot('compare', pg);
+    const cv = await app(() => {
+      const lit = (c) => { const t = document.createElement('canvas'); t.width = 48; t.height = 32; const g = t.getContext('2d'); g.drawImage(c, 0, 0, 48, 32); const px = g.getImageData(0, 0, 48, 32).data; let n = 0; for (let i = 0; i < px.length; i += 4) if (px[i] + px[i + 1] + px[i + 2] > 150) n++; return n; };
+      const b = document.getElementById('cmpBoard').getBoundingClientRect();
+      return { lit: [lit(document.querySelector('#stage canvas')), lit(document.querySelector('#stage2 canvas'))], inside: b.height > 0 && b.left >= 0 && b.right <= innerWidth + 1 && b.top >= 0 && b.bottom <= innerHeight, names: !!document.getElementById('cbNameA').textContent && !!document.getElementById('cbNameB').textContent };
+    });
+    const before = await app(() => window.app.getScene());
+    await fr.click('#cbNameB'); await pg.waitForTimeout(200); await fr.click('#cmpMenu button:has(.sw)'); await pg.waitForTimeout(800);
+    const swapped = await app(() => window.app.getScene());
+    const swapOk = swapped.design === before.compare && swapped.compare === before.design;
+    await fr.click('#cbNameB'); await pg.waitForTimeout(200); await fr.click('#cmpMenu button:has(.sw)'); await pg.waitForTimeout(800);
     await fr.click('#cmpBtn'); await pg.waitForTimeout(500);
     const cmpOff = await app(() => window.app.getScene().compare);
-    rec('compare', !!cmp && !cmpOff, `with ${cmp}, then off`);
+    const viewsOk = cv.lit.every((n) => n > 20);
+    rec('compare', !!cmp && !cmpOff && viewsOk && cv.inside && cv.names && swapOk, `with ${cmp}, views lit ${cv.lit.join('/')}, scoreboard inside ${cv.inside}, names ${cv.names}, swap ${swapOk}, then off`);
     // crash
     await app(() => window.app.resume()); await pg.waitForTimeout(1500);
     const c0 = await app(() => window.app.debug().sim.stats.crashes);
@@ -177,9 +190,23 @@ async function run(lang, [w, h]) {
     await fr.click('#labBtn'); await pg.waitForTimeout(400);
     const labOpen = await app(() => !document.getElementById('lab').classList.contains('hidden'));
     await shot('lab', pg);
+    const tabs = await app(() => { const b = [...document.querySelectorAll('#labTabs button')]; const ok = b.every((x) => { x.click(); return !document.querySelector(`.lab-pane[data-pane="${x.dataset.tab}"]`).hidden; }); b[0]?.click(); return ok; });
+    const labShare = await app(() => document.getElementById('lab').getBoundingClientRect().height / innerHeight);
     await pg.keyboard.press('Escape'); await fr.press('body', 'Escape'); await pg.waitForTimeout(300);
     const labClosed = await app(() => document.getElementById('lab').classList.contains('hidden'));
-    rec('lab', labOpen && labClosed, `opens ${labOpen}, Esc closes ${labClosed}`);
+    let phoneOk = true, phoneTxt = '';
+    if (phone && w < h) {
+      // the road stays usable under the open sheet; the Hide button closes it
+      await fr.click('#labBtn'); await pg.waitForTimeout(300);
+      await app(() => { const cv = document.querySelector('#stage canvas'), r = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 9, pointerType: 'touch', clientX: r.left + r.width / 2, clientY: r.top + r.height * 0.3, bubbles: true })); cv.dispatchEvent(new PointerEvent('pointerup', { pointerId: 9, pointerType: 'touch', clientX: r.left + r.width / 2, clientY: r.top + r.height * 0.3, bubbles: true })); });
+      await pg.waitForTimeout(300);
+      const stays = await app(() => !document.getElementById('lab').classList.contains('hidden'));
+      await fr.click('#labClose'); await pg.waitForTimeout(300);
+      const done = await app(() => document.getElementById('lab').classList.contains('hidden'));
+      phoneOk = labShare <= 0.5 && stays && done;
+      phoneTxt = `, sheet ${Math.round(labShare * 100)}% of the frame, stays open under a tap on the road ${stays}, Hide closes ${done}`;
+    }
+    rec('lab', labOpen && labClosed && tabs && phoneOk, `opens ${labOpen}, tabs ${tabs}, Esc closes ${labClosed}${phoneTxt}`);
     // ride along from a queue tag (the longest line), then Esc
     // the approach tag with the longest line (extra queue tags are skipped: their gate pins them on screen)
     const tagId = await app((origins) => { const t = origins.map((o) => document.getElementById(`tg-${o}`)).filter((e) => e && e.style.display !== 'none').sort((a, b) => (+b.dataset.q || 0) - (+a.dataset.q || 0))[0]; return t?.id || null; }, pack.origins);

@@ -44,6 +44,16 @@ and run the Kirkland regression.
   road between them keeps at least 55% of the frame's height (`pack-check` reports it as `mapshare`). Desktop keeps the
   full labels and the two-row status card. Two fingers sliding up tilt to 3D and down back towards top-down; the
   2D / 3D button goes to a clearly 3D view (the place's own view, or 50 degrees when that view is nearly top-down).
+- **The Lab is a low sheet on phones**: three tabs (traffic, fixes, view), one group at a time; on portrait phones
+  it sits over the dock and leaves at least half the frame to the road, which stays usable under it (drag and zoom to
+  watch a change take effect; a tap on the road does not close it). It closes from a clear Hide button (its zh label
+  lives in the strings), the grip (tap or pull down), Esc or the Lab button (`pack-check` reports it as `lab`).
+- **Tapping a car rides with it, even when the finger misses**: a touch may wobble 14 px and lands on the nearest
+  car within 30 px of it (a mouse: 6 px and 12 px).
+- **Roads and cars read at a glance**: the frame draws the bold look by default (render.js `bold`): brighter
+  asphalt, markings 1.8x wider, and cars drawn up to 1.75x wider, 1.45x taller and 1.2x longer as the camera pulls back
+  (real size within about 100 m and while riding along); portrait phones open 15% closer than the place's portrait
+  view. `?look=classic` shows the old look for comparison. Nothing in it is set per place.
 - **Language menu**: the page header's language control is a menu ("🌐 current language"); it keeps `&pack=`. No
   page.json field drives it.
 - **Labels never cover the road**; map tags avoid each other and the panels; on phones only tags with a real queue
@@ -66,7 +76,7 @@ First frame (`*-first`):
       (`pack-check` row `viewctl`).
 - [ ] Desktop: the scroll hint shows and reads as a teaser. Phone: the sim fills the screen under the page's bar.
 - [ ] Portrait: main road runs up the screen; nothing cut off at 360x640.
-- [ ] Places that open on the contrast: wide screens side by side, both cards readable; phones on the what-if design
+- [ ] Places that open on the contrast: wide screens side by side, the scoreboard readable; phones on the what-if design
       with its card lit and the status card's comparison line naming it (390x844 and 360x640).
 
 Hero scene (`*-hero`) and each card's scene:
@@ -77,7 +87,13 @@ Hero scene (`*-hero`) and each card's scene:
 
 Other states:
 - [ ] Lab open: covers the dock by design, closes cleanly.
-- [ ] Side by side: both halves readable; small cards do not cover the road.
+- [ ] Side by side: both halves show the whole place (the camera steps back to fit a half, and the fog moves back
+      with it); one scoreboard sits where the views meet (over the divider on wide screens, across the split on
+      portrait phones, a row per view) with a one-line verdict on the extra wait per car, each design's name (tap: a
+      menu of designs; the other side's design swaps the two), its status word and three numbers, the better one
+      green. On portrait phones the dock's design row gives way to the scoreboard's names; on wide screens the dock's
+      cards carry left / right tags. Leaving side by side restores the camera from before. `pack-check` reports it as
+      `compare`.
 - [ ] Text section (`*-text`): headings are questions; first sentences answer; claims show the question plus one line;
       numbers and method fold; tables wrap on phones; no raw `{{...}}` left; the text opens from the sim ("Why?" on the
       scenario card, `pack-check` row `opentext`) and "↑ Back to the sim" shows and works (row `backtosim`).

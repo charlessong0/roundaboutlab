@@ -104,7 +104,7 @@ window.addEventListener('message', (e) => {
   if (m.type === 'numbers') { $('#numbersBox').open = true; $('#numbers').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   if (m.type === 'help') { $('#numbersBox').open = true; $('#doc details')?.setAttribute('open', ''); $('#how').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 });
-frame.src = `app.html?lang=${lang}${PACK ? `&pack=${PACK}` : ''}`;
+frame.src = `app.html?lang=${lang}${PACK ? `&pack=${PACK}` : ''}${q.get('look') ? `&look=${encodeURIComponent(q.get('look'))}` : ''}`;
 // scrolled away or tab hidden: the sim sleeps (no stepping, no drawing)
 let paused = false;
 const setAway = (away) => { if (!app || away === paused) return; paused = away; if (away) app.pause({ sleep: true }); else app.resume(); };

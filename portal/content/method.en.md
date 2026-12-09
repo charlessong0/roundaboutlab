@@ -16,15 +16,15 @@ Every vehicle is simulated on its own: it follows, brakes and waits for a gap at
 
 ## Data
 
-- **Measured**: City of Kirkland 15-minute turning counts, 3 November 2022; WSDOT 2022 Ramp & Roadway Report.
-- **Assumed**: anything not in the public record, such as planned lane assignments, some signal timings and freeway congestion. Each roundabout page says which under "Where the numbers come from".
+- **Measured**: each place's own traffic counts (turning counts, ramp volumes), listed with their dates and sources on its page.
+- **Assumed**: anything not in the public record, such as planned lane assignments, some signal timings and congestion beyond the modelled area. Each place's page says which, with its numbers and method.
 - **Roundabout catalog**: every roundabout in Washington from OpenStreetMap (ODbL); cities and ZIP codes from the US Census Bureau.
 
 ## Limits
 
 - A page's numbers are the average of three runs with different random arrivals on one typical weekday; real days differ.
 - Pedestrians, bikes and bus stops are not simulated.
-- This is an illustrative simulation, not an engineering study, and not affiliated with WSDOT or any city.
+- This is an illustrative simulation, not an engineering study, and not affiliated with any transportation agency or city.
 
 ## Safety measure
 
