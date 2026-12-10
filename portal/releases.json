@@ -60,6 +60,11 @@
    "rel": "2026.12.09-1f5acf3",
    "commit": "1f5acf3",
    "published": "2026-12-09"
+  },
+  {
+   "rel": "2026.12.10-2bc9dba",
+   "commit": "2bc9dba",
+   "published": "2026-12-10"
   }
  ]
 }

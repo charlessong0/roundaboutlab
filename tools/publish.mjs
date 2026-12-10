@@ -10,6 +10,10 @@ import { TEXT, findIn, loadPatterns } from './privacy.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const deploy = process.argv.includes('--deploy');
+// one heavy job at a time on this machine (tools/lib/heavy.mjs): wait in line, then hold the lock for the whole
+// publish; the release, snapshot and validate steps it runs see RL_HEAVY_HELD and do not queue again
+await (await import('./lib/heavy.mjs')).heavy(`publish${deploy ? ' --deploy' : ''}`);
+process.env.RL_HEAVY_HELD = '1';
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { cwd: ROOT, stdio: 'inherit', ...opts });
 const commit = execSync('git rev-parse --short HEAD', { cwd: ROOT, encoding: 'utf8' }).trim();
 const relDir = path.join(ROOT, '.cache/releases');

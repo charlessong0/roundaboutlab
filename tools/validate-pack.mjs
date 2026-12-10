@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const argv = process.argv.slice(2);
+await (await import('./lib/heavy.mjs')).heavy('validate-pack'); // its browser replay is heavy (a publish already holds the lock)
 const packs = argv.filter((a) => !a.startsWith('--')).length ? argv.filter((a) => !a.startsWith('--')) : fs.readdirSync(path.join(ROOT, 'packs'));
 const rel = fs.readFileSync(path.join(ROOT, '.cache/releases/LATEST'), 'utf8').trim();
 const R = path.join(ROOT, '.cache/releases', rel);

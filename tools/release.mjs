@@ -87,6 +87,10 @@ if (!isMainThread) {
   process.exit(0);
 }
 
+// one heavy job at a time on this machine (tools/lib/heavy.mjs; a publish already holds it), half the cores by default
+const { heavy, jobs: jobCount } = await import(pathToFileURL(path.join(ROOT, 'tools/lib/heavy.mjs')));
+await heavy('release');
+process.env.RL_HEAVY_HELD = '1'; // the snapshot tool it runs must not queue behind this release
 const args = new Set(process.argv.slice(2));
 const metricsFrom = process.argv.includes('--metrics-from') ? process.argv[process.argv.indexOf('--metrics-from') + 1] : null;
 const dirty = args.has('--dirty');
@@ -130,7 +134,7 @@ const runAll = async (jobs, onMessage) => {
     };
     go();
   });
-  await Promise.all(Array.from({ length: Math.max(1, Math.min(jobs.length, os.cpus().length - 2)) }, lane));
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(jobs.length, jobCount())) }, lane));
 };
 // Numbers depend only on the simulation (engine and place packs) and a pack's metric inputs (manifest designs, periods,
 // runs, cause runs, the page's named scenes). When none of them changed since the last published release, its numbers
