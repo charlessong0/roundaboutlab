@@ -6,6 +6,7 @@
 //   node tools/pack-perf.mjs --pack <id> [--port 8097] [--secs 6] [--sizes 1280x800,390x844]
 // Starts its own tools/serve.mjs (drafts in places/<id>/ are served at /packs/<id>/). Snapshots make it start fast.
 // Pass: median frame <= 20 ms, 90th percentile <= 34 ms, and the sim keeps at least 90% of the chosen speed.
+// Queues itself behind other heavy jobs (tools/lib/heavy.mjs), so the load it measures is mostly its own.
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -17,10 +18,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { loadPack, packArg, DEFAULT_PACK } = await import(pathToFileURL(path.join(ROOT, 'tools/lib/pack.mjs')));
 const argv = process.argv;
 const opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i > 0 ? argv[i + 1] : d; };
+const { heavy } = await import(pathToFileURL(path.join(ROOT, 'tools/lib/heavy.mjs')));
 const P = await loadPack(packArg());
 const id = P.id;
 const PORT = +opt('port', 8097), SECS = +opt('secs', 6);
 const SIZES = opt('sizes', '1280x800,390x844').split(',').map((s) => s.split('x').map(Number));
+const release = await heavy(`pack-perf ${id}`);
 const cores = os.cpus().length;
 const loaded = () => os.loadavg()[0] / cores > 0.5;
 const load0 = os.loadavg()[0];
@@ -56,6 +59,7 @@ try {
 } finally {
   await browser.close();
   server.kill();
+  release();
 }
 const load1 = os.loadavg()[0];
 const unreliable = load0 / cores > 0.5 || load1 / cores > 0.5;

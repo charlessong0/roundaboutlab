@@ -4,8 +4,10 @@
 //   node tools/pack-metrics.mjs --pack <id> [--demand 0.8,1.2]
 // Writes .cache/places/<id>/metrics.json. With --demand, the same runs again at those demand scales, stored under
 // "scaled": { "0.8": {...}, "1.2": {...} } (tools/page.mjs checks the page's claims against each).
+// Every design x period and cause run also keeps its single-seed results under bySeed: { <seed>: { delay, queueAvg,
+// callsPerHour, legs, worstLeg, worstDelay, unserved } } (page.mjs checks each claim per seed and names the seed closest to the mean).
+// Queues itself behind other heavy jobs (tools/lib/heavy.mjs); workers: tools/lib/heavy.mjs jobs() (RL_JOBS=<n>).
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -24,11 +26,12 @@ if (!isMainThread) {
   const res = sim.runToEnd();
   const legs = Object.fromEntries(Object.entries(res.approaches).map(([k, a]) => [k, Math.max(a.peakDelay, a.delayInclUnserved)]));
   const unserved = Object.fromEntries(Object.entries(res.approaches).map(([k, a]) => [k, a.unserved]));
-  parentPort.postMessage({ id, period, variant, scale, delay: res.total.delay, queueAvg: res.totalQueue.avg, callsPerHour: res.safety.perHour, peakHour: res.peakHour, legs, unserved });
+  parentPort.postMessage({ id, period, variant, scale, seed, delay: res.total.delay, queueAvg: res.totalQueue.avg, callsPerHour: res.safety.perHour, peakHour: res.peakHour, legs, unserved });
   process.exit(0);
 }
 
 const { loadPack, packArg } = await import(pathToFileURL(path.join(ROOT, 'tools/lib/pack.mjs')));
+const { heavy, jobs: nJobs } = await import(pathToFileURL(path.join(ROOT, 'tools/lib/heavy.mjs')));
 const P = await loadPack(packArg());
 const man = P.manifest;
 if (!man) { console.error(`${P.id}: no manifest.json`); process.exit(1); }
@@ -42,8 +45,9 @@ for (const scale of scales) {
 }
 const raw = new Map();
 let next = 0, done = 0;
+const release = await heavy(`pack-metrics ${P.id}`);
 const t0 = Date.now();
-await Promise.all(Array.from({ length: Math.max(1, Math.min(jobs.length, os.cpus().length - 2)) }, () => new Promise((res) => {
+await Promise.all(Array.from({ length: Math.max(1, Math.min(jobs.length, nJobs())) }, () => new Promise((res) => {
   const go = () => {
     if (next >= jobs.length) return res();
     const w = new Worker(fileURLToPath(import.meta.url), { workerData: jobs[next++] });
@@ -53,12 +57,20 @@ await Promise.all(Array.from({ length: Math.max(1, Math.min(jobs.length, os.cpus
   };
   go();
 })));
+release();
+// one seed's results, in the shape of the mean (so a claim key reads the same in both)
+const seedRow = (r) => {
+  const legs = Object.fromEntries(Object.entries(r.legs).map(([k, v]) => [k, Math.round(v)]));
+  const worstLeg = Object.keys(legs).reduce((a, b) => (legs[b] > legs[a] ? b : a));
+  return { delay: Math.round(r.delay), worstLeg, worstDelay: legs[worstLeg], queueAvg: Math.round(r.queueAvg), callsPerHour: Math.round(r.callsPerHour), legs, unserved: r.unserved };
+};
 // the mean over seeds, exactly as tools/release.mjs computes it (plus unserved: cars still off-map at the end)
 const mean = (rs) => {
   const avg = (f) => rs.reduce((a, r) => a + f(r), 0) / rs.length;
   const legs = Object.fromEntries(Object.keys(rs[0].legs).map((k) => [k, Math.round(avg((r) => r.legs[k]))]));
   const worstLeg = Object.keys(legs).reduce((a, b) => (legs[b] > legs[a] ? b : a));
-  return { id: rs[0].id, period: rs[0].period, delay: Math.round(avg((r) => r.delay)), worstLeg, worstDelay: legs[worstLeg], queueAvg: Math.round(avg((r) => r.queueAvg)), callsPerHour: Math.round(avg((r) => r.callsPerHour)), peakHour: rs[0].peakHour, legs, seeds: rs.length, delayBySeed: rs.map((r) => Math.round(r.delay)), unserved: Object.fromEntries(Object.keys(rs[0].unserved).map((k) => [k, Math.round(avg((r) => r.unserved[k]))])) };
+  return { id: rs[0].id, period: rs[0].period, delay: Math.round(avg((r) => r.delay)), worstLeg, worstDelay: legs[worstLeg], queueAvg: Math.round(avg((r) => r.queueAvg)), callsPerHour: Math.round(avg((r) => r.callsPerHour)), peakHour: rs[0].peakHour, legs, seeds: rs.length, delayBySeed: rs.map((r) => Math.round(r.delay)), unserved: Object.fromEntries(Object.keys(rs[0].unserved).map((k) => [k, Math.round(avg((r) => r.unserved[k]))])),
+    bySeed: Object.fromEntries(rs.slice().sort((a, b) => a.seed - b.seed).map((r) => [r.seed, seedRow(r)])) };
 };
 const block = (scale) => {
   const out = {};

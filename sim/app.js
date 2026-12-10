@@ -675,10 +675,11 @@ function refreshUI() {
     cl.innerHTML = `<b>${B.cmpWorld}</b>: ${B.notYet(fmtClock(gate.from))}`; cl.hidden = false;
   } else if ((v || vd) && real && !real.pending && Math.abs(real.sim.t - sim.t) < 2) {
     const ro = real.sim.overall();
-    const legs = ORDER.map((l) => ({ l, a: ov.live[l].delay, b: ro.live[l].delay })).sort((x, y) => Math.abs(y.b - y.a) - Math.abs(x.b - x.a)).slice(0, 2);
+    // small phones (<= 380 px): the one line that changed most, so the card stays one row and the road keeps the screen
+    const legs = ORDER.map((l) => ({ l, a: ov.live[l].delay, b: ro.live[l].delay })).sort((x, y) => Math.abs(y.b - y.a) - Math.abs(x.b - x.a)).slice(0, innerWidth <= 380 ? 1 : 2);
     // "from 120th 2:37 → 24 s": real life first, then this world
     const cell = (name, a, b, fmt) => `${name} <s>${fmt(b)} →</s> <span class="${a < 0.75 * b ? 'good' : 'v'}">${fmt(a)}</span>`;
-    cl.innerHTML = `<b>${worldName}</b>: ${legs.map((x) => cell(L.approach[x.l], x.a, x.b, fmtWait)).join(' · ')} · ${cell(B.mk.queue, ov.totalQ, ro.totalQ, (n) => `${n}`)}`;
+    cl.innerHTML = `<b>${worldName}</b>: ${legs.map((x) => cell(L.approach[x.l], x.a, x.b, fmtWait)).join(' · ')}` + (innerWidth <= 380 ? '' : ` · ${cell(B.mk.queue, ov.totalQ, ro.totalQ, (n) => `${n}`)}`);
     cl.hidden = false;
   } else if (v || vd) { cl.innerHTML = `<b>${worldName}</b>`; cl.hidden = false; } else cl.hidden = true;
   syncVar();

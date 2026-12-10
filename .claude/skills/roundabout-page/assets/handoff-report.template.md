@@ -5,8 +5,8 @@ the content does not need.>
 
 **The question:** <question> — **answer:** <one line, names both suspects; "in Roundabout Lab's simulation">
 
-**Look at it:** `npm run serve` (or `PORT=8086 node tools/serve.mjs`), then
-http://localhost:8085/?pack=<id>&lang=zh and &lang=en
+**Look at it:** `node tools/serve.mjs` (or `PORT=8086 node tools/serve.mjs` if 8085 is taken), then
+http://localhost:<port>/?pack=<id>&lang=zh and &lang=en
 
 **Screenshots** (3-4, from `.cache/places/<id>/shots/`): first frame on a phone, the hero moment, the what-if world,
 one card's scene.
@@ -22,12 +22,12 @@ one card's scene.
 | Question | We assumed | Story flips if |
 |---|---|---|
 
-**Time spent:** intake <h> · dossier <h> · story <h> · demand <h> · model <h> · numbers <h> · text <h> · QA <h> = <total> (budget ~4 h). Cut: <what was narrowed, or "nothing">.
+**Time spent:** intake <h> · dossier <h> · story <h> · demand <h> · model <h> · numbers <h> · text <h> · QA <h> = <total> (one measured ordinary place: 1.5 h; narrow past ~4 h). Cut: <what was narrowed, or "nothing">.
 
-**Engine:** <no engine change | changed <files>, generic; Kirkland regression passes> ; could not do: <list or "nothing">
+**Engine:** <no engine change | changed <files>, generic; both Kirkland gates pass> ; could not do: <list or "nothing">
 
-**To publish (your call, goes through the site's release):** run `node tools/pack-promote.mjs <id> --yes`, then the
-site's release; see `references/build.md` "Before a draft can go live". Nothing was pushed or published.
+**To go live (the site owner's call):** see `references/build.md`, "Before a draft can go live";
+`node tools/pack-promote.mjs <id>` lists what still blocks it. Nothing was pushed or published.
 
 **Committed:** <commit hash> — `places/<id>/` <+ engine files>.
 

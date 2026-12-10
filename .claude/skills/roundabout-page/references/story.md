@@ -52,16 +52,21 @@ roundabout" (114th Ave / Kirkland Way drivers) vs "it's I-405" (eastside commute
 Do not fix the question from opinion. With the skeleton model (right topology, rough radii, phase 3 demand):
 
 1. Run every design you plan to show, 3 seeds, the main period (`pack-metrics`).
-2. For each suspect that has a switch, run the current design with that suspect switched off (a variant: a gate
-   dropped, demand profile flattened, bad drivers at 0%). Both off for the top pair. Kirkland's cause runs, PM, three
-   seeds, today's design: 152 s per car as is; 110 s without the on-ramp jam; 141 s without the 120th signal; 96 s
-   with neither. Per leg it was sharper: from 120th, 3:13 -> 28 s without the on-ramp jam; Kirkland Way barely moved.
+2. For each suspect that is a boundary, run the current design with its gate removed (a cause run in
+   `manifest.causeRuns`); both off for the top pair. A suspect that is the design itself is a design comparison. A
+   suspect that is demand (a school peak) or the driver mix cannot be switched off as a world today (§4); judge it
+   from the Lab's sliders or from the timing of the queue, and say so. Kirkland's cause runs: `kirkland-case.md`,
+   phase 2.
 3. Make a table: suspect, overall change, change on the leg locals complain about.
 4. **The question is the pair of suspects whose switch-off changes the picture most**, ideally where the comments
    assume the other one. If one suspect explains everything and the comments already blame it, the question is weaker
    (no surprise); look for the leg where it does not hold ("both, each on its own side" was Kirkland's answer).
-5. Write the one-line answer and check it at 0.8x and 1.2x demand if demand is estimated. If the answer flips with
-   demand, the flip *is* the answer ("below about N cars an hour the roundabout copes; above it, ...").
+5. Write the one-line answer and check it against the ±20% rule (`demand.md`) when demand is estimated or synthetic.
+
+**The locals test** (a phase 4 gate): for every complaint in the dossier, written as who waits, where and when, run the
+model at that place and time and write in `story.md`'s table whether the sim shows it. Where it does not, either the
+model is missing something (a boundary, a lane fact: fix it with real behaviour, never by tuning) or the page says
+plainly that the sim does not show it.
 
 If a suspect cannot be switched off without an engine change, either make the change generically (under an hour) or
 drop that suspect and say so.
@@ -83,14 +88,16 @@ source (`manifest.designs[].asOf`, `.source`; mandatory for planned designs).
   not the cheapest thing the engine can time. Split phasing on single lanes (the starter's version) is the floor, not
   the default: use it only if that is what would really be built. Then: the page's "where the numbers come from" block
   says what the signal lacks; a claim that lights are worse needs a clear margin (at least 1.5x, as in Kirkland's
-  claims) and must hold at 0.8x and 1.2x demand; and if the margin is thin, the honest answer is "about the same,
+  claims) under the ±20% rule (`demand.md`); and if the margin is thin, the honest answer is "about the same,
   and here is who each one favours" (which approach waits under each design), not a winner. Every design gets its
   worst day and its best case; the rule that we do not tune toward a result cuts both ways.
 
 Variants are different from designs: a variant is the *same* design with one assumed boundary switched off
-(Kirkland's `noRamp`). The level-one what-if switch on the page is one variant. A place with no boundary that holds
-traffic back has no variant: `config.variants: {}`, and the frame hides the switch (see "When the answer is: today's
-design is fine" below).
+(Kirkland's `noRamp`). The level-one what-if switch on the page is one variant. **Removing gates is all a variant can
+do today.** A world with a different demand profile (no school run) or a different driver mix (no hesitant drivers)
+is either the Lab's sliders (traffic, bad drivers: something a visitor can try, not a switch and not a claim) or
+engine work under stop condition 4. A place with no boundary that holds traffic back has no variant:
+`config.variants: {}`, and the frame hides the switch (§5, "When the answer is: today's design is fine").
 
 ## 5. Fallback question families (places without a sharp conflict)
 
@@ -102,10 +109,10 @@ make it specific to the place (a real road, a real time, a real camp):
   as textbook. It works only with a person or a news peg as the subject: "when the new subdivision on X Road fills
   up", "when the school reopens".
 - **"One lane or two?"** For a ring that was built or restriped with one lane, or is planned to widen.
-- **"What does the school run / the event / the ferry do to it?"** A short sharp peak with a named cause.
-- **"Is it the hesitant drivers?"** The bad-driver world: the same cars with no hesitant drivers vs today's mix. (An
-  earlier version of this idea was "one hesitant driver: how many cars does he hold up?"; that is a poke-one-car play mode the
-  story page does not have, so on the story page ask it as a world, not as a poke.)
+- **"What does the school run / the event / the ferry do to it?"** A short sharp peak with a named cause. Today the
+  page can show the peak and its queue (a profile in `demand.js`), not a world without it.
+- **"Is it the hesitant drivers?"** A question the text and the Lab can raise (the bad-drivers slider), not the
+  level-one switch: a driver-mix world is not a variant yet (§4).
 
 ### When the answer is "today's design is fine"
 
@@ -116,22 +123,17 @@ five seconds. What changes:
 
 - **The two worlds are two designs**, not a variant: `hero.worlds` names today's design and the what-if design, both
   with `variant: null`; `config.variants` stays empty (no gate needed, none invented).
-- **The page opens on the contrast**, not on today's calm road, in two forms: wide screens side by side
-  (`config.openCompare: '<what-if design>'`), portrait phones the what-if design alone (`config.openSingle: { design,
-  t? }`), because a phone split leaves two thin strips of road. On the phone it must read as a what-if: its design
-  card is lit with the "what if" sub-label and the status card's comparison line names it, today's numbers first
-  (`strings.cmpDesign`); today's design is one tap away. Pick the opening clock so the what-if design is busy and its
-  line is still forming (jammed within ~3 minutes at 5x). Restart returns there. The first scenario card (the page's
-  question) lands on the comparison: give world 0 of `hero.worlds` a scene with `compare: '<what-if design>'` (side
-  by side on wide screens, the what-if alone on phones; its numbers are still today's). The phone's side by side, one
-  world above the other, is still a good still to forward: check `*-390x844-compare.png`.
+- **The page opens on the contrast**, not on today's calm road: set `config.openCompare` and `config.openSingle`
+  (mechanics: modeling.md, "Pack fields"; the check: ux-qa.md). Pick the opening clock so the what-if design is busy
+  and its line is still forming. The first scenario card (the page's question) lands on the comparison: give the scene
+  of world 0 in `hero.worlds` `compare: '<what-if design>'`.
 - **Find who pays in the what-if world.** "Lights would be slower" alone is the textbook answer. The per-approach
   numbers usually show one camp that a fixed-time signal treats worst (Woodinville: the small hill road, ~4 minutes
   per car under a light against ~12 s today); that camp is the headline and the receipt.
 - **The question still needs a camp that wants the change**: the history (it had lights before), a petition, a
   council debate. Without one, use another family above.
-- **Claims are ratios and orderings** with a clear margin (at least 1.5x, as for any "lights are worse" claim) that
-  hold at 0.8x and 1.2x; and say plainly if the margin depends on an unverified lane layout (run the bound).
+- **Claims are ratios and orderings** with a clear margin (at least 1.5x, as for any "lights are worse" claim) under
+  the ±20% rule (`demand.md`); and say plainly if the margin depends on an unverified lane layout (run the bound).
 
 ## 6. The sharing test (every candidate question must pass)
 
@@ -194,17 +196,20 @@ the hand-off report.
 
 *Invented for this skill; not a real place.* Four arms, r 15 m, one lane everywhere, a primary school 250 m north, a
 signal 400 m east. Dossier: built in 2015 to replace a four-way stop; cost about a million dollars; local paper ran
-one story about school-run queues. Suspects: the school run (08:30-08:50), the east signal backing up, hesitant
-drivers. Knockouts (illustrative): flattening the school peak removes most of the north arm's wait; the east signal
-barely matters. Designs: today, lights instead. Question: "Is it the school run? Same cars, with and without
-the 8:40 drop-off." Receipt: "[Road] roundabout: the 8:40 drop-off, 23 cars, 4 min." Data rung: AADT + a school-peak
-profile, so claims state only orderings and must hold at 0.8x and 1.2x.
+one story about school-run queues; a council member once asked for lights. Suspects: the school run (08:30-08:50,
+an AM profile with a pulse), the east signal backing up, the design itself. Knockouts (illustrative): with the east
+signal's gate removed the north arm barely changes; under lights the north arm waits three times as long. Designs:
+today, lights instead. Question: "Would lights fix the school-run queue? Same cars at 8:40, roundabout or lights."
+Level-one switch: "no east signal" (the gate), with its own card. The school run itself shows as the AM peak, not as
+a switch. Receipt: "[Road] roundabout at 8:40: 23 cars from the school, 4 min under lights." Data rung: AADT + a
+school-peak profile, so claims state only orderings and ratios (the ±20% rule).
 
 ### A tourist-season roundabout (invented illustration)
 
-*Invented for this skill; not a real place.* A two-lane ring on the road to a ferry terminal; summer weekends jam,
-winter does not. Dossier: residents' letters to the council every summer; the agency proposes a bypass lane for
-ferry traffic. Suspects: ferry unloading pulses (a wave every 50 minutes), unfamiliar drivers hesitating, the
-two-lane entry used as one. Designs: today, today + ferry bypass (planned, with source), lights instead. Question:
-"Summer Saturday: is it the ferry wave or the out-of-towners?" Variant: same cars, no hesitant drivers. Two periods:
-summer Saturday and a winter weekday, because the place has two different rushes.
+*Invented for this skill; not a real place.* A two-lane ring on the road to a ferry terminal; summer afternoons jam,
+mornings do not. Dossier: residents' letters to the council every summer; the agency proposes a bypass lane for
+ferry traffic. Suspects: ferry unloading pulses (a wave every 50 minutes, in the PM profile), the signal at the
+terminal gate holding the line, the two-lane entry used as one. Designs: today, today + ferry bypass (planned, with
+source), lights instead. Question: "Summer afternoon: would the planned bypass lane fix it?" Level-one switch: the
+terminal signal's gate removed. Periods: PM (the summer afternoon) and AM (a quiet morning for contrast); the engine
+has only these two, so the page names what each stands for. Out-of-towners hesitating are a Lab slider, not a world.

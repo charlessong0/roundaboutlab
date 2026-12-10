@@ -11,8 +11,11 @@
 //   HCM        roundabout entries that stood queued: measured entry flow vs the HCM 6 capacity curve at the
 //              measured circulating flow (the method of tools/calibrate.mjs)                         report
 //   gates      each gate's effect: whole-rush delay with that gate switched off                       report
-// Exit 1 on a HARD failure.
-import os from 'node:os';
+// Per place (no sim):
+//   manifest   manifest.designs = pack designs (ids, order); manifest.periods within demand.periods; a causeRuns
+//              variant named like a config.variants entry drops the same gates; scenes name config.variants  HARD
+//   rung       demand.rung, manifest.provenance.counts and strings.en.trafficStops name the same data rung  warn
+// Exit 1 on a HARD failure. Queues itself behind other heavy jobs (tools/lib/heavy.mjs); workers: RL_JOBS or cpus / 2.
 import path from 'node:path';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -114,11 +117,41 @@ if (!isMainThread) {
 }
 
 const { loadPack, packArg } = await import(pathToFileURL(path.join(ROOT, 'tools/lib/pack.mjs')));
+const { heavy, jobs: nJobs } = await import(pathToFileURL(path.join(ROOT, 'tools/lib/heavy.mjs')));
 const P = await loadPack(packArg());
 const pack = P.pack, si = process.argv.indexOf('--seed'), seed = si > 0 ? +process.argv[si + 1] : pack.config.seed;
 const periods = pack.demand.periods;
 const gateKeys = (design) => Object.keys(pack.buildScenario(design, { ...pack.defaultOpts }).gates || {});
-const fails = [];
+const fails = [], notes = [];
+// 0. the manifest agrees with the pack (pack-metrics runs the manifest's designs and periods, page.mjs reads them, the
+// site counts them; scenes use config.variants, placeholders use causeRuns: the same worlds must have the same name)
+const man = P.manifest, manFails = [];
+if (!man) manFails.push('no manifest.json next to the pack');
+else {
+  const md = (man.designs || []).map((d) => d.id).join(' '), pd = pack.designs.map((d) => d.id).join(' ');
+  if (md !== pd) manFails.push(`manifest designs (${md}) differ from the pack's (${pd}): same ids, same order`);
+  const badP = (man.periods || []).filter((p) => !periods.includes(p));
+  if (badP.length) manFails.push(`manifest periods ${badP.join(', ')} not in the pack's demand (${periods.join(', ')})`);
+  const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+  for (const [per, cr] of Object.entries(man.causeRuns || {})) {
+    for (const d of cr.designs || []) if (!pack.designs.some((x) => x.id === d)) manFails.push(`causeRuns.${per}: design ${d} is not in the pack`);
+    for (const [v, drop] of Object.entries(cr.variants || {})) {
+      const cv = pack.config.variants[v];
+      // a cause run may be a world of its own (Kirkland's no120, neither); one that shares a name with a switchable
+      // world must drop the same gates
+      if (cv && !same(drop, cv.drop)) manFails.push(`causeRuns.${per}.variants.${v} drops [${drop}] but config.variants.${v} drops [${cv.drop}]`);
+    }
+  }
+  // the data rung, said three times: the demand inputs, the manifest, the Lab's traffic label
+  const LBL = { counted: ['Counted'], partial: ['Counted', 'Partly counted'], estimated: ['Estimated'], synthetic: ['Synthetic'] };
+  const r1 = pack.demand.rung, r2 = man.provenance?.counts, lab = pack.strings?.en?.trafficStops?.[0];
+  if (r1 && r2 && r1 !== r2) notes.push(`rung: demand.js says ${r1}, manifest.provenance.counts says ${r2}`);
+  const r = r2 || r1;
+  if (r && lab && LBL[r] && !LBL[r].includes(lab)) notes.push(`rung: ${r}, but the Lab's traffic label (strings.en.trafficStops) says "${lab}" (expected ${LBL[r].join(' or ')})`);
+  if (r && !lab) notes.push(`rung: ${r}, but strings.en.trafficStops is not set (the Lab shows a neutral "Base")`);
+  for (const [name, sc] of Object.entries(P.page?.scenes || {})) if (sc.variant && !pack.config.variants[sc.variant]) manFails.push(`page scene ${name}: variant ${sc.variant} is not in config.variants`);
+}
+fails.push(...manFails);
 // 1. routes (no sim needed)
 const routeRows = [];
 for (const d of pack.designs) {
@@ -138,16 +171,21 @@ for (const d of pack.designs) {
 }
 const res = [];
 let next = 0;
+const release = await heavy(`pack-sanity ${P.id}`);
 const t0 = Date.now();
-await Promise.all(Array.from({ length: Math.max(1, Math.min(jobs.length, os.cpus().length - 2)) }, () => new Promise((done) => {
+await Promise.all(Array.from({ length: Math.max(1, Math.min(jobs.length, nJobs())) }, () => new Promise((done) => {
   const go = () => { if (next >= jobs.length) return done(); const w = new Worker(fileURLToPath(import.meta.url), { workerData: jobs[next++] }); w.on('message', (m) => res.push(m)); w.on('error', (e) => { console.error(e); fails.push(`worker error: ${e.message}`); }); w.on('exit', go); };
   go();
 })));
+release();
 const pad = (s, n) => String(s).padEnd(n);
 const f0 = (x) => (x == null ? '-' : Math.round(x));
 console.log(`pack-sanity ${P.id} (seed ${seed}, ${jobs.length} runs, ${Math.round((Date.now() - t0) / 1000)} s)\n`);
 console.log(`${pad('design', 14)}${pad('check', 10)}${pad('result', 8)}detail`);
 const row = (d, c, ok, detail) => console.log(`${pad(d, 14)}${pad(c, 10)}${pad(ok === true ? 'ok' : ok === false ? 'FAIL' : ok, 8)}${detail}`);
+for (const f of manFails) row('(place)', 'manifest', false, f);
+if (!manFails.length) row('(place)', 'manifest', true, 'designs, periods and cause-run variants agree with the pack');
+for (const n of notes) row('(place)', 'rung', 'warn', n);
 for (const [d, n, miss] of routeRows) row(d, 'routes', !miss.length, miss.length ? `missing: ${miss.join(', ')}` : `${n} OD pairs with demand all routed`);
 for (const d of pack.designs) {
   const L = res.find((r) => r.design === d.id && r.kind === 'light');

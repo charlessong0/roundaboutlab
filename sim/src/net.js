@@ -557,7 +557,8 @@ function loopPts(p0, d0, p1, d1) {
 // sim and the renderer take (the pack adds its own: id, kind, twoLane, signal, signals, meters, view, ...).
 //   nodes: the node outputs (roundaboutNode / signalNode / a pack's own), in a fixed order (yields are numbered in it)
 //   origins: origin ids, in the order the sim reports them
-//   gates: { sinkId: { PERIOD: { vph, from, to } | { cycle, green, offset, from, to } } }
+//   gates: { sinkId: { PERIOD: { vph, from, to } | { cycle, green, offset?, from, to } } }  (a signal's offset defaults
+//          to 0: without it the gate's modulo is NaN and the signal stays red for good)
 //   heightAt: (x, y) -> road height in m, or null for flat
 //   gradeSeparated: (a, b) -> true when two overlap samples are on different levels (see computeOverlaps)
 function finishNet(net, { nodes, origins, gates = {}, heightAt = null, gradeSeparated, routeLimits }) {
@@ -580,6 +581,7 @@ function finishNet(net, { nodes, origins, gates = {}, heightAt = null, gradeSepa
   const allYields = nodes.flatMap((n) => n.yields || []);
   allYields.forEach((y, i) => { y.id = i; y.stop.y = i; });
   computeOverlaps(segs, gradeSeparated);
+  for (const byPeriod of Object.values(gates)) for (const g of Object.values(byPeriod || {})) if (g && g.cycle && g.offset == null) g.offset = 0;
   for (const sg of segs) if (!sg.dead && sg.sink && gates[sg.sink] && !sg.next.length) net.stop(sg, Math.max(1, sg.len - 6), 'gate', { sink: sg.sink });
   for (const sg of segs) {
     if (sg.dead) continue;

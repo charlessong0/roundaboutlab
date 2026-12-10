@@ -3,7 +3,8 @@
 //   node tools/snapshots.mjs                 Kirkland -> sim/snap/        (gitignored)
 //   node tools/snapshots.mjs --pack <id>     another place (live sim/packs/<id> or draft places/<id>) -> sim/snap/<id>/
 // Re-run after any change to sim.js, net.js, the pack, its demand or its config.
-// Self-contained on purpose: the site's release tool runs it from a copy holding only sim/ and this file.
+// Self-contained on purpose: the site's release tool runs it from a copy holding only sim/ and this file, so the
+// heavy-job queue (./lib/heavy.mjs) is used only when it is there. Workers: RL_JOBS=<n>, else max(2, cpus / 2).
 import { writeFileSync, mkdirSync } from 'fs';
 import path from 'path';
 import { Worker, isMainThread, parentPort, workerData } from 'worker_threads';
@@ -22,6 +23,8 @@ if (isMainThread) {
     for (const d of pack.designs) for (const variant of [null, ...Object.keys(V).filter((v) => V[v].periods.includes(period))]) for (const atStart of [false, true]) jobs.push({ id, period, design: d.id, variant, atStart });
   const dir = path.join(ROOT, 'sim/snap', snapDir(id));
   mkdirSync(dir, { recursive: true });
+  let release = () => {};
+  try { release = await (await import('./lib/heavy.mjs')).heavy(`snapshots ${id}`); } catch { /* a copy without tools/lib: no queue */ }
   let next = 0, done = 0;
   const run = () => new Promise((res) => {
     const go = () => {
@@ -33,7 +36,9 @@ if (isMainThread) {
     };
     go();
   });
-  await Promise.all(Array.from({ length: Math.max(1, cpus().length - 2) }, run));
+  const nJobs = parseInt(process.env.RL_JOBS, 10) > 0 ? parseInt(process.env.RL_JOBS, 10) : Math.max(2, Math.floor(cpus().length / 2));
+  await Promise.all(Array.from({ length: Math.min(jobs.length, nJobs) }, run));
+  release();
 } else {
   const { id, period, design, variant, atStart } = workerData;
   const pack = await loadPackNode(id, ROOT), C = pack.config;

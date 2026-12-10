@@ -7,9 +7,11 @@ if real data adds nothing to the story, our own synthetic data is fine. Do not c
 Output: `places/<id>/demand.js` (imported by `pack.js`), raw inputs in `places/<id>/data/` with a `SOURCES.md` or a
 `source` field in each file, and `manifest.provenance`.
 
-Gate: the rung is recorded in `manifest.provenance.counts` (`counted` / `partial` / `estimated` / `synthetic`) and on
-the page; every assumed number is named in `demand.js` with a comment saying it is assumed; a light-demand run
-(`pack-sanity`, demand 0.3) ends with almost no queue.
+Gate: `kit.fitDemand` loads the inputs without an error (load the pack, or any tool that does); the rung is recorded
+in `demand.js` (`rung`), in `manifest.provenance.counts` (`counted` / `partial` / `estimated` / `synthetic`) and in
+the Lab's label (`strings.<lang>.trafficStops`), and later on the page; every assumed number is named in `demand.js`
+with a comment saying it is assumed. (The light-demand run needs the place's own roads: it is part of the phase 4
+gate, `pack-sanity`'s `light` row.)
 
 ## The data ladder: stop at the first rung that makes the story land
 
@@ -24,9 +26,8 @@ Rules:
 - Spend at most ~15 minutes looking for rung 1-2 data for an ordinary place. If a study exists but is a large PDF,
   ask before downloading (state name, source, size).
 - Data date matters: say the year; growth since then is the "Traffic" slider's job, not yours.
-- Kirkland's lesson: data can sit in an unexpected report (a state ramp report gave measured ramp turns), and real
-  data can flip a result (the 2022 design went from clearly better to roughly even). When that happens, run cause
-  runs before touching the model, and report the flip.
+- Data can sit in an unexpected report, and real data can flip a result (`kirkland-case.md`, phase 3). When that
+  happens, run cause runs before touching the model, and report the flip.
 
 ## Rung 3: from AADT to a peak hour
 
@@ -87,8 +88,11 @@ export default function definePack(kit) {
 
 `kit.fitDemand` (`sim/src/odfit.js`) is the same procedure for every place, so a place cannot quietly change how its
 numbers become cars. It checks the inputs and throws a readable error (a leg missing from a table, shares that do not
-sum to 1, a profile shorter than 4 rows, a period other than `AM` or `PM`). It returns `{ periods, odTable(period),
-rung, inputs }`.
+sum to 1, a profile shorter than 4 rows, a period other than `AM` or `PM`). After fitting daily volumes it checks every
+leg's inbound and outbound peak-hour target: if any is missed by more than 2%, the targets cannot all be met without
+U-turns (one leg sends in more than the other legs can take out, or the reverse), and it throws with target and fitted
+volume per leg; revisit `daily`, `inbound`, `attract` and `noRoute` for the marked legs. It returns `{ periods,
+odTable(period), rung, inputs, fit }`, `fit` being `{ passes, maxResidual, byPeriod }`.
 
 Common fields: `rung` (`counted` / `partial` / `estimated` / `synthetic`, as in `manifest.provenance.counts`),
 `legs` (every leg id the tables use), `truck` (one share for every origin, or `{ leg: share }`), `noRoute`
@@ -160,13 +164,17 @@ Practice:
 
 ## Labelling and the ±20% rule
 
+This section is the one statement of the rule; other files point here.
+
 - The page says which rung it stands on, in "Where do these numbers come from" (see `page-content.md`): counted
   (source and date), estimated (from which daily counts, with "peak hour and turns assumed"), or synthetic ("typical
   traffic for roads of this size; not counted here").
 - When the rung is `estimated` or `synthetic`, claims may only state **orderings and ratios** ("lights would be
-  slower", "the school run doubles the north arm's wait"), never absolute minutes as facts; the minutes still appear
-  through placeholders, qualified as the simulation's.
-- Every claim must hold at 0.8x and 1.2x demand: `node tools/pack-metrics.mjs --pack <id> --demand 0.8,1.2`, then
-  `page.mjs` lists the claims that fail at a scale. If the winner flips within ±20%, that flip becomes the answer:
-  "at today's traffic X; with a fifth more cars, Y".
-- With counted data (rung 1), the ±20% runs are still useful as a sensitivity check but are not a gate.
+  slower", "the north arm waits twice as long under lights"), never absolute minutes as facts; the minutes still
+  appear through placeholders, qualified as the simulation's.
+- Every claim on averages must hold at 0.8x and 1.2x demand: `node tools/pack-metrics.mjs --pack <id> --demand
+  0.8,1.2`, then `page.mjs`. For `estimated` and `synthetic` demand `page.mjs` requires those runs and a claim that
+  fails at a scale stops the build (`--lenient` downgrades it to a warning). Claims on `scene.*` keys (what the screen
+  shows at 1x) are checked at 1x only. If the winner flips within ±20%, that flip becomes the answer: "at today's
+  traffic X; with a fifth more cars, Y".
+- With counted data (rungs 1-2) the ±20% runs are a sensitivity check: failures are warnings (`--strict`: errors).

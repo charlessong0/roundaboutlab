@@ -169,9 +169,11 @@ function boot(el) {
       touched = true; mark(id); storyId = id; beacon.touch('story');
       // scroll first, then open the moment: go() restores a world on this thread and would hold the page for about a
       // second before it starts to scroll (laggy on a phone)
-      const openIt = () => { win.app.go(it.scene); win.app.storyAt?.(id); };
       const at = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
-      if (Math.abs(el.getBoundingClientRect().top - at) < 8) return openIt();
+      const inPlace = () => Math.abs(el.getBoundingClientRect().top - at) < 8;
+      // opening it inside the frame can scroll this page too (a scrollIntoView in the frame), so land on the sim again
+      const openIt = () => { win.app.go(it.scene); win.app.storyAt?.(id); requestAnimationFrame(() => { if (!inPlace()) el.scrollIntoView({ block: 'start' }); }); };
+      if (inPlace()) return openIt();
       let done = false;
       const once = () => { if (done) return; done = true; removeEventListener('scrollend', once); openIt(); };
       addEventListener('scrollend', once); setTimeout(once, 900);

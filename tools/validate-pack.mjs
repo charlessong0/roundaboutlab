@@ -79,7 +79,7 @@ if (!argv.includes('--no-browser')) {
       const fingerprint = async () => {
         const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
         const page = await ctx.newPage();
-        await page.goto(`http://127.0.0.1:${port}/en/r/${m.slug}/#${frag}`);
+        await page.goto(`http://127.0.0.1:${port}/en/r/${m.slug}/#${frag}`, { waitUntil: 'domcontentloaded', timeout: +process.env.RL_REPLAY_TIMEOUT_MS || 90000 }); // a loaded machine opens pages slowly
         // RL_REPLAY_TIMEOUT_MS: a busy machine restores slowly (a 17:05 link from the 15:50 snapshot)
         await page.waitForFunction(() => document.getElementById('stage')?.classList.contains('live'), null, { timeout: +process.env.RL_REPLAY_TIMEOUT_MS || 90000 });
         const fp = await page.evaluate(() => {

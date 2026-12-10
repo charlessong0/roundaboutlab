@@ -30,36 +30,56 @@ Placeholders (`<P>` = period, e.g. `PM`; `<design>` = a design id; `<leg>` = an 
 | `{{scene.<name>.<leg>.q}}`, `.<leg>.d` | one approach's line length and wait in that scene | integer / time |
 | `{{scene.<name>.ride.total}}` | for a scene that follows a car: its time from joining the line to leaving | time |
 
-Kirkland also uses `{{scene.<name>.nbOnQ}}` (its on-ramp queue); place-specific extras like that are defined by the
-pack (see `modeling.md`). `ui.seedNote` takes `{{seed}}` and `ui.version` takes `{{rel}}`.
+Also available: `{{scene.<name>.nbOnQ}}` (the line at the first `view.queueTags` entry; Kirkland's on-ramp),
+`{{scene.<name>.tags.<tagId>}}` (each queue tag's line) and `{{scene.<name>.ride.soFar}}`. `ui.seedNote` takes
+`{{seed}}` and `ui.version` takes `{{rel}}`.
 
 Claims (`page.json.claims`): `{ "says": "...", "a": "<key>", "op": "<" | ">", "b": "<key>", "f": 0.5 }` means
-`a op f x b` on the raw numbers (seconds, counts), `f` defaults to 1. Keys are the placeholder paths without braces,
-including `scene.*`. Write one claim per comparison the text makes, in both directions where the text says "about the
-same" (Kirkland's `y2027` pair: `< 1.1x` and `> 0.9x`). `says` names the card it backs ("kw: ..."). With estimated
-demand, `page.mjs` re-checks every claim at each `--demand` scale; a claim that fails there is a warning to fix (the
-±20% rule, `demand.md`).
+`a op f x b` on the raw numbers (seconds, counts), `f` defaults to 1. **Claim keys are the raw metric names**, which
+differ from the placeholder names in three places:
+
+| claim key | means | placeholder for the same number |
+|---|---|---|
+| `<P>.<design>.delay`, `.legs.<leg>`, `.worstDelay` | seconds | the same |
+| `<P>.<design>.queueAvg` | cars in line | `.queue` |
+| `<P>.<design>.callsPerHour` | close calls per hour | (none) |
+| `cause.<P>.<design>.<variant>.delay` and the fields above | the same, one boundary off | the same |
+| `scene.<name>.delay`, `.totalQ`, `.nbOnQ`, `.<leg>.q`, `.<leg>.d`, `.ride.total`, `.tags.<tagId>` | what the screen shows | the same |
+| (none: `worstLeg` and `scene.<name>.t` are a name and a clock) | | `.worst`, `scene.<name>.clock` |
+
+A key that names nothing stops `page.mjs` with "unknown key", listing the keys that exist there.
+
+Rules:
+- One claim per comparison the text makes, in both directions where the text says "about the same" (Kirkland's
+  `y2027` pair: `< 1.1x` and `> 0.9x`). `says` names the card it backs ("kw: ...").
+- Every comparison of **averages** the text makes needs a claim on average keys (`<P>.*`, `cause.*`): those are the
+  claims checked under the ±20% rule (`demand.md`) and per seed. Claims on `scene.*` keys only back the cards' "on
+  screen" lines (`now`); they are checked at 1x only.
+- `page.mjs` also reports, per claim on averages, in how many of the 3 seeds it holds (a warning, not an error: the
+  text speaks of averages; soften a card whose claim fails in a seed), and which seed is closest to the mean
+  (`build.md` §4).
 
 ## page.json, field by field (Kirkland values as examples)
 
-- `schema`: `"page-b/0"` (keep what the starter has).
+- `schema`, `note`: not read by any tool or page; the starter leaves them out.
 - `meta.<lang>.title`: the browser / share title; the question in a place's words. Kirkland en: "Kirkland's NE 85th
   evening jam: the roundabout or I-405?" (56 chars; keep en <= ~60, zh <= ~40 characters).
 - `meta.<lang>.description`: one sentence with the qualified answer and its numbers via placeholders; starts from the
   simulation ("Roundabout Lab simulation with 2022 counted traffic: ...").
 - `hero.question`: the one question. Kirkland: "The evening jam here: the roundabout's fault, or I-405's?" / "晚高峰堵在
   这里，是环岛的锅，还是 I-405 的锅？" (en 57, zh 26 characters). It names two suspects.
-- `hero.banner`: the short form shown in the one-line scenario banner. "Roundabout or I-405 to blame?" / "环岛还是
-  I-405 的锅？" (en 29, zh 14). Hard limit: one line at 360 px, so en <= ~30, zh <= ~15.
+- `hero.banner` (optional; the question is used without it): the short form shown in the one-line scenario
+  banner. "Roundabout or I-405 to blame?" / "环岛还是 I-405 的锅？" (en 29, zh 14). Hard limit: one line at 360 px, so en <= ~30, zh <= ~15.
 - `hero.kicker`: place line above the question: "Kirkland · NE 85th St × 114th Ave NE × I-405" (city · roads).
 - `hero.worlds`: exactly two, `{ id, scene, design, variant, label, sub }`. World 0's scene is also where the first
-  scenario card (the page's question) lands: for a "today's design is fine" place give it `compare: '<what-if>'`. The first is reality (`variant: null`,
+  scenario card (the page's question) lands: for a "today's design is fine" place give that scene `compare:
+  '<what-if>'`. The first is reality (`variant: null`,
   sub "as usual" / "现实"); the second is the what-if (sub "what if" / "假设"): a variant of the same design, or,
   when the question compares designs, another design with `variant: null` (Woodinville: "Three rings" / "A light").
   Labels short: "I-405 jammed" / "I-405 flowing" (en <= ~14, zh <= ~9).
 - `hero.rows`: 2-3 rows for the small two-worlds table: the legs the answer is about plus `total` (cars in line).
   Labels <= ~24 en, ~12 zh.
-- `hero.tip`: one sentence: tapping a column switches the map to that world; same cars, same moment, one difference.
+- `hero.tip`: unused (no page renders it); leave it out.
 - `hero.answer`: bold one-line verdict, then one or two sentences with placeholders. It names both suspects and says
   which leg each one owns. Kirkland: "**Both, each on its own side.** In Roundabout Lab's simulation, with I-405
   flowing, cars from 120th wait {{cause...E85}} extra in the busiest hour (today {{PM...E85}}); Kirkland Way still
@@ -68,10 +88,10 @@ demand, `page.mjs` re-checks every claim at each `--demand` scale; a claim that 
   (en <= ~140, zh <= ~50).
 - `hero.cta`: the jump button: "Jump to 5:40 PM" / "直接看 5:40 PM" (en <= ~18, zh <= ~12).
 - `scenes`: named scenes `{ design, variant?, period, t: 'HH:MM', cam?: 'overview', follow?: { leg, pos: 'back' } | { leg: '<queue tag>' }, compare?: '<design>' }`.
-  `compare` opens side by side with that design on wide screens; on phones, for places with `config.openSingle`, it
-  opens the compared design alone. The scene's numbers (`{{scene.<name>.*}}`) are always the scene's own `design`.
+  `compare` opens side by side (on phones: modeling.md, `config.openSingle`). A `variant` must be in
+  `config.variants`. The scene's numbers (`{{scene.<name>.*}}`) are always the scene's own `design`.
   Always `hero` (reality at the hero clock) and the what-if twin (Kirkland `heroFlow`); then one per card.
-- `cards`: 4-6 claim cards, ordered by how often locals ask, each `{ id, scene, q, short, a, now, avg, cta }`:
+- `cards`: 4-6 claim cards (one may back the dock's what-if switch), ordered by how often locals ask, each `{ id, scene, q, short, a, now, avg, cta }`:
   - `q`: a question locals ask, in their words. "Why is the Kirkland Way line so long?" (en <= ~50, zh <= ~22).
   - `short`: the answer in one or two sentences with one number, for the scenario card (en <= ~175, zh <= ~110).
   - `a`: the full answer, starting "In Roundabout Lab's simulation" / "按 Roundabout Lab 的仿真".
@@ -81,12 +101,13 @@ demand, `page.mjs` re-checks every claim at each `--demand` scale; a claim that 
     double the gap"), or an assumption note ("How jammed I-405 is ... is an assumption of the model"), or `null`.
   - `cta`: the button that opens the scene: "Ride with a car in that line" (en <= ~37, zh <= ~13).
 - `claims`: see above.
-- `ui.<lang>`: generic labels (brand, share, "What locals ask", "On screen", "Average", units, table headers, period
-  names, `seedNote`, `disclaimer`, `version`). Copy from the starter; change only place-specific ones
-  (`designsTitle`: "Four designs, evening and morning rush" becomes "Two designs, evening rush"; `disclaimer` names the
-  real agencies: "Illustrative simulation, not an engineering study; not affiliated with WSDOT or the City of
-  Kirkland."). Kirkland's `protoNote` is a leftover from the A/B period; leave it out of new places unless the starter
-  keeps it.
+- `ui.<lang>`: generic labels: `brand`, `share`, `cardsTitle`, `onScreen`, `average`, `cars`, `loading`,
+  `dataTitle`, `designsTitle`, `th.{design,delay,worst,queue}`, `am`, `pm`, `seedNote`, `disclaimer`, `version`,
+  `scrollHint`, and optionally `dataSub` (the line under "Numbers and method"; without it the page counts the
+  designs). The brand is "Roundabout Lab" in every language, zh included. Copy from the starter; change only
+  place-specific ones (`designsTitle`: "Four designs, evening and morning rush" becomes "Two designs, evening rush";
+  `disclaimer` names the real agencies: "Illustrative simulation, not an engineering study; not affiliated with WSDOT
+  or the City of Kirkland."). Unused, leave out: `seeInSim`, `perCar`, `nowShowing`, `protoNote`.
 
 The level-one what-if switch's own words (label, the "not started yet" text before a boundary is active) live in the
 pack's strings, not in page.json (see `modeling.md`).
@@ -95,22 +116,30 @@ pack's strings, not in page.json (see `modeling.md`).
 
 From `packs/kirkland/manifest.json` and the pack contract the site reads. Fields:
 
-- `schema`, `id`, `slug` (`<state>-<city>/<road-1>-<road-2>`), `aliases` (names people search: "peanut"),
-  `junctionIds` (OSM way ids, several if the structure is several junctions), `extraJunctions` (catalog-style entries
+- `schema`, `id`, `kind: "pack"`, `module`, `frame`, `page`, `snapshotTool`: keep what the starter has.
+- `slug`: `<state>-<city>/<junction>` (pack-new fills it from the catalog; outside Washington set it by hand).
+- `aliases`: short URL names, lowercase letters, digits and dashes, unique on the site (Kirkland: `peanut`). The
+  first one is the address on the share card (`roundaboutlab.com/<alias>`); without one the card shows the long page
+  address. A draft may leave it empty; `pack-promote` asks for one.
+- `junctionIds` (OSM way ids, several if the structure is several junctions), `extraJunctions` (catalog-style entries
   for junctions the catalog lacks; Kirkland adds its 114th roundabout this way).
 - `name.<lang>` (the official-ish name), `short.<lang>` (what locals call it: "Kirkland's peanut roundabout").
-- `question.<lang>`: the page's question (for the site's lists; page.json's hero question wins on the page).
-- `place`: city, `cityZh` (a natural Chinese name if one is in use; otherwise leave the English), citySlug, state, zip,
-  lat, lng.
+- `question.<lang>`: required by the site's checks, but with a `page` the site takes the question from page.json; keep
+  the two the same.
+- `place`: `city` (also the share card's hashtag), `cityZh` (a natural Chinese name if one is in use; otherwise the
+  English), `citySlug`, `state`, `zip`, `lat`, `lng`.
 - `tags`: `single` / `two-lane` / `interchange` / a nickname.
-- `designs`: `{ id, kind: past|current|planned|whatif, label.<lang>, asOf, source }`; planned designs must have both.
+- `designs`: `{ id, kind: past|current|planned|whatif, label.<lang>, asOf, source }`, the pack's ids in the pack's
+  order (modeling.md, "Manifest and pack agree"); every design has `asOf` and `source`.
 - `approaches.<lang>`: names for each approach key, as locals say them ("From downtown", "From 120th Ave").
-- `defaults`, `periods`, `metricsRun` (`badShare` 0.1, `demand` 1, `seeds` [3 seeds]), `causeRuns` (which designs get
-  which variants: `{ PM: { designs: [...], variants: { noRamp: ['NBon'], ... } } }`).
-- `claims`: Kirkland's manifest still carries claims and a question; with a `page`, page.json's win (pack contract).
-  For a new place keep the manifest's claims to the few headline ones the site lists, or leave them as the starter does.
+- `defaults`: `{ design, period, time }`, the site's default moment. `period` picks the opening snapshots the site's
+  check loads; `time` is where its replay test starts (it replays 3 minutes on). Use today's design and the hero clock.
+- `periods` (among the demand's), `metricsRun` (`badShare` 0.1, `demand` 1, `seeds` [3 seeds]; `seed` is a fallback),
+  `causeRuns` (which designs get which worlds: `{ PM: { designs: [...], variants: { noRamp: ['NBon'], ... } } }`).
+- `claims`: with a `page` the site uses page.json's claims; leave the manifest's empty.
 - `provenance`: `counts` (`counted` / `partial` / `estimated` / `synthetic`) and `sources` `[{ title, url }]`.
-- `version`, `status: "draft"`. Do not set `published`.
+- `version`, `status: "draft"`. Set `published` and `status: "live"` only when going live (`build.md`, "Before a draft
+  can go live").
 
 ## content.<lang>.md (the long text under the sim)
 
@@ -120,7 +149,7 @@ to know.
 
 1. **Where do these numbers come from?** / **这些数字从哪来？** One sentence that every number comes from the same
    traffic and drivers with only the design changing; then bullets: **Traffic** (the rung and its source and date),
-   **Drivers** (each car follows, brakes, looks for a gap; entry capacity within about ±10% of the Highway Capacity
+   **Drivers** (each car follows, brakes, looks for a gap; entry capacity within about ±11% of the Highway Capacity
    Manual, 6th ed.; 10% "bad drivers" by default), **Assumptions** (every assumed boundary and layout, plainly), **Not
    simulated** (pedestrians, bikes, buses, the freeway mainline...), **"What if"** (one boundary switched off, nothing
    else), **Averages and the screen** (3 random arrival sets; the screen shows the one closest to the average).

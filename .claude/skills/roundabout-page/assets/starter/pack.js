@@ -1,5 +1,7 @@
 // STARTER PLACE: a plain four-leg, single-lane roundabout with a fixed-time signal 250 m down its east leg.
-// tools/pack-new.mjs copies this folder to places/<id>/ and replaces __PLACE_ID__; you then edit it into the real place.
+// tools/pack-new.mjs copies this folder to places/<id>/ and fills __PLACE_ID__ and __NAME__; you then edit it into the
+// real place. Its page asks "would lights be better?" (a design comparison, opened on the contrast) and keeps the east
+// signal as the dock's what-if switch with a card of its own.
 // Read .claude/skills/roundabout-page/references/modeling.md first: it explains every field used here.
 //
 // Rules for this file:
@@ -30,6 +32,7 @@ export default function definePack(kit) {
   // downstream signal (the gate), 250 m out.
   const FAR = { N: 200, E: 250, S: 200, W: 220 };
   const VMAX = 13.4; // m/s, 30 mph approach speed (assumed; use the posted limit)
+  const MEDIAN = 4.5; // m between the entry and exit lanes of a roundabout leg (assumed; a typical splitter island)
 
   // ---------------------------------------------------------------- design 1: the roundabout (today)
   // Single-lane roundabout: inscribed circle diameter ~38 m (Ro = 19, the outer edge), one circulating lane centred at
@@ -38,8 +41,10 @@ export default function definePack(kit) {
     const others = (id) => LEGS.filter((x) => x !== id);
     return roundaboutNode(net, {
       id: 'A', loop: circleLoop(0, 0), centers: { A: [0, 0] }, Ro: 19, ring: [{ r: 16.5, w: 5.0 }],
-      // one entry lane (k 0) on ring 0 allowed to every other leg, one exit lane; `far` and `vmax` per leg.
-      legs: LEGS.map((id) => ({ id, lobe: 'A', ang: ANG[id], far: FAR[id], vmax: VMAX, entry: [{ k: 0, ring: 0, allow: others(id) }], exit: [{ k: 0, ring: 0 }] })),
+      // one entry lane (k 0) on ring 0 allowed to every other leg, one exit lane; `far` and `vmax` per leg. median:
+      // the splitter island between entry and exit; on rings under ~25 m start at 4-6 m (with the 2.6 m default the
+      // entry and exit curves clip at the yield line: modeling.md, "Checklist: small rings and chains of rings")
+      legs: LEGS.map((id) => ({ id, lobe: 'A', ang: ANG[id], far: FAR[id], vmax: VMAX, median: MEDIAN, entry: [{ k: 0, ring: 0, allow: others(id) }], exit: [{ k: 0, ring: 0 }] })),
       gap: HCM_GAP, // HCM 6 critical headway / follow-up (calibrated: single lane within ±11% of the HCM capacity curve)
     });
   }
@@ -58,8 +63,9 @@ export default function definePack(kit) {
   }
 
   // ---------------------------------------------------------------- gates: boundaries that hold traffic back
-  // The signal 250 m east (assumed timing: 90 s cycle, 50 s green for our direction). Keyed by the sink it sits on
-  // ('E': every lane that leaves the map eastbound gets a 'gate' stop 6 m before its end), then by period.
+  // The signal 250 m east (assumed timing: 90 s cycle, 50 s green for our direction; offset optional, default 0). Keyed
+  // by the sink it sits on ('E': every lane that leaves the map eastbound gets a 'gate' stop 6 m before its end), then
+  // by period.
   // A metered discharge would be { vph, from, to } instead (one car every 3600/vph s, shared by all lanes).
   const toSec = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 3600 + m * 60; };
   const SIG_EAST = { cycle: 90, green: 50, offset: 0, from: 0, to: toSec('23:59') };
@@ -114,10 +120,16 @@ export default function definePack(kit) {
     demand: DEMAND,
     view: VIEW,
     config: {
-      seed: 7, // the arrival set the page shows: pick the one of metricsRun.seeds closest to the 3-seed mean (build.md)
+      seed: 23, // the arrival set the page shows: the one of metricsRun.seeds closest to the 3-seed mean (page.mjs names it)
       heroT: { PM: '17:15', AM: '08:00' }, // named scenes' default clock: every suspect visible
-      start: { PM: '16:30', AM: '07:20' }, // where the page opens and Restart goes: busy, not jammed yet
+      // where the page opens and Restart goes: busy, not jammed yet. The page opens on the lights (phones) or beside them
+      // (wide screens), and they jam within minutes, so open early: 10 minutes into each rush
+      start: { PM: '16:10', AM: '07:10' },
       defaultPeriod: 'PM',
+      // the answer is "today's design is fine", so the page opens on the contrast (modeling.md, "Pack fields"): wide
+      // screens side by side with the lights, portrait phones on the lights alone with today's design one tap away
+      openCompare: 'lights',
+      openSingle: { design: 'lights' },
       // what-if worlds: the same design with gates removed (strings: variant, varLbl, varTip, varOff, cmpWorld, notYet)
       variants: { noSignal: { drop: ['E'], periods: ['PM', 'AM'] } },
     },

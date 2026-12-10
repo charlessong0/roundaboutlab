@@ -379,3 +379,5 @@ body.compare #cmpBoard { display: block; position: absolute; z-index: 6; top: 10
 @media (max-width: 420px) { .st-metrics { border-left: 0; padding-left: 0; } }
 /* small phones: the I-405 switch shows its state by colour, its knob gives the label room */
 @media (max-width: 380px) { .act-btn.sw .knob { display: none; } .act-btn { font-size: 12px; padding: 7px 4px; } }
+/* small phones: the comparison line stays one row whatever the names, so the road keeps its share of the screen */
+@media (max-width: 380px) { .cmp-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }

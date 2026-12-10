@@ -15,19 +15,17 @@ and run the Kirkland regression.
 - **One reading direction, top to bottom**: the status card (word, clock, extra wait per car, cars in line, close
   calls) and the one-line scenario banner on top; the road in the middle; designs, play + timeline + speed, and the
   level-one actions at the bottom; the text below the sim. Never a side column: after comparing two versions on a phone, the
-  review judged the sidebar version a wrong design, because the eye had to circle.
+  review judged the sidebar version a wrong design (`kirkland-case.md`, phase 7).
 - **Level one**: designs, play / timeline / speed (one button cycling 1x / 5x / 20x), the what-if switch, side by side,
   stage a crash, Lab. **Level two (Lab)**: rush period, restart, sliders, fixes, camera, legend, options.
 - **Opens busy but not jammed**, at the opening clock, and the jam forms while you watch (about 3 minutes at 5x).
-  Second form, when the answer is that today's design flows (story.md, "When the answer is: today's design is
-  fine"), per form factor: **wide screens** open side by side, today's design beside the what-if
-  (`config.openCompare`); **portrait phones** open the what-if design alone (`config.openSingle`), because a
-  top/bottom split leaves two thin strips of road between the cards and the dock. On the phone the what-if must be
-  unmistakable to someone who reads only the status card and the dock: its design card is lit with its "what if"
-  sub-label, and the status card's comparison line names it and shows today first ("With a light: hill road 12 s ->
-  3:41"); today's design is one tap away (its card). Either way the design that jams is busy at the opening clock with
-  its line still forming, and jammed within ~3 minutes at 5x. Restart returns to this opening scene; the first
-  scenario card (the page's question) lands on the comparison. `pack-check` reports it as `opening`.
+  Second form, when the answer is that today's design flows (`config.openCompare` / `config.openSingle`, mechanics in
+  modeling.md): wide screens open side by side; phones open the what-if design alone, and it must be unmistakable to
+  someone who reads only the status card and the dock (its design card lit with the "what if" sub-label, the status
+  card's comparison line naming it with today's numbers first: "With a light: hill road 12 s -> 3:41"). Either way
+  the design that jams is busy at the opening clock with its line still forming, and jammed within ~3 minutes at 5x.
+  `pack-check` reports it as `opening`. On small phones (<= 380 px) the status card's comparison line is one row:
+  the one line that changed most, no total, an ellipsis if a name is long.
 - **No onboarding**; explanations one tap away (`?` on the status card, tap a number for its definition, "Why?" on
   the scenario card).
 - **Scenario banner**: one line by default ("1/5", the short question, ‹ ›); tap to open; "Fold ▴" and tapping the
@@ -101,34 +99,22 @@ Other states:
 
 ## Judging "the jam forms while you watch"
 
-Screenshots alone cannot show it. Either use the frame API in a headless page (open the preview, call
-`app.status()` at the opening clock and again after ~3 minutes of sim time at 5x, compare cars in line and the status
-word), or record a short clip with the repo's recording tools if they support the pack. What you want: "Busy" at
+Screenshots alone cannot show it. Use the frame API in a headless page (open the preview, call `app.status()` at the
+opening clock and again after ~3 minutes of sim time at 5x, compare cars in line and the status word), or a headless
+run of the sim in Node sampling `sim.overall()` every few minutes. What you want: "Busy" at
 open, a visible line growing on the leg the question is about, "Slow" or "Jammed" within a few minutes, before the
 hero clock. For a "today's design is fine" place, check the same in the what-if design (cars in line over the rush,
 5-minute samples from a headless run, are enough).
 
 ## Known traps
-- **Headless Chrome uses software GL** (`chromeArgs()` in `tools/browser.mjs`): forcing the GPU on a loaded laptop once
-  hung the whole machine. pack-check is slower for it; run one heavy browser or snapshot job at a time, and only the
-  frame-rate tools (`pack-perf.mjs`, `perf.mjs`) use the GPU.
 
-- **An embedded browser preview throttles when its window is in the background** (~1 fps, 1 s timers): a frozen
-  sim there is not a bug. Do visual checks headless (`pack-check`, `tools/browser.mjs`).
-- **Loaded machine**: other jobs may be running. Wall-clock fps and timing are unreliable; measure frames over sim
-  time, or write "not measured reliably".
+Preview, ports, the throttled embedded preview, software GL, loaded machines and frame rate: `build.md` §0 and §2.
+
 - **Cached modules**: a stale `pack.js` or `data.json` in the browser cache makes a fix look like it did nothing. The
-  repo's server sends `Cache-Control: no-store`; if you use another server, hard-reload or add a query string.
+  repo's server sends `Cache-Control: no-store`; with another server, hard-reload or add a query string.
 - **Stale snapshots**: after any model change, re-run `snapshots.mjs --pack <id>` before judging the first frame.
-- **Port 8085 may already be in use**: start yours with `PORT=8086 node tools/serve.mjs`; never kill a server you did
-  not start.
-- **Previewing**: automated checks (`pack-check`, `pack-perf`) start their own `tools/serve.mjs` on their own port;
-  an agent never needs to start a preview server for them. A person previews with `PORT=8086 node tools/serve.mjs`
-  in their own terminal (port 8085 may already be in use). If your environment does not let you start servers, rely
-  on pack-check: do not work around that; say which checks ran on the tools' own server.
-- **Frame rate**: `node tools/pack-perf.mjs --pack <id>` measures frames per second and simulated seconds per second
-  at 5x and 20x on a desktop and a phone viewport. On a loaded machine a pass still counts; a slow row says "not
-  reliable" and is re-run on a quiet machine.
 - **No queue tags on phones when nothing is queued**: phones show only tags with a real line, so a place whose opened
   design flows shows none. `pack-check`'s ride test then rides along through a named scene that follows a car (a
   card's `follow` scene) instead of a tag; give the page at least one such scene.
+- **The site's own chrome is not in the preview**: the site adds a Read button, About and Near-you panels and a share
+  sheet around the same frame; `pack-check` and these screenshots cover the preview page and the frame only.

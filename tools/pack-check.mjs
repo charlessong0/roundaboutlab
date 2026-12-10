@@ -3,14 +3,16 @@
 // failure, and saves screenshots to .cache/places/<id>/shots/<lang>-<w>x<h>-<state>.png for a person to look at.
 //   node tools/pack-check.mjs --pack <id> [--sizes 1600x900,390x844] [--langs en] [--port 8099]
 // Starts its own tools/serve.mjs (drafts in places/<id>/ are served at /packs/<id>/). Needs the pack's data.json
-// (tools/page.mjs) and, to be quick, its snapshots (tools/snapshots.mjs).
+// (tools/page.mjs) and, to be quick, its snapshots (tools/snapshots.mjs). Queues itself behind other heavy jobs
+// (tools/lib/heavy.mjs). Rows that scroll the page (card, opentext, backtosim) wait for the scroll to settle.
 // Checks per language and size:
 //   load       the frame posts ready; no console errors, no failed requests
 //   opening    (places with config.openCompare / openSingle) wide screens open side by side, phones on that design
 //   overflow   no horizontal scroll on the page or in the frame
 //   layout     status card, scenario banner, dock (and the recenter pill once shown) inside the frame, not overlapping
-//   mapshare   portrait phones: the status card is one row (<= 64 px) and the road between the top cards and the dock
-//              keeps at least 55% of the frame's height
+//   mapshare   portrait phones: the status card is one row (<= 64 px, not counting the comparison line of a place
+//              that opens on the contrast, which must be one row at <= 380 px) and the road between the top cards and
+//              the dock keeps >= 55% of the frame
 //   scenes     every named scene in page.json opens: status() reports its design, variant and clock
 //   designs    each design switches (show)
 //   whatif     the dock's what-if switch reaches the level-one variant and back (when the period has one)
@@ -28,7 +30,7 @@
 //   opentext   the text opens from the sim: "Why?" on the scenario card scrolls the page to the answer
 //   backtosim  in the text, "Back to the sim" shows and brings the sim back to the top
 //   controls   zh and en show the same set of controls (compared across languages at the end; the recenter pill and
-//              the ride card's exit depend on the camera, so they are left out)
+//              the ride card's exit depend on the camera, so they are left out, and which button is "on" is state)
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -55,6 +57,8 @@ const variantFor = (v, period) => (v && pack.config.variants[v]?.periods.include
 // that opens single on phones (config.openSingle) it is the compared design alone
 const expectOf = (s, narrow) => (s.compare && narrow && pack.config.openSingle ? { ...s, design: s.compare, compare: null } : { ...s, compare: s.compare || null });
 
+const { heavy } = await import(pathToFileURL(path.join(ROOT, 'tools/lib/heavy.mjs')));
+const release = await heavy(`pack-check ${id}`);
 const server = spawn(process.execPath, [path.join(ROOT, 'tools/serve.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 800));
 const browser = await chromium.launch({ executablePath: chromeExe(), args: chromeArgs() });
@@ -65,6 +69,18 @@ const T_SCENE = 240000; // a scene may need a long catch-up on a loaded machine
 async function run(lang, [w, h]) {
   const size = `${w}x${h}`, phone = w < 768;
   const rec = (check, ok, detail = '') => { results.push([lang, size, check, ok, detail]); };
+  // a smooth scroll has settled: once it has moved (or ~1.5 s passed without it starting), scrollY unchanged for
+  // ~200 ms; up to ~4 s, so a loaded machine is given the time
+  const settle = async () => {
+    const t0 = Date.now();
+    let last = await pg.evaluate(() => scrollY), still = 0, moved = false;
+    while (Date.now() - t0 < 4000) {
+      await pg.waitForTimeout(50);
+      const y = await pg.evaluate(() => scrollY);
+      if (y === last) still += 50; else { still = 0; last = y; moved = true; }
+      if ((moved || Date.now() - t0 > 1500) && still >= 200) break;
+    }
+  };
   const shot = async (state, pg) => { try { await pg.screenshot({ path: path.join(SHOTS, `${lang}-${size}-${state}.png`) }); } catch {} };
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone, locale: lang === 'zh' ? 'zh-CN' : 'en-US' });
   const pg = await ctx.newPage();
@@ -102,7 +118,10 @@ async function run(lang, [w, h]) {
     // layout
     const boxes = await app(() => {
       const r = (sel) => { const e = document.querySelector(sel); if (!e || e.hidden || getComputedStyle(e).display === 'none') return null; const b = e.getBoundingClientRect(); return b.width && b.height ? { x0: b.left, y0: b.top, x1: b.right, y1: b.bottom } : null; };
-      return { W: innerWidth, H: innerHeight, status: r('#status'), story: r('#story'), dock: r('#dock') };
+      // the comparison line's rows (a place that opens on the contrast): on small phones it must stay one row
+      const cl = document.getElementById('cmpLine'), lh = cl ? parseFloat(getComputedStyle(cl).lineHeight) : 0;
+      const cmpRows = cl && !cl.hidden && lh > 0 ? Math.round(cl.getBoundingClientRect().height / lh) : 0;
+      return { W: innerWidth, H: innerHeight, status: r('#status'), story: r('#story'), dock: r('#dock'), cmpLine: r('#cmpLine'), cmpRows };
     });
     const inside = (b) => b && b.x0 >= -1 && b.y0 >= -1 && b.x1 <= boxes.W + 1 && b.y1 <= boxes.H + 1;
     const hit = (a, b) => a && b && a.x0 < b.x1 - 1 && b.x0 < a.x1 - 1 && a.y0 < b.y1 - 1 && b.y0 < a.y1 - 1;
@@ -112,8 +131,10 @@ async function run(lang, [w, h]) {
     rec('layout', !out.length && !over.length, `${out.length ? `outside or missing: ${out.join(', ')}; ` : ''}${over.length ? `overlap: ${over.map((x) => x.join('/')).join(', ')}` : 'status, banner, dock in view, apart'}`);
     // portrait phones: the map is the app, so the panels stay thin
     if (boxes.W <= 480 && boxes.H > boxes.W && boxes.status && boxes.dock) {
-      const sh = boxes.status.y1 - boxes.status.y0, top = Math.max(boxes.status.y1, boxes.story ? boxes.story.y1 : 0), share = (boxes.dock.y0 - top) / boxes.H;
-      rec('mapshare', sh <= 64 && share >= 0.55, `status card ${Math.round(sh)} px tall, road ${Math.round(share * 100)}% of the frame`);
+      // the status card's own row; a place that opens on the contrast adds its comparison line under it (by design)
+      const sh = boxes.status.y1 - boxes.status.y0 - (boxes.cmpLine ? boxes.cmpLine.y1 - boxes.cmpLine.y0 : 0), top = Math.max(boxes.status.y1, boxes.story ? boxes.story.y1 : 0), share = (boxes.dock.y0 - top) / boxes.H;
+      const oneRow = boxes.W > 380 || boxes.cmpRows <= 1;
+      rec('mapshare', sh <= 64 && share >= 0.55 && oneRow, `status card ${Math.round(sh)} px tall${boxes.cmpRows ? `, comparison line ${boxes.cmpRows} row(s)${oneRow ? '' : ' (one at <= 380 px)'}` : ''}, road ${Math.round(share * 100)}% of the frame`);
     }
     // view controls on the right edge: in view, clear of the dock and of every queue tag on screen
     const vcb = await app(() => {
@@ -242,7 +263,7 @@ async function run(lang, [w, h]) {
       rec('story', open && folded, `opens ${open}, folds ${folded}`);
     } else rec('story', false, 'scenario card hidden');
     // controls visible in the frame (compared across languages)
-    const ctl = await app(() => [...document.querySelectorAll('button, input')].filter((e) => !['recenter', 'rideExit'].includes(e.id)).filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[hidden]'); }).map((e) => e.id || `${e.tagName.toLowerCase()}.${[...e.classList].sort().join('.')}${e.dataset.id ? `[${e.dataset.id}]` : ''}${e.dataset.k ? `[${e.dataset.k}]` : ''}`).sort());
+    const ctl = await app(() => [...document.querySelectorAll('button, input')].filter((e) => !['recenter', 'rideExit'].includes(e.id)).filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[hidden]'); }).map((e) => e.id || `${e.tagName.toLowerCase()}.${[...e.classList].filter((k) => k !== 'on').sort().join('.')}${e.dataset.id ? `[${e.dataset.id}]` : ''}${e.dataset.k ? `[${e.dataset.k}]` : ''}`).sort());
     ((controls[size] ||= {})[lang] = ctl);
     // claim cards: "see it" scrolls up and opens the scene
     for (const c of page.cards) {
@@ -251,8 +272,11 @@ async function run(lang, [w, h]) {
       await pg.waitForTimeout(300);
       await pg.click(`.card .go[data-id="${c.id}"]`);
       try {
+        // the button scrolls to the sim first and opens the scene once the scroll ends: let the scroll settle, then
+        // wait for the scene
+        await settle();
         await fr.waitForFunction((x) => { const st = window.app.status(); return st.ready && st.design === x.design && (st.variant || null) === (x.variant || null) && Math.abs(st.t - x.T) < 3; }, { ...expectOf(s, narrowF), variant: variantFor(s.variant, s.period), T: toSec(s.t) }, { timeout: T_SCENE });
-        await pg.waitForTimeout(900);
+        await settle();
         const top = await pg.evaluate(() => Math.abs(document.getElementById('simbox').getBoundingClientRect().top));
         rec(`card ${c.id}`, top < 80, `scene ${c.scene} open, sim ${Math.round(top)} px from the top`);
         await app(() => window.app.pause());
@@ -266,7 +290,7 @@ async function run(lang, [w, h]) {
       await app(() => window.app.storyAt('hero')); await pg.waitForTimeout(300);
       if (await app(() => document.getElementById('story').classList.contains('compact'))) { await fr.click('#syQ'); await pg.waitForTimeout(300); }
       if (await app(() => { const b = document.getElementById('syMore'); return !!b && !b.hidden && b.getBoundingClientRect().height > 0; })) {
-        await fr.click('#syMore'); await pg.waitForTimeout(1500);
+        await fr.click('#syMore'); await settle();
         opened = await pg.evaluate(() => Math.abs(document.getElementById('hero')?.getBoundingClientRect().top ?? 1e9) < 120);
       }
     }
@@ -278,7 +302,7 @@ async function run(lang, [w, h]) {
     // "Back to the sim": shows once the sim is scrolled away, and brings it back to the top
     const bts = await pg.evaluate(() => { const e = document.getElementById('backToSim'); return !!e && !e.hidden && e.getBoundingClientRect().height > 0; });
     if (bts) {
-      await pg.click('#backToSim'); await pg.waitForTimeout(900);
+      await pg.click('#backToSim'); await settle();
       const top = await pg.evaluate(() => Math.abs(document.getElementById('simbox').getBoundingClientRect().top));
       rec('backtosim', top < 80, `shown in the text; sim ${Math.round(top)} px from the top after the tap`);
     } else rec('backtosim', false, 'not shown with the text in view');
@@ -298,6 +322,7 @@ for (const [size, by] of Object.entries(controls)) {
 }
 await browser.close();
 server.kill();
+release();
 const pad = (s, n) => String(s).padEnd(n);
 console.log(`\npack-check ${id}\n${pad('lang', 7)}${pad('size', 10)}${pad('check', 16)}${pad('result', 7)}detail`);
 for (const [l, s, c, ok, d] of results) console.log(`${pad(l, 7)}${pad(s, 10)}${pad(c, 16)}${pad(ok ? 'ok' : 'FAIL', 7)}${d}`);

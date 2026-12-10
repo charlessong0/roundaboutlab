@@ -9,32 +9,109 @@
   "snapshotTool": "tools/snapshots.mjs",
   "aliases": [],
   "junctionIds": [],
-  "name": { "zh": "__NAME__", "en": "__NAME__" },
-  "short": { "zh": "__NAME__", "en": "__NAME__" },
-  "question": { "zh": "这个环岛要是改成红绿灯，会更好吗？", "en": "Would lights work better than this roundabout?" },
-  "place": { "city": "", "cityZh": "", "citySlug": "", "state": "WA", "zip": "", "lat": 0, "lng": 0 },
-  "tags": ["single-lane"],
+  "name": {
+    "zh": "__NAME__",
+    "en": "__NAME__"
+  },
+  "short": {
+    "zh": "__NAME__",
+    "en": "__NAME__"
+  },
+  "question": {
+    "zh": "这个环岛要是改成红绿灯，会更好吗？",
+    "en": "Would lights work better than this roundabout?"
+  },
+  "place": {
+    "city": "",
+    "cityZh": "",
+    "citySlug": "",
+    "state": "WA",
+    "zip": "",
+    "lat": 0,
+    "lng": 0
+  },
+  "tags": [
+    "single-lane"
+  ],
   "designs": [
-    { "id": "today", "kind": "current", "label": { "zh": "环岛（现在）", "en": "Roundabout (today)" }, "asOf": "2026-12", "source": "OpenStreetMap (starter: placeholder geometry)" },
-    { "id": "lights", "kind": "whatif", "label": { "zh": "改红绿灯（假设）", "en": "Lights instead (what if)" }, "asOf": "2026-12", "source": "assumed: fixed-time split-phase signal" }
+    {
+      "id": "today",
+      "kind": "current",
+      "label": {
+        "zh": "环岛（现在）",
+        "en": "Roundabout (today)"
+      },
+      "asOf": "2026-12",
+      "source": "OpenStreetMap (starter: placeholder geometry)"
+    },
+    {
+      "id": "lights",
+      "kind": "whatif",
+      "label": {
+        "zh": "改红绿灯（假设）",
+        "en": "Lights instead (what if)"
+      },
+      "asOf": "2026-12",
+      "source": "assumed: fixed-time split-phase signal"
+    }
   ],
   "approaches": {
-    "zh": { "N": "从北边来", "E": "从东边来", "S": "从南边来", "W": "从西边来" },
-    "en": { "N": "From the north", "E": "From the east", "S": "From the south", "W": "From the west" }
+    "zh": {
+      "N": "从北边来",
+      "E": "从东边来",
+      "S": "从南边来",
+      "W": "从西边来"
+    },
+    "en": {
+      "N": "From the north",
+      "E": "From the east",
+      "S": "From the south",
+      "W": "From the west"
+    }
   },
-  "defaults": { "design": "today", "period": "PM", "time": "17:15" },
-  "periods": ["AM", "PM"],
-  "metricsRun": { "badShare": 0.1, "demand": 1, "seed": 7, "seeds": [7, 11, 23] },
-  "causeRuns": { "PM": { "designs": ["today"], "variants": { "noSignal": ["E"] } } },
-  "claims": [
-    { "says": "lights would be worse in the evening", "a": "PM.lights.delay", "op": ">", "b": "PM.today.delay" },
-    { "says": "the west approach is the evening's longest wait", "a": "PM.today.legs.W", "op": ">", "b": "PM.today.worstDelay", "f": 0.999 }
+  "defaults": {
+    "design": "today",
+    "period": "PM",
+    "time": "17:15"
+  },
+  "periods": [
+    "AM",
+    "PM"
   ],
+  "metricsRun": {
+    "badShare": 0.1,
+    "demand": 1,
+    "seed": 23,
+    "seeds": [
+      7,
+      11,
+      23
+    ]
+  },
+  "causeRuns": {
+    "PM": {
+      "designs": [
+        "today"
+      ],
+      "variants": {
+        "noSignal": [
+          "E"
+        ]
+      }
+    }
+  },
+  "claims": [],
   "provenance": {
     "counts": "synthetic",
     "sources": [
-      { "title": "Synthetic demand (starter place): replace with counts and name the source", "url": "" },
-      { "title": "OpenStreetMap contributors", "url": "https://www.openstreetmap.org/copyright" }
+      {
+        "title": "Synthetic demand (starter place): replace with counts and name the source",
+        "url": ""
+      },
+      {
+        "title": "OpenStreetMap contributors",
+        "url": "https://www.openstreetmap.org/copyright"
+      }
     ]
   },
   "version": "0.1.0",

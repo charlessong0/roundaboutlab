@@ -69,7 +69,7 @@ would have saved the detour of a page built around "which design is best".
   total-queue metric.
 
 Skill rules: climb the ladder only as far as the story needs; when real data flips a result, run cause runs first and
-measure whole-trip wait and total cars in line (`demand.md`).
+measure whole-trip wait and total cars in line (`quality-bar.md` §3).
 
 ## Phase 4, model: what happened (the expensive part)
 

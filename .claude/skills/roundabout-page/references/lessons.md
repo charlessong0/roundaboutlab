@@ -63,3 +63,16 @@ refuses to run if a skill narrative file contains Chinese other than the term ç½
   for lane changes, twoLane for mixed places, strings.trafficStops, portrait fit), pack-sanity overlap locations,
   story.md / ux-qa.md for places with no variant. Made: none in the skill; generic frame change in sim/app.js and
   sim/app.css (hide the what-if switch when a pack has no variants).
+
+## woodinville-145th follow-up, 2026-12-09
+- Result: the skill changes the Woodinville run proposed were made after it: intake.md step 1 (search the agency's
+  projects for the address's road names), modeling.md (medians of 4-6 m on small rings, partial two-lane rings,
+  free signal lanes, link length for lane changes, `twoLane` for mixed places, `strings.trafficStops`, portrait fit),
+  pack-sanity's `overlap@` rows, story.md and ux-qa.md for places with no variant (opening on the contrast). Later
+  the same day: demand inputs through `kit.fitDemand` with a residual check, `tools/aadt.mjs`, per-seed checks and the
+  Â±20% rule enforced by `page.mjs`, manifest checks in `pack-sanity` and `pack-promote`, and a machine-wide queue
+  for heavy tools.
+- Rule: when a proposal from a hand-off is made later, add an entry saying so, so the next run does not look for
+  gaps that are closed.
+- Skill change: made: the files above.
+

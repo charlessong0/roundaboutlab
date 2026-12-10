@@ -41,7 +41,7 @@ files.
 |---|---|
 | `id` | the folder name (lowercase, digits, dashes) |
 | `origins`, `dests` | leg ids where cars appear / leave the map. For a plain node leg both are the leg id. An off-ramp is origin-only, an on-ramp dest-only. Order = the order of queue tags |
-| `designs` | `[{ id, kind: 'past'\|'current'\|'planned'\|'whatif', icon, fixes: [keys] }]` in card order. `icon`: `'roundabout'`, `'roundabout-work'`, `'signal'`, `'signal-new'` or an SVG string (viewBox 0 0 40 40). At most 9 (keys 1-9) |
+| `designs` | `[{ id, kind: 'past'\|'current'\|'planned'\|'whatif', icon, fixes: [keys] }]` in card order. `icon`: `'roundabout'`, `'roundabout-work'`, `'signal'`, `'signal-new'` or an SVG string (viewBox 0 0 40 40). At most 9 (keys 1-9). The frame does not read `kind` (the site reads the manifest's); keep the two the same |
 | `defaultDesign` | the design the page opens on (usually `current`) |
 | `compareWith(id)` | which design "side by side" pairs with `id` first |
 | `defaultOpts` | design options (fix chips), all off: `{ bypassS: false }` |
@@ -53,7 +53,8 @@ files.
 | `strings` | `{ zh: {...}, en: {...} }`: the place's text in the frame (keys listed at the top of the starter's `strings.js`) |
 
 `config.openCompare: '<design>'` and `config.openSingle: { design, t? }` are for places whose answer is "today's
-design is fine" (story.md): with them the page opens on the contrast. Wide screens open side by side, today's design
+design is fine" (story.md §5): with them the page opens on the contrast. This paragraph is the one description of
+the mechanics; ux-qa.md has the check. Wide screens open side by side, today's design
 beside `openCompare`; portrait phones (frame width <= 640 px) open `openSingle.design` alone at `t` (default: the
 opening clock), with today's design one tap away. Restart returns to that opening scene. With `openSingle` set, a
 named scene carrying `compare` opens on phones as the compared design alone, and while a design other than today's is
@@ -62,9 +63,19 @@ shown the status card's comparison line shows today's numbers first, then this d
 both out otherwise (Kirkland does).
 
 `config.variants` are what-if worlds: the same design with the named gates removed (one question = one world =
-one difference). The dock's switch goes to the first variant valid in the current period; its labels are
-`strings.varLbl / varTip / varOff / cmpWorld / notYet(t) / variant[name]`. The manifest's `causeRuns` and the
-page's scenes name variants by the same name.
+one difference). Removing gates is the only thing a variant can do: a world with different demand or a different
+driver mix is not a variant (story.md §4). The dock's switch goes to the first variant valid in the current period;
+its labels are `strings.varLbl / varTip / varOff / cmpWorld / notYet(t) / variant[name]`. With `variants: {}` the
+frame hides the switch.
+
+### Manifest and pack agree
+
+`pack-metrics` runs the manifest's designs and periods, `page.mjs` reads them, and the site counts them, so:
+the manifest's `designs` have the pack's ids in the pack's order; the manifest's `periods` are among
+`demand.periods`; a `manifest.causeRuns` variant with the name of a `config.variants` entry drops the same gates
+(scenes and the dock use `config.variants`, the `{{cause.*}}` placeholders use `causeRuns`; a cause run may also be a
+world of its own, such as Kirkland's `neither`); every scene's `variant` is in `config.variants`. `pack-sanity`
+checks all four (row `manifest`).
 
 ## The scenario object
 
@@ -191,7 +202,7 @@ From the Woodinville test (three rings on one road, a partial two-lane main ring
 - **Medians 4-6 m** on rings under ~25 m (see Legs). Run `pack-sanity` early: its overlap row names where cars clip.
 - **Links**: check the length rule above before giving a short link more lanes downstream than upstream.
 - **Partial two-lane ("2x1") rings** are common in Washington (OSM tags the ring way piece by piece, e.g. 2/1/2/1;
-  `osm-junction` prints only the maximum, so read the pieces in the raw Overpass cache under `.cache/osm-junction/`).
+  `osm-junction` lists the ring piece by piece on its `PIECES` line).
   The engine's ring lanes run all the way round, so pick the arc that carries the question's peak movement and model
   it exactly: every other movement on one ring lane (the inner one), and only the entry lane that really gets its own
   circulating lane on the other, with exits fed accordingly. Say on the page which arc is approximated and in which
@@ -210,7 +221,8 @@ From the Woodinville test (three rings on one road, a partial two-lane main ring
 - **Signal designs linked to rings**: give the signal's link legs the rings' median (see Signal node).
 - **The data rung in the Lab**: the frame's traffic slider names the place's data rung at 0% from
   `strings.<lang>.trafficStops` (the frame's own default is a neutral "Base"). The starter's `strings.js` sets the
-  synthetic wording; change it with the rung (`['Estimated']`, `['Counted']`, and their zh forms).
+  synthetic wording; change it with the rung (`['Estimated']`, `['Counted']`, and their zh forms). `pack-sanity` warns
+  when it disagrees with `demand.js`'s `rung` and `manifest.provenance.counts`.
 
 ## Gates (boundaries that hold traffic back)
 
@@ -218,7 +230,7 @@ A gate is keyed by the sink it sits on and by period; every lane into that sink 
 
 ```js
 const gates = {
-  E: { PM: { cycle: 90, green: 50, offset: 0, from: 0, to: 86340 } },   // a downstream fixed-time signal
+  E: { PM: { cycle: 90, green: 50, offset: 0, from: 0, to: 86340 } },   // a downstream fixed-time signal (offset optional, default 0)
   NBon: { PM: { vph: 900, from: toSec('16:15'), to: toSec('18:15') } }, // a metered / jammed on-ramp: 1 car per 3600/vph s
 };
 ```
@@ -296,5 +308,5 @@ smoother: `pack-sanity` reports cars waiting off-map.
 **The rule for gaps**: extend the engine generically, never fork it, never special-case a place in engine files
 (`sim/src/*`, `sim/app.js`, `sim/warm.js`, `sim/page.js`). Put the new capability in `net.js` / `sim.js` /
 `render.js` behind data a pack sets, keep Kirkland's data path unchanged, then run `node tools/regress-kirkland.mjs`
-(must print "Kirkland identical") and `node tools/pack-check.mjs` on Kirkland. If a gap takes more than about an
-hour to close generically, stop and ask.
+(must print "Kirkland identical") and `node tools/pack-check.mjs --pack kirkland --sizes 1280x800,390x844`
+(build.md §8). If a gap takes more than about an hour to close generically, stop and ask.
