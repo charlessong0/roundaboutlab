@@ -76,3 +76,18 @@ refuses to run if a skill narrative file contains Chinese other than the term �
   gaps that are closed.
 - Skill change: made: the files above.
 
+## kirkland (public round), 2026-12-11
+- Result: the live page drew lane-level corrections from residents within days of publication.
+- Went well: the corrections were concrete and could be checked against agency documents and dated imagery.
+- Went wrong: the reconstructed past interchange lacked the auxiliary (weave) lanes between its loop ramps; the planned
+  design's card read as a forecast although the model had only the plan's lanes, equal to today's; some ramp and entry
+  lanes of today's layout were wrong. Cost: the old-versus-new comparison lost credibility with the audience best placed
+  to share the page, and the model needs rework on layouts nobody can observe any more.
+- Rule: keep a lane-fact sheet (source, date, grade for every lane-level fact; inferred ones become questions for a
+  local); build today's scene first; past and planned designs are optional layers simulated only with their own lane
+  sources, and a plan is never shown as a forecast.
+- Skill change: made: SKILL.md (stance, quality bar 3, phases 1-2, hard rules), references/dossier.md (the lane-fact
+  sheet), story.md §4-§9, quality-bar.md, page-content.md, kirkland-case.md ("After publication"), modeling.md
+  ("Adding a design"), assets/dossier, story and hand-off templates, and the starter (its question is now about today's
+  scene; lights instead is an optional card).
+

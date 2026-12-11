@@ -10,35 +10,38 @@ Written: <YYYY-MM-DD>. See references/story.md for the method.
 
 ## Suspects
 
-| Suspect | Camp that blames it | Mechanism | Where / when the queue should appear if it is the cause | What the sim needs (gate / variant / profile) | Switch-off |
+| Suspect | Who blames it (if anyone) | Mechanism | Where / when the queue should appear if it is the cause | What the sim needs (gate / variant / profile) | Switch-off |
 |---|---|---|---|---|---|
 | | | | | | |
 
 ### Two competing explanations
 
-1. <Camp A>: "<explanation>". Predicts: <which leg's wait collapses when which suspect is switched off>.
-2. <Camp B>: "<explanation>". Predicts: <...>.
+1. <Suspect A> (<camp, if one exists>): "<explanation>". Predicts: <which leg's wait collapses when which suspect is switched off>.
+2. <Suspect B>: "<explanation>". Predicts: <...>.
 
-## Designs
+## Designs, by layer (references/story.md §4)
 
-| id | kind (past / current / planned / whatif) | label (en / zh) | as of | source | drawable from |
-|---|---|---|---|---|---|
-| | | | | | |
+Today (required):
 
-Fixes (optional, max two, drawable): 
+| id | label (en / zh) | as of | source | lane-fact sheet |
+|---|---|---|---|---|
+| | | | | dossier.md |
 
-Variants (what-if worlds, same design, one boundary off):
+a. Variants (what-if worlds, today's design, one present-day boundary off):
+b. Fair alternative (kind whatif) or fixes (max two, drawable), with how it was made fair:
+c. Past design (only with its own lane-fact sheet; otherwise "history in the text"):
+d. Planned design (only "the plan as drawn", with its own lane-fact sheet; never a forecast):
 
 ## Candidate questions (2-3)
 
 For each:
-- Question (en / zh):
+- Question about today's scene (en / zh):
 - Banner (en <= 30 / zh <= 15 chars):
 - The two worlds (same cars, one difference):
-- Sharing test: 1) who sends it to whom, with which words (both opposite captions): ; 2) the frame they would circle: ;
-  3) who is blamed, and does sitting in their seat flip it: ; 4) can the receiver answer from experience:
+- Sharing test: 1) who sends it to whom, with which words: ; 2) the frame they would circle: ; 3) can the receiver
+  answer from experience: ; optional, only if the place has camps: both opposite captions, and who is blamed:
 - Receipt (place + one culprit + one oddly specific number):
-- Also: already argued online? computed by the sim, not set by a parameter? visible in 5 s of silent video? do the designs differ?
+- Also: computed by the sim, not set by a parameter? visible in 5 s of silent video? do the two worlds differ?
 
 Alternatives considered and why not chosen:
 
@@ -54,7 +57,7 @@ Knockout table (3 seeds, <period>, design <current>):
 | without both | | | |
 
 - Chosen question:
-- One-line answer (names both suspects):
+- One-line answer (names the suspects the question names):
 - Holds at 0.8x / 1.2x demand? (only if demand is estimated):
 - Level-one what-if switch label:
 - Hero clock / opening clock (proposed):

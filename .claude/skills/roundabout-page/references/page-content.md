@@ -67,7 +67,8 @@ Rules:
 - `meta.<lang>.description`: one sentence with the qualified answer and its numbers via placeholders; starts from the
   simulation ("Roundabout Lab simulation with 2022 counted traffic: ...").
 - `hero.question`: the one question. Kirkland: "The evening jam here: the roundabout's fault, or I-405's?" / "晚高峰堵在
-  这里，是环岛的锅，还是 I-405 的锅？" (en 57, zh 26 characters). It names two suspects.
+  这里，是环岛的锅，还是 I-405 的锅？" (en 57, zh 26 characters). It is about today's scene (story.md §4); Kirkland's
+  names two suspects.
 - `hero.banner` (optional; the question is used without it): the short form shown in the one-line scenario
   banner. "Roundabout or I-405 to blame?" / "环岛还是 I-405 的锅？" (en 29, zh 14). Hard limit: one line at 360 px, so en <= ~30, zh <= ~15.
 - `hero.kicker`: place line above the question: "Kirkland · NE 85th St × 114th Ave NE × I-405" (city · roads).
@@ -80,8 +81,8 @@ Rules:
 - `hero.rows`: 2-3 rows for the small two-worlds table: the legs the answer is about plus `total` (cars in line).
   Labels <= ~24 en, ~12 zh.
 - `hero.tip`: unused (no page renders it); leave it out.
-- `hero.answer`: bold one-line verdict, then one or two sentences with placeholders. It names both suspects and says
-  which leg each one owns. Kirkland: "**Both, each on its own side.** In Roundabout Lab's simulation, with I-405
+- `hero.answer`: bold one-line verdict, then one or two sentences with placeholders. It names the suspects the
+  question names and says which leg each one owns. Kirkland: "**Both, each on its own side.** In Roundabout Lab's simulation, with I-405
   flowing, cars from 120th wait {{cause...E85}} extra in the busiest hour (today {{PM...E85}}); Kirkland Way still
   waits {{cause...S}}, and that is the 114th roundabout itself."
 - `hero.short`: what to do now, for the opened scenario card: "Watch it jam up. Tap 'I-405 flowing' below ..."
@@ -130,7 +131,8 @@ From `packs/kirkland/manifest.json` and the pack contract the site reads. Fields
   English), `citySlug`, `state`, `zip`, `lat`, `lng`.
 - `tags`: `single` / `two-lane` / `interchange` / a nickname.
 - `designs`: `{ id, kind: past|current|planned|whatif, label.<lang>, asOf, source }`, the pack's ids in the pack's
-  order (modeling.md, "Manifest and pack agree"); every design has `asOf` and `source`.
+  order (modeling.md, "Manifest and pack agree"); every design has `asOf` and `source`. `past` and `planned` are
+  optional layers (story.md §4); `source` names their plan sheets.
 - `approaches.<lang>`: names for each approach key, as locals say them ("From downtown", "From 120th Ave").
 - `defaults`: `{ design, period, time }`, the site's default moment. `period` picks the opening snapshots the site's
   check loads; `time` is where its replay test starts (it replays 3 minutes on). Use today's design and the hero clock.
@@ -164,7 +166,12 @@ to know.
 
 ## Writing rules
 
-- **The answer names both suspects.** A one-sided verdict loses half the audience and is usually wrong.
+- **The answer names both suspects** when the question has two. A one-sided verdict loses half the audience and is
+  usually wrong.
+- **A card about a past or planned design says what the model can and cannot say.** Past: "the old layout as
+  reconstructed from <source, date>". Planned: "the plan as drawn (<source, date>)", never how the finished project
+  will perform; name what the drawing leaves open (lane use not shown, signal timing, growth). It ranks the design
+  against today only under story.md §4's "No forced verdict"; otherwise it describes.
 - **Every factual sentence about results starts from the simulation**: "In Roundabout Lab's simulation ...",
   "按 Roundabout Lab 的仿真……". Facts about the place (dates, costs) cite the dossier's A/B sources instead.
 - **Write zh and en separately**, each for its readers, not translated word for word. Chinese should read like a local
@@ -177,6 +184,7 @@ to know.
   steps, guide words like "Question / Answer / Numbers" that mean nothing to someone who came to play, phrases that
   claim precision ("exactly", "proves", "will"), naming or blaming a real private person, invented quotes, agency
   logos.
-- Hooks have a person or a camp as the subject (the commuter from 120th, the school-run parent, the DOT), never "the
-  model" or a phenomenon.
+- Hooks follow story.md §6: the subject is a person, a camp, the place at a named moment, or one driver's seat (the
+  commuter from 120th, the school-run parent, "5:45 PM on the west approach"), never "the model" or an abstract
+  phenomenon.
 - Close calls are presented as a topical number with its definition one tap away; do not hedge them in the body text.

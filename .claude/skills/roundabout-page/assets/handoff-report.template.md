@@ -3,7 +3,7 @@
 <Write this to the user in the language they write in, short. Paths absolute. No headings
 the content does not need.>
 
-**The question:** <question> — **answer:** <one line, names both suspects; "in Roundabout Lab's simulation">
+**The question:** <question about today's scene> — **answer:** <one line; "in Roundabout Lab's simulation">
 
 **Look at it:** `node tools/serve.mjs` (or `PORT=8086 node tools/serve.mjs` if 8085 is taken), then
 http://localhost:<port>/?pack=<id>&lang=zh and &lang=en
@@ -14,11 +14,12 @@ one card's scene.
 **Counted vs assumed**
 - Counted: <source, date> | Estimated from: <AADT source> + assumed peak and turn shares | Synthetic
 - Assumed boundaries: <gate, capacity, hours>
-- Assumed layout: <lane counts not verified>
+- Lane facts: <n> rows on the lane-fact sheet, <n> graded A/B, <n> C or inferred (in the table below); past or
+  planned designs simulated: <none | which, with their sheets>
 - Not simulated: <pedestrians, bikes, buses, ...>
 - ±20% demand: <claims hold / which flip>
 
-**Questions for a local** (each would change the story):
+**Questions for a local** (every lane fact graded C or inferred, and anything else that would change the story):
 | Question | We assumed | Story flips if |
 |---|---|---|
 

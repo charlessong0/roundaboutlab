@@ -133,3 +133,19 @@ stops at a committed draft; publishing is a separate decision and goes through t
 3. Check physical overlap and lane use on the skeleton, before any text.
 4. Record every lane-level assumption as an open question with a flip threshold; never headline one.
 5. Placeholders, 3 seeds and claims from the first line of text.
+
+## After publication
+
+Once the page was public, residents found several concrete lane-level errors from memory. Most were in the
+reconstructed past interchange: the auxiliary (weave) lanes between its loop ramps were missing, which put its waiting
+in the wrong place. Others were in how the planned layout was presented: its card read as a forecast of the finished
+project, although the model had only the plan's lanes as drawn, equal to today's. A few were ramp and entry lanes of
+today's layout.
+
+Why these were the weak spots: a past layout cannot be observed any more, so the model rested on schematic guesses
+while locals remembered every lane; and a plan shown beside today's numbers reads as an outcome, whatever the caveat
+says. Errors in today's layout are the easiest to confirm and fix: anyone can drive it.
+
+Two rules came out of it: every lane-level fact gets a source, a date and a grade, and inferred ones go to a local as
+questions (`dossier.md`, "The lane-fact sheet"); and the page is about today's scene, with past and planned designs as
+optional layers that need their own lane sources, the plan never shown as a forecast (`story.md` §4).

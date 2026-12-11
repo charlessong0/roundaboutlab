@@ -18,8 +18,8 @@
     "en": "__NAME__"
   },
   "question": {
-    "zh": "这个环岛要是改成红绿灯，会更好吗？",
-    "en": "Would lights work better than this roundabout?"
+    "zh": "晚高峰西边排长队，是环岛卡的，还是东边红绿灯拖的？",
+    "en": "The west line at rush hour: the roundabout, or the east signal?"
   },
   "place": {
     "city": "",
@@ -52,7 +52,7 @@
         "en": "Lights instead (what if)"
       },
       "asOf": "2026-12",
-      "source": "assumed: fixed-time split-phase signal"
+      "source": "hypothetical alternative (assumed): fixed-time split-phase signal"
     }
   ],
   "approaches": {
@@ -72,7 +72,7 @@
   "defaults": {
     "design": "today",
     "period": "PM",
-    "time": "17:15"
+    "time": "17:45"
   },
   "periods": [
     "AM",

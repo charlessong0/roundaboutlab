@@ -21,7 +21,7 @@ public blames; whether it is salvageable and by what concrete, drawable change.>
 
 ### Origin and decision
 1. Official name / local name:
-2. What was here before, and when it changed:
+2. What was here before, and when it changed (history; simulated only with its own lane-fact sheet):
 3. Who decided, when, on what analysis:
 4. Was the roundabout itself consulted on or voted on:
 5. Alternatives considered and why rejected:
@@ -39,19 +39,31 @@ public blames; whether it is salvageable and by what concrete, drawable change.>
 ### The public argument
 12. Complaints as who waits, where, when (paraphrase + link + date; no private names):
     - 
-13. What people blame (with the camp behind each):
+13. What people say causes it (and who says it):
     - 
 14. What people propose instead:
     - 
-15. Who defends it, and what they say:
+15. Does anyone say it works well, and what do they say:
     - 
 
 ### Facts the model needs
-16. Lanes per entry / ring / exit, slip lanes, arrows (source or "unverified" for each):
+16. Lanes per entry / ring / exit, slip lanes, arrows: see the lane-fact sheet below
 17. Boundaries within ~600 m that locals connect with the queue:
 18. Counts or volumes found (rung on the data ladder, see demand.md):
 
 Unanswered questions say: "not found (searched: <where>)".
+
+## Lane-fact sheet
+
+Every lane-level fact the model uses (references/dossier.md, "The lane-fact sheet"). One table per design; today's is
+required; a past or planned design without its own sheet at the same standard is history, not a simulated design.
+Rows graded C or inferred go to story.md's open questions for a local.
+
+### <design id> (today)
+
+| Where (arm / ring / link / boundary) | Fact | Source (opened) | Source date | Grade | C or inferred: question for a local |
+|---|---|---|---|---|---|
+| | | | | | |
 
 ## Red-flag checklist (megaproject tier only)
 

@@ -278,9 +278,9 @@ road that leads only to its sink; `band: true` draws its gate's active hours on 
 
 ## Adding a design
 
-- **Past**: what was there (OSM history, agency drawings, Street View dates for the switch-over). As-of date and
-  source in the manifest.
-- **Planned / proposed**: from the agency's plans; mark every assumed lane use.
+- **Past** and **planned**: optional layers, built only with their own lane-fact sheet (story.md §4). Past: agency
+  drawings and plan sheets, dated imagery as a reference for the switch-over. Planned: the plan as drawn, every
+  assumed lane use marked. As-of date and source in the manifest.
 - **What if**: the folk alternative people argue for ("put the lights back"), built honestly (proper phasing, sensible
   lanes).
 - **Fixes** are smaller: a bypass lane, lefts from both lanes, metering. Each is an option in `defaultOpts`, read

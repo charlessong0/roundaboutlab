@@ -3,7 +3,8 @@
 SKILL.md states the bar; this file is the checklist behind it. "Origin" says whether a check is a principle or a
 Kirkland detail, so you know whether to keep it or adapt it at a new place: **project** (a project rule), **review**
 (a design rule from the Kirkland review), **incident** (something that went wrong in the Kirkland run;
-`kirkland-case.md`), **Woodinville** (the first run of this skill), **engine** (enforced by the code).
+`kirkland-case.md`), **Woodinville** (the first run of this skill), **public** (found by residents after the Kirkland
+page was published; `kirkland-case.md`, "After publication"), **engine** (enforced by the code).
 
 ## 1. Recognisable (the map)
 
@@ -24,7 +25,7 @@ Kirkland detail, so you know whether to keep it or adapt it at a new place: **pr
 | No car passes through another: under 0.3 new overlapping pairs/s per design, hard fail above 1 | `pack-sanity` rows `overlap`, `overlap@` | incident |
 | Lanes used the way drivers use them (no empty lane beside a jammed one unless locals say so) | `*-hero.png` | incident |
 | The queue sits where locals say, when they say | the locals test (`story.md` §3) | incident |
-| Lane counts the headline depends on are sourced | `story.md` open questions | incident |
+| Every lane the headline rests on has a source and a date; past and planned designs are simulated only with their own sheet | the lane-fact sheet in `dossier.md`; C rows in `story.md` open questions | public |
 | Signals timed with turn-lane saturation flows | the engine does it; look for a starved pocket in `*-hero.png` | engine |
 | Artefacts fixed by modelling what drivers do, same rule for every design | the diff and the commit message | project |
 | Cars held off-map are reported | `pack-sanity` row `offmap` | engine |
@@ -35,7 +36,7 @@ Kirkland detail, so you know whether to keep it or adapt it at a new place: **pr
 | Check | How to verify | Origin |
 |---|---|---|
 | The two hero worlds differ in exactly one thing | `page.json` `hero.worlds` | project |
-| The question names two suspects or camps | `story.md` sharing test | project |
+| The question is about today's scene and one thing that would change it | `page.json` `hero.question`, `hero.worlds`; `story.md` §4 | public |
 | Text numbers are 3-seed full-rush averages | `manifest.metricsRun.seeds` has 3 seeds | incident |
 | The seed on screen is the one closest to the mean | `page.mjs` line "closest seed to the mean" (no warning) | incident |
 | Every comparison in the text is a claim on average keys | `page.json` claims vs the text; `page.mjs` passes | incident |
@@ -83,9 +84,10 @@ Kirkland detail, so you know whether to keep it or adapt it at a new place: **pr
 | Every factual sentence about results starts from the simulation | read the text | project |
 | The demand rung is stated on the page and agrees everywhere | content.*.md; `pack-sanity` row `rung` | project |
 | Designs carry an as-of date and a source | `manifest.designs` | project |
+| A planned design is "the plan as drawn", never a forecast; no ranking against a past or planned design without A/B lanes for both | its card in `page.json`; `story.md` §4 | public |
 
 ## 7. What the bar does not require
 
-Four designs (two is enough), a megaproject backstory, 15-minute counts (estimated or synthetic demand is fine if
+Four designs (two is enough), a past design, a verdict on old versus new, camps, a megaproject backstory, 15-minute counts (estimated or synthetic demand is fine if
 labelled and the ±20% rule holds), two rush periods, precision (close calls and waits are illustrative; do not add
 calibration work unless asked).

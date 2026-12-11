@@ -69,17 +69,24 @@ const T_SCENE = 240000; // a scene may need a long catch-up on a loaded machine
 async function run(lang, [w, h]) {
   const size = `${w}x${h}`, phone = w < 768;
   const rec = (check, ok, detail = '') => { results.push([lang, size, check, ok, detail]); };
-  // a smooth scroll has settled: once it has moved (or ~1.5 s passed without it starting), scrollY unchanged for
-  // ~200 ms; up to ~4 s, so a loaded machine is given the time
+  // a smooth scroll has settled: once it has moved (or ~3 s passed without it starting: on a loaded machine the
+  // page can take that long to begin), scrollY unchanged for ~200 ms; up to ~5 s in all
   const settle = async () => {
     const t0 = Date.now();
     let last = await pg.evaluate(() => scrollY), still = 0, moved = false;
-    while (Date.now() - t0 < 4000) {
+    while (Date.now() - t0 < 5000) {
       await pg.waitForTimeout(50);
       const y = await pg.evaluate(() => scrollY);
       if (y === last) still += 50; else { still = 0; last = y; moved = true; }
-      if ((moved || Date.now() - t0 > 1500) && still >= 200) break;
+      if ((moved || Date.now() - t0 > 3000) && still >= 200) break;
     }
+  };
+  // a scroll has landed: the condition holds on two polls 150 ms apart, within ~6 s. With software GL a wide frame
+  // can take a few hundred ms per frame, so a smooth scroll looks still between frames long before it is done
+  const lands = async (fn, arg, ms = 6000) => {
+    const t0 = Date.now(); let hits = 0;
+    while (Date.now() - t0 < ms) { hits = (await pg.evaluate(fn, arg)) ? hits + 1 : 0; if (hits >= 2) return true; await pg.waitForTimeout(150); }
+    return false;
   };
   const shot = async (state, pg) => { try { await pg.screenshot({ path: path.join(SHOTS, `${lang}-${size}-${state}.png`) }); } catch {} };
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone, locale: lang === 'zh' ? 'zh-CN' : 'en-US' });
@@ -276,7 +283,7 @@ async function run(lang, [w, h]) {
         // wait for the scene
         await settle();
         await fr.waitForFunction((x) => { const st = window.app.status(); return st.ready && st.design === x.design && (st.variant || null) === (x.variant || null) && Math.abs(st.t - x.T) < 3; }, { ...expectOf(s, narrowF), variant: variantFor(s.variant, s.period), T: toSec(s.t) }, { timeout: T_SCENE });
-        await settle();
+        await lands(() => Math.abs(document.getElementById('simbox').getBoundingClientRect().top) < 80);
         const top = await pg.evaluate(() => Math.abs(document.getElementById('simbox').getBoundingClientRect().top));
         rec(`card ${c.id}`, top < 80, `scene ${c.scene} open, sim ${Math.round(top)} px from the top`);
         await app(() => window.app.pause());
@@ -290,8 +297,8 @@ async function run(lang, [w, h]) {
       await app(() => window.app.storyAt('hero')); await pg.waitForTimeout(300);
       if (await app(() => document.getElementById('story').classList.contains('compact'))) { await fr.click('#syQ'); await pg.waitForTimeout(300); }
       if (await app(() => { const b = document.getElementById('syMore'); return !!b && !b.hidden && b.getBoundingClientRect().height > 0; })) {
-        await fr.click('#syMore'); await settle();
-        opened = await pg.evaluate(() => Math.abs(document.getElementById('hero')?.getBoundingClientRect().top ?? 1e9) < 120);
+        await fr.click('#syMore');
+        opened = await lands(() => Math.abs(document.getElementById('hero')?.getBoundingClientRect().top ?? 1e9) < 120);
       }
     }
     rec('opentext', opened, opened ? '"Why?" on the scenario card scrolls the page to the answer' : 'the text did not open from the sim');
@@ -302,7 +309,7 @@ async function run(lang, [w, h]) {
     // "Back to the sim": shows once the sim is scrolled away, and brings it back to the top
     const bts = await pg.evaluate(() => { const e = document.getElementById('backToSim'); return !!e && !e.hidden && e.getBoundingClientRect().height > 0; });
     if (bts) {
-      await pg.click('#backToSim'); await settle();
+      await pg.click('#backToSim'); await lands(() => Math.abs(document.getElementById('simbox').getBoundingClientRect().top) < 80);
       const top = await pg.evaluate(() => Math.abs(document.getElementById('simbox').getBoundingClientRect().top));
       rec('backtosim', top < 80, `shown in the text; sim ${Math.round(top)} px from the top after the tap`);
     } else rec('backtosim', false, 'not shown with the text in view');

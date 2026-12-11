@@ -1,7 +1,8 @@
 // STARTER PLACE: a plain four-leg, single-lane roundabout with a fixed-time signal 250 m down its east leg.
 // tools/pack-new.mjs copies this folder to places/<id>/ and fills __PLACE_ID__ and __NAME__; you then edit it into the
-// real place. Its page asks "would lights be better?" (a design comparison, opened on the contrast) and keeps the east
-// signal as the dock's what-if switch with a card of its own.
+// real place. Its page is about today's scene: the long line from the west, and whether it is the roundabout's or the
+// signal's down the east leg. The two worlds are today with and without that signal (the dock's what-if switch);
+// "lights instead" is an optional fair alternative with a card of its own (references/story.md §4).
 // Read .claude/skills/roundabout-page/references/modeling.md first: it explains every field used here.
 //
 // Rules for this file:
@@ -49,8 +50,8 @@ export default function definePack(kit) {
     });
   }
 
-  // ---------------------------------------------------------------- design 2: lights instead (what if)
-  // The folk alternative: a fixed-time signal. Split phasing (each approach gets its own green: no left turn ever
+  // ---------------------------------------------------------------- design 2: lights instead (optional alternative)
+  // A hypothetical alternative, built fairly (references/story.md §4): a fixed-time signal. Split phasing (each approach gets its own green: no left turn ever
   // crosses oncoming traffic, which this engine needs because it has no permissive left-turn gap logic). One lane in
   // and one out per leg. The sim times it with Webster's method from the busiest hour.
   function lights(net) {
@@ -106,7 +107,8 @@ export default function definePack(kit) {
   return {
     id: '__PLACE_ID__',
     origins: LEGS, dests: LEGS,
-    // the design set, in the order of the cards: past / current / planned / whatif. icon: a built-in name
+    // the design set, in the order of the cards: today first; past / planned only with their own lane-fact sheet
+    // (references/story.md §4). icon: a built-in name
     // ('roundabout', 'roundabout-work', 'signal', 'signal-new') or an SVG string (viewBox 0 0 40 40)
     designs: [
       { id: 'today', kind: 'current', icon: 'roundabout', fixes: [] },
@@ -121,15 +123,13 @@ export default function definePack(kit) {
     view: VIEW,
     config: {
       seed: 23, // the arrival set the page shows: the one of metricsRun.seeds closest to the 3-seed mean (page.mjs names it)
-      heroT: { PM: '17:15', AM: '08:00' }, // named scenes' default clock: every suspect visible
-      // where the page opens and Restart goes: busy, not jammed yet. The page opens on the lights (phones) or beside them
-      // (wide screens), and they jam within minutes, so open early: 10 minutes into each rush
-      start: { PM: '16:10', AM: '07:10' },
+      heroT: { PM: '17:45', AM: '08:00' }, // named scenes' default clock: the west line near its longest (seed 23)
+      // where the page opens and Restart goes: busy, not jammed yet. With seed 23 the west line starts at about 17:00
+      // and is slow by 17:10, so the visitor watches it form within ~2 minutes at 5x
+      start: { PM: '17:00', AM: '07:30' },
       defaultPeriod: 'PM',
-      // the answer is "today's design is fine", so the page opens on the contrast (modeling.md, "Pack fields"): wide
-      // screens side by side with the lights, portrait phones on the lights alone with today's design one tap away
-      openCompare: 'lights',
-      openSingle: { design: 'lights' },
+      // a place whose answer is "today's design is fine, the alternative jams" would open on the contrast instead:
+      // openCompare / openSingle (modeling.md, "Pack fields"; story.md §5)
       // what-if worlds: the same design with gates removed (strings: variant, varLbl, varTip, varOff, cmpWorld, notYet)
       variants: { noSignal: { drop: ['E'], periods: ['PM', 'AM'] } },
     },

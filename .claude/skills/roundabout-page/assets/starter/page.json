@@ -1,84 +1,84 @@
 {
   "meta": {
-    "zh": { "title": "__NAME__：改成红绿灯会更好吗？", "description": "按 Roundabout Lab 的仿真（合成车流），晚高峰环岛每车多等 {{PM.today.delay}}，改红绿灯要 {{PM.lights.delay}}。同一批车，一键切换看看。" },
-    "en": { "title": "__NAME__: would lights work better?", "description": "In Roundabout Lab's simulation (synthetic traffic) the roundabout costs {{PM.today.delay}} per car in the evening rush; lights would cost {{PM.lights.delay}}. Same cars, one tap to switch." }
+    "zh": { "title": "__NAME__：西边的长队，卡在哪？", "description": "按 Roundabout Lab 的仿真（合成车流），晚高峰西边来的车每车多等 {{PM.today.legs.W}}；拿掉东边那组红绿灯还要 {{cause.PM.today.noSignal.legs.W}}。同一批车，一键切换看看。" },
+    "en": { "title": "__NAME__: what holds up the west line?", "description": "In Roundabout Lab's simulation (synthetic traffic) cars from the west wait {{PM.today.legs.W}} extra in the evening rush; without the signal down the east leg, still {{cause.PM.today.noSignal.legs.W}}. Same cars, one tap to switch." }
   },
   "hero": {
-    "question": { "zh": "这个环岛要是改成红绿灯，会更好吗？", "en": "Would lights work better than this roundabout?" },
-    "banner": { "zh": "改红绿灯会更好吗？", "en": "Would lights be better?" },
+    "question": { "zh": "晚高峰西边排长队，是环岛卡的，还是东边红绿灯拖的？", "en": "The west line at rush hour: the roundabout, or the east signal?" },
+    "banner": { "zh": "环岛还是东边的灯？", "en": "Roundabout or the east signal?" },
     "kicker": { "zh": "__NAME__", "en": "__NAME__" },
     "answer": {
-      "zh": "**不会，红绿灯更慢。**按 Roundabout Lab 的仿真，晚高峰最忙一小时环岛每车多等 {{PM.today.delay}}，改成红绿灯要 {{PM.lights.delay}}；车最多的西边也更慢：从 {{PM.today.legs.W}} 变成 {{PM.lights.legs.W}}。",
-      "en": "**No, lights would be slower.** In Roundabout Lab's simulation the roundabout costs each car {{PM.today.delay}} extra in the busiest evening hour; lights would cost {{PM.lights.delay}}. The busy west approach waits longer too: {{PM.today.legs.W}} today, {{PM.lights.legs.W}} under lights."
+      "zh": "**主要是环岛自己。**按 Roundabout Lab 的仿真，晚高峰最忙一小时西边来的车每车多等 {{PM.today.legs.W}}；同一批车在没有东边红绿灯的平行世界里，还是要多等 {{cause.PM.today.noSignal.legs.W}}。那组灯的队排在环岛东边的出口路上，西边这条长队是在等环里的空档。",
+      "en": "**Mostly the roundabout itself.** In Roundabout Lab's simulation cars from the west wait {{PM.today.legs.W}} extra in the busiest evening hour; the same cars in a world without the east signal still wait {{cause.PM.today.noSignal.legs.W}}. The signal's line forms on the road out to the east; the west line is waiting for gaps in the ring."
     },
-    "short": { "zh": "同一批车，左边环岛，右边红绿灯。看哪边先排起长队。", "en": "The same cars: the roundabout on one side, lights on the other. Watch which one lines up first." },
-    "cta": { "zh": "直接看 5:15 PM", "en": "Jump to 5:15 PM" },
+    "short": { "zh": "看西边的队慢慢排起来。点下面「东边没灯」：同一批车，只拿掉那组灯。西边的队会消失吗？", "en": "Watch the west line build. Tap “No east signal” below: the same cars, that signal switched off. Does the west line go away?" },
+    "cta": { "zh": "直接看 5:45 PM", "en": "Jump to 5:45 PM" },
     "worlds": [
-      { "id": "ring", "scene": "hero", "design": "today", "variant": null, "label": { "zh": "环岛", "en": "Roundabout" }, "sub": { "zh": "现在", "en": "today" } },
-      { "id": "lights", "scene": "heroLights", "design": "lights", "variant": null, "label": { "zh": "红绿灯", "en": "Lights" }, "sub": { "zh": "假设", "en": "what if" } }
+      { "id": "real", "scene": "hero", "design": "today", "variant": null, "label": { "zh": "东边有灯", "en": "With signal" }, "sub": { "zh": "现实", "en": "as usual" } },
+      { "id": "free", "scene": "heroFree", "design": "today", "variant": "noSignal", "label": { "zh": "东边没灯", "en": "No east signal" }, "sub": { "zh": "假设", "en": "what if" } }
     ],
     "rows": [
       { "leg": "W", "label": { "zh": "从西边来", "en": "From the west" } },
-      { "leg": "N", "label": { "zh": "从北边来", "en": "From the north" } },
       { "leg": "total", "label": { "zh": "整段路排队", "en": "Cars in line, whole road" } }
     ]
   },
   "scenes": {
-    "hero": { "design": "today", "period": "PM", "t": "17:15", "cam": "overview", "compare": "lights" },
-    "heroToday": { "design": "today", "period": "PM", "t": "17:15", "cam": "overview" },
-    "heroLights": { "design": "lights", "period": "PM", "t": "17:15", "cam": "overview" },
-    "west": { "design": "lights", "period": "PM", "t": "17:15", "follow": { "leg": "W", "pos": "back" } },
-    "heroFree": { "design": "today", "variant": "noSignal", "period": "PM", "t": "17:15", "cam": "overview" },
-    "morning": { "design": "lights", "period": "AM", "t": "08:00", "cam": "overview" }
+    "hero": { "design": "today", "period": "PM", "t": "17:45", "cam": "overview" },
+    "heroFree": { "design": "today", "variant": "noSignal", "period": "PM", "t": "17:45", "cam": "overview" },
+    "west": { "design": "today", "period": "PM", "t": "17:45", "follow": { "leg": "W", "pos": "back" } },
+    "morning": { "design": "today", "period": "AM", "t": "08:00", "cam": "overview" },
+    "heroLights": { "design": "lights", "period": "PM", "t": "17:45", "cam": "overview" }
   },
   "cards": [
     {
-      "id": "lights", "scene": "heroLights",
-      "q": { "zh": "改成红绿灯会怎样？", "en": "What if it had lights instead?" },
-      "short": { "zh": "四个方向轮流放行，每个方向大半时间是红灯：每车多等 {{PM.lights.delay}}，环岛是 {{PM.today.delay}}。", "en": "Each direction waits through three other greens: {{PM.lights.delay}} extra per car, against {{PM.today.delay}} at the roundabout." },
-      "a": { "zh": "按 Roundabout Lab 的仿真，四个方向各自一个绿灯（假设配时，单车道），晚高峰每车多等 {{PM.lights.delay}}，环岛是 {{PM.today.delay}}。环岛上没车的方向不用停；红绿灯不管有没有车都要轮一圈。", "en": "In Roundabout Lab's simulation, with each direction getting its own green (assumed timing, one lane each), each car waits {{PM.lights.delay}} extra in the evening rush, against {{PM.today.delay}} at the roundabout. At the roundabout nobody stops when the ring is clear; the lights cycle whether anyone is coming or not." },
-      "now": { "zh": "{{scene.heroLights.clock}}：红绿灯整段路排队 {{scene.heroLights.totalQ}} 辆（环岛 {{scene.heroToday.totalQ}} 辆）。", "en": "{{scene.heroLights.clock}}: {{scene.heroLights.totalQ}} cars in line with lights ({{scene.heroToday.totalQ}} at the roundabout)." },
-      "avg": { "zh": "最忙一小时平均（3 组随机车流）。车流是合成的，所以只比较谁快谁慢，不当真看分钟数。", "en": "Busiest-hour averages over 3 random arrival sets. The traffic is synthetic, so read it as which is faster, not as exact minutes." },
-      "cta": { "zh": "看红绿灯版本", "en": "See the lights version" }
-    },
-    {
       "id": "west", "scene": "west",
-      "q": { "zh": "改红绿灯，西边的车会怎样？", "en": "What would lights do to the west line?" },
-      "short": { "zh": "西边来的车最多，红灯时排起长队：每车多等从 {{PM.today.legs.W}} 变成 {{PM.lights.legs.W}}。", "en": "The west approach carries the most cars, and at red they line up: {{PM.today.legs.W}} extra per car today, {{PM.lights.legs.W}} under lights." },
-      "a": { "zh": "按 Roundabout Lab 的仿真，西边来的车最多（合成车流）。环岛上它只要等环里来车的空档；改成红绿灯，它一个小时里大半时间是红灯，每车多等 {{PM.lights.legs.W}}（现在 {{PM.today.legs.W}}）。", "en": "In Roundabout Lab's simulation the west approach carries the most cars (synthetic traffic). At the roundabout it only waits for a gap in the ring; under lights it sits at red for most of every cycle, and each car waits {{PM.lights.legs.W}} extra ({{PM.today.legs.W}} today)." },
+      "q": { "zh": "西边为什么排这么长？", "en": "Why is the west line so long?" },
+      "short": { "zh": "西边来的车最多，每辆都要等环里的空档：每车多等 {{PM.today.legs.W}}，全路口平均 {{PM.today.delay}}。", "en": "It is the busiest approach, and every car gives way to the ring: {{PM.today.legs.W}} extra per car, against {{PM.today.delay}} on average." },
+      "a": { "zh": "按 Roundabout Lab 的仿真，西边来的车最多（合成车流），每辆都要让环里已经在转的车。晚高峰最忙一小时，西边来的车每车多等 {{PM.today.legs.W}}，全路口平均每车 {{PM.today.delay}}。", "en": "In Roundabout Lab's simulation the west approach carries the most cars (synthetic traffic), and each one gives way to cars already in the ring. In the busiest evening hour a car from the west waits {{PM.today.legs.W}} extra, against {{PM.today.delay}} for the average car." },
       "now": { "zh": "{{scene.west.clock}}：西边排队 {{scene.west.W.q}} 辆。跟着的这辆车，从排上队到开出去要 {{scene.west.ride.total}}。", "en": "{{scene.west.clock}}: {{scene.west.W.q}} cars in line from the west. The car you ride with takes {{scene.west.ride.total}} from joining the line to driving off." },
-      "avg": { "zh": "最忙一小时平均（3 组随机车流）：环岛 {{PM.today.legs.W}}，红绿灯 {{PM.lights.legs.W}}。", "en": "Busiest-hour averages (3 random arrival sets): {{PM.today.legs.W}} at the roundabout, {{PM.lights.legs.W}} under lights." },
+      "avg": { "zh": "最忙一小时平均（3 组随机车流）。车流是合成的，所以只看哪边更长，不当真看分钟数。", "en": "Busiest-hour averages over 3 random arrival sets. The traffic is synthetic, so read it as which line is longer, not as exact minutes." },
       "cta": { "zh": "跟一辆西边排队的车", "en": "Ride with a car from the west" }
     },
     {
       "id": "signal", "scene": "heroFree",
       "q": { "zh": "东边那组红绿灯拖累了多少？", "en": "How much does the signal to the east cost?" },
-      "short": { "zh": "拿掉它，环岛每车多等从 {{PM.today.delay}} 变成 {{cause.PM.today.noSignal.delay}}。点下面「东边没灯」自己切换。", "en": "Without it, the roundabout goes from {{PM.today.delay}} to {{cause.PM.today.noSignal.delay}} extra per car. Tap “No east signal” below to switch." },
-      "a": { "zh": "按 Roundabout Lab 的仿真，同一批车在没有东边红绿灯的平行世界里，每车多等 {{cause.PM.today.noSignal.delay}}（现实 {{PM.today.delay}}）。往东走的车在那组灯前排队，红灯长了队会倒回环岛。", "en": "In Roundabout Lab's simulation the same cars in a world without the east signal wait {{cause.PM.today.noSignal.delay}} extra per car (real life: {{PM.today.delay}}). Eastbound cars line up at that signal, and on a long red the line can reach back into the roundabout." },
-      "now": { "zh": "{{scene.heroFree.clock}}：整段路排队 {{scene.heroFree.totalQ}} 辆（有灯时 {{scene.heroToday.totalQ}} 辆）。", "en": "{{scene.heroFree.clock}}: {{scene.heroFree.totalQ}} cars in line on the whole road ({{scene.heroToday.totalQ}} with the signal)." },
+      "short": { "zh": "拿掉它，全路口每车多等从 {{PM.today.delay}} 变成 {{cause.PM.today.noSignal.delay}}，西边从 {{PM.today.legs.W}} 变成 {{cause.PM.today.noSignal.legs.W}}。点下面「东边没灯」自己切换。", "en": "Without it, the average car goes from {{PM.today.delay}} to {{cause.PM.today.noSignal.delay}} extra, the west line from {{PM.today.legs.W}} to {{cause.PM.today.noSignal.legs.W}}. Tap “No east signal” below to switch." },
+      "a": { "zh": "按 Roundabout Lab 的仿真，同一批车在没有东边红绿灯的平行世界里，全路口每车多等 {{cause.PM.today.noSignal.delay}}（现实 {{PM.today.delay}}）。往东走的车红灯时在那组灯前排队，但西边的长队排在环岛入口：没有那组灯，西边来的车还是要多等 {{cause.PM.today.noSignal.legs.W}}（现实 {{PM.today.legs.W}}），大部分的等待都还在。", "en": "In Roundabout Lab's simulation the same cars in a world without the east signal wait {{cause.PM.today.noSignal.delay}} extra per car (real life: {{PM.today.delay}}). Eastbound cars line up at that signal on red, but the long west line sits at the roundabout's entry: without the signal, cars from the west still wait {{cause.PM.today.noSignal.legs.W}} ({{PM.today.legs.W}} in real life), most of their wait." },
+      "now": { "zh": "{{scene.heroFree.clock}}：整段路排队 {{scene.heroFree.totalQ}} 辆（有灯时 {{scene.hero.totalQ}} 辆），其中西边 {{scene.heroFree.W.q}} 辆（有灯时 {{scene.hero.W.q}} 辆）。", "en": "{{scene.heroFree.clock}}: {{scene.heroFree.totalQ}} cars in line on the whole road ({{scene.hero.totalQ}} with the signal), {{scene.heroFree.W.q}} of them from the west ({{scene.hero.W.q}} with the signal)." },
       "avg": { "zh": "东边那组灯的配时是假设的。", "en": "The east signal's timing is an assumption of the model." },
       "cta": { "zh": "看没灯的世界", "en": "See the world without it" }
     },
     {
       "id": "morning", "scene": "morning",
-      "q": { "zh": "早高峰也一样吗？", "en": "Is the morning the same?" },
-      "short": { "zh": "早上车少一些，红绿灯还是更慢：每车多等 {{AM.lights.delay}}，环岛 {{AM.today.delay}}。", "en": "Fewer cars in the morning, and lights are still slower: {{AM.lights.delay}} extra per car, against {{AM.today.delay}} at the roundabout." },
-      "a": { "zh": "按 Roundabout Lab 的仿真，早高峰最忙一小时环岛每车多等 {{AM.today.delay}}，红绿灯 {{AM.lights.delay}}。", "en": "In Roundabout Lab's simulation the roundabout costs {{AM.today.delay}} extra per car in the busiest morning hour, lights {{AM.lights.delay}}." },
-      "now": { "zh": "{{scene.morning.clock}}：红绿灯整段路排队 {{scene.morning.totalQ}} 辆。", "en": "{{scene.morning.clock}}: {{scene.morning.totalQ}} cars in line with lights." },
-      "avg": null,
-      "cta": { "zh": "看早高峰的红绿灯", "en": "See the lights in the morning" }
+      "q": { "zh": "早高峰也这么堵吗？", "en": "Is the morning as bad?" },
+      "short": { "zh": "不会。早上西边来的车少一些：全路口每车多等 {{AM.today.delay}}，晚高峰是 {{PM.today.delay}}。", "en": "No. Fewer cars come from the west in the morning: {{AM.today.delay}} extra per car, against {{PM.today.delay}} in the evening." },
+      "a": { "zh": "按 Roundabout Lab 的仿真，早高峰最忙一小时环岛每车多等 {{AM.today.delay}}，晚高峰 {{PM.today.delay}}。早上车流的大头从东边来（合成车流），西边那条长队排不起来。", "en": "In Roundabout Lab's simulation the busiest morning hour costs each car {{AM.today.delay}} extra at the roundabout, against {{PM.today.delay}} in the evening. In the morning the heavy flow comes from the east (synthetic traffic), and the long west line does not form." },
+      "now": { "zh": "{{scene.morning.clock}}：整段路排队 {{scene.morning.totalQ}} 辆。", "en": "{{scene.morning.clock}}: {{scene.morning.totalQ}} cars in line on the whole road." },
+      "avg": { "zh": "最忙一小时平均（3 组随机车流）。", "en": "Busiest-hour averages over 3 random arrival sets." },
+      "cta": { "zh": "看早高峰", "en": "See the morning rush" }
+    },
+    {
+      "id": "lights", "scene": "heroLights",
+      "q": { "zh": "改成红绿灯会更好吗？", "en": "Would lights work better?" },
+      "short": { "zh": "这里不会。四个方向轮流放行，每个方向大半时间是红灯：每车多等 {{PM.lights.delay}}，环岛是 {{PM.today.delay}}。", "en": "Not here: each direction waits through three other greens, {{PM.lights.delay}} extra per car against {{PM.today.delay}} at the roundabout." },
+      "a": { "zh": "按 Roundabout Lab 的仿真，四个方向各自一个绿灯（假设的配时，单车道，没有让行左转），晚高峰每车多等 {{PM.lights.delay}}，环岛是 {{PM.today.delay}}。环岛上没车的方向不用停；红绿灯不管有没有车都要轮一圈。", "en": "In Roundabout Lab's simulation, with each direction getting its own green (assumed timing, one lane each, no permissive left turns), each car waits {{PM.lights.delay}} extra in the evening rush, against {{PM.today.delay}} at the roundabout. At the roundabout nobody stops when the ring is clear; the lights cycle whether anyone is coming or not." },
+      "now": { "zh": "{{scene.heroLights.clock}}：红绿灯整段路排队 {{scene.heroLights.totalQ}} 辆（环岛 {{scene.hero.totalQ}} 辆）。", "en": "{{scene.heroLights.clock}}: {{scene.heroLights.totalQ}} cars in line with lights ({{scene.hero.totalQ}} at the roundabout)." },
+      "avg": { "zh": "最忙一小时平均（3 组随机车流）。车流是合成的，所以只比较谁快谁慢，不当真看分钟数。", "en": "Busiest-hour averages over 3 random arrival sets. The traffic is synthetic, so read it as which is faster, not as exact minutes." },
+      "cta": { "zh": "看红绿灯版本", "en": "See the lights version" }
     }
   ],
   "claims": [
-    { "says": "hero + lights card: lights are clearly slower in the evening (averages)", "a": "PM.lights.delay", "op": ">", "b": "PM.today.delay", "f": 1.5 },
-    { "says": "hero + west card: the west approach waits longer under lights (averages)", "a": "PM.lights.legs.W", "op": ">", "b": "PM.today.legs.W" },
-    { "says": "signal card: without the east signal the roundabout is faster (averages)", "a": "cause.PM.today.noSignal.delay", "op": "<", "b": "PM.today.delay" },
-    { "says": "morning card: lights are clearly slower in the morning too (averages)", "a": "AM.lights.delay", "op": ">", "b": "AM.today.delay", "f": 1.5 },
-    { "says": "lights card: the screen shows more cars in line with lights", "a": "scene.heroLights.totalQ", "op": ">", "b": "scene.heroToday.totalQ" },
-    { "says": "signal card: the screen shows fewer cars in line without the east signal", "a": "scene.heroFree.totalQ", "op": "<", "b": "scene.heroToday.totalQ" }
+    { "says": "hero + signal card: without the east signal the west line keeps most of its wait (averages)", "a": "cause.PM.today.noSignal.legs.W", "op": ">", "b": "PM.today.legs.W", "f": 0.6 },
+    { "says": "signal card: without the east signal the average car is faster (averages)", "a": "cause.PM.today.noSignal.delay", "op": "<", "b": "PM.today.delay" },
+    { "says": "west card: the west approach waits longer than the average car (averages)", "a": "PM.today.legs.W", "op": ">", "b": "PM.today.delay" },
+    { "says": "morning card: the morning rush is lighter than the evening (averages)", "a": "AM.today.delay", "op": "<", "b": "PM.today.delay" },
+    { "says": "morning card: the west line is shorter in the morning (averages)", "a": "AM.today.legs.W", "op": "<", "b": "PM.today.legs.W" },
+    { "says": "lights card: lights are clearly slower in the evening (averages)", "a": "PM.lights.delay", "op": ">", "b": "PM.today.delay", "f": 1.5 },
+    { "says": "signal card: the screen shows fewer cars in line without the east signal", "a": "scene.heroFree.totalQ", "op": "<", "b": "scene.hero.totalQ" },
+    { "says": "lights card: the screen shows more cars in line with lights", "a": "scene.heroLights.totalQ", "op": ">", "b": "scene.hero.totalQ" }
   ],
   "ui": {
-    "zh": { "brand": "Roundabout Lab", "share": "分享", "cardsTitle": "本地人常问", "onScreen": "画面", "average": "平均", "cars": "辆", "loading": "正在载入仿真…", "dataTitle": "数字和方法", "designsTitle": "两种设计，晚高峰和早高峰", "th": { "design": "设计", "delay": "平均每车多等", "worst": "最堵的方向", "queue": "平均排队" }, "am": "早高峰", "pm": "晚高峰", "seedNote": "画面用的是 3 组随机车流里最接近平均的一组（#{{seed}}），所以屏幕上的数和文字里的平均讲的是同一件事。", "disclaimer": "示意性仿真，并非工程研究，与当地政府和交通部门无关。", "version": "模型版本 {{rel}}", "scrollHint": "往下滑：改成红绿灯会怎样？" },
-    "en": { "brand": "Roundabout Lab", "share": "Share", "cardsTitle": "What locals ask", "onScreen": "On screen", "average": "Average", "cars": "cars", "loading": "Loading the simulation…", "dataTitle": "Numbers and method", "designsTitle": "Two designs, evening and morning rush", "th": { "design": "Design", "delay": "Extra wait per car", "worst": "Worst direction", "queue": "Cars in line" }, "am": "Morning rush", "pm": "Evening rush", "seedNote": "The screen shows the one of the 3 random arrival sets closest to the average (#{{seed}}), so the numbers on screen and the averages in the text tell the same story.", "disclaimer": "Illustrative simulation, not an engineering study; not affiliated with any agency.", "version": "Model version {{rel}}", "scrollHint": "Scroll down: would lights be better?" }
+    "zh": { "brand": "Roundabout Lab", "share": "分享", "cardsTitle": "本地人常问", "onScreen": "画面", "average": "平均", "cars": "辆", "loading": "正在载入仿真…", "dataTitle": "数字和方法", "designsTitle": "两种设计，晚高峰和早高峰", "th": { "design": "设计", "delay": "平均每车多等", "worst": "最堵的方向", "queue": "平均排队" }, "am": "早高峰", "pm": "晚高峰", "seedNote": "画面用的是 3 组随机车流里最接近平均的一组（#{{seed}}），所以屏幕上的数和文字里的平均讲的是同一件事。", "disclaimer": "示意性仿真，并非工程研究，与当地政府和交通部门无关。", "version": "模型版本 {{rel}}", "scrollHint": "往下滑：西边为什么排长队？" },
+    "en": { "brand": "Roundabout Lab", "share": "Share", "cardsTitle": "What locals ask", "onScreen": "On screen", "average": "Average", "cars": "cars", "loading": "Loading the simulation…", "dataTitle": "Numbers and method", "designsTitle": "Two designs, evening and morning rush", "th": { "design": "Design", "delay": "Extra wait per car", "worst": "Worst direction", "queue": "Cars in line" }, "am": "Morning rush", "pm": "Evening rush", "seedNote": "The screen shows the one of the 3 random arrival sets closest to the average (#{{seed}}), so the numbers on screen and the averages in the text tell the same story.", "disclaimer": "Illustrative simulation, not an engineering study; not affiliated with any agency.", "version": "Model version {{rel}}", "scrollHint": "Scroll down: why does the west line jam?" }
   }
 }

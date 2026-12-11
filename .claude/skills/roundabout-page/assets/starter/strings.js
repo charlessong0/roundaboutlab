@@ -10,8 +10,8 @@
 //   decor { decorId }          toggle labels of decorative layers (view.decor)
 //   variant { name }, varLbl, varTip, varOff, cmpWorld, notYet(t)   the what-if switch (config.variants)
 //   explain.wait               what "extra wait per car" includes here; endSub: the end-of-rush card's subline
-//   cmpDesign { design }       places that open on the contrast (config.openSingle): names the shown design at the start
-//                              of the status card's "today -> this design" line (default: the design's name)
+//   cmpDesign { design }       optional, only for places that open on the contrast (config.openSingle): names the shown
+//                              design at the start of the status card's "today -> this design" line
 //   trafficStops               the Lab's traffic slider label at 0%: the data rung (the frame's default is neutral).
 //                              Synthetic here; zh 估算 / en Estimated for AADT-based demand, 实测 / Counted for counts
 const zh = {
@@ -31,7 +31,6 @@ const zh = {
   varLbl: '东边没灯', varTip: '同一批车切到东边没有红绿灯的平行世界（假设），再点切回现实', varOff: '这个时段没有可切换的',
   cmpWorld: '东边没灯时', notYet: (t) => `要到 ${t} 两边才不一样`,
   explain: { wait: '每车多等：比路上没车时，每辆车整趟多花的时间（含东边红绿灯前的等待）。' },
-  cmpDesign: { lights: '改红绿灯时' },
   trafficStops: ['合成'],
   endSub: '同一批车、同一批司机，两种设计各跑了一遍',
 };
@@ -52,7 +51,6 @@ const en = {
   varLbl: 'No east signal', varTip: 'Send the same cars into a world without the signal east of here (what if); tap again for real life', varOff: 'Nothing to switch in this rush',
   cmpWorld: 'Without the east signal', notYet: (t) => `The two worlds only differ from ${t}`,
   explain: { wait: 'Extra wait per car: how much longer each car takes for its whole trip than on an empty road (including the wait at the signal east of here).' },
-  cmpDesign: { lights: 'With lights' },
   trafficStops: ['Synthetic'],
   endSub: 'The same cars and drivers went through both designs',
 };

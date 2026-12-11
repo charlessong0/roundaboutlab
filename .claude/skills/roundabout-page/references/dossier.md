@@ -6,8 +6,9 @@ page's "what is this place" section.
 
 Output: `places/<id>/dossier.md` (template: `assets/dossier.template.md`).
 
-Gate: every question on the list below is answered or marked "not found (searched: ...)", and every fact that will
-appear on the page has an A or B source that you opened yourself.
+Gate: every question on the list below is answered or marked "not found (searched: ...)", every fact that will
+appear on the page has an A or B source that you opened yourself, and the lane-fact sheet (below) has a row for every
+lane-level fact the model will use.
 
 ## Stance
 
@@ -28,7 +29,8 @@ appear on the page has an A or B source that you opened yourself.
 
 Origin and decision
 1. What is it called officially, and what do locals call it? (nicknames are gold: "the peanut")
-2. What was there before, and when did it change? (past design, with dates)
+2. What was there before, and when did it change? (history, with dates; a simulated past design needs its own
+   lane-fact sheet)
 3. Who decided to build it, when, and on what analysis? (agency, council vote, ICE / intersection control evaluation,
    traffic study; name the document)
 4. Was the roundabout itself ever consulted on or voted on, or only the larger project? (Kirkland: a funding measure
@@ -44,19 +46,41 @@ Money and schedule
 Purpose and record
 9. The agency's stated goals (safety, delay, transit, development) and any before/after numbers it published.
 10. Crash and delay record before and after, if published (crash data portal, agency report).
-11. Is anything planned next (final striping, a second phase, a fix the agency promised)?
+11. Is anything planned next (final striping, a second phase, a fix the agency promised)? (Context; a simulated plan
+    needs its own lane-fact sheet.)
 
 The public argument (the most important part for the page)
 12. What do people complain about? For each complaint: who waits, where, when ("northbound onto the freeway at 5 pm").
-13. What do people blame? (the design, a downstream signal, the freeway, a school run, trucks, tourists, "bad drivers")
+13. What do people say causes it? (the design, a downstream signal, the freeway, a school run, trucks, tourists,
+    "bad drivers")
 14. What do people propose instead? ("put the lights back", "add a bypass lane")
-15. Is there a camp that defends it? What do they say?
+15. Does anyone say it works well? What do they say?
 
 Facts the model needs
-16. Lanes on every entry, the ring and every exit; slip lanes; lane-use arrows. Source for each (drawing, agency
-    photo, OSM tag, or "unverified").
+16. Lanes on every entry, the ring and every exit; slip lanes; lane-use arrows: the lane-fact sheet (below).
 17. Signals, ramps, rail crossings, schools within ~600 m that locals connect with the queue (from phase 0).
 18. Any traffic counts or volumes (see `demand.md` for where to look).
+
+## The lane-fact sheet
+
+Lane-level facts are what locals check first and refute from memory (`kirkland-case.md`, "After publication"). One
+row for every lane-level fact the model will use: the fact, its source, the source's date, the grade (A / B / C,
+below) and the design it belongs to. What counts: entry and exit lanes per arm; which lane may go where (arrows,
+striping); slip and bypass lanes; auxiliary or weave lanes between ramps; lane counts on links and at boundaries;
+lane drops and adds; meters and signals.
+
+Where to look, in order:
+1. agency plan sheets and striping (channelization) plans;
+2. project pages and their archived versions (stage descriptions such as "final striping to two lanes");
+3. dated aerial and street-level imagery, as a reference only, never traced (SKILL.md, hard rules); check the capture
+   date against the opening or restriping date, since older imagery shows the old lanes;
+4. what locals write (local news comments, the local forum): read only, never post or ask there on anyone's behalf;
+   grade it C until a document or an image confirms it.
+
+OSM `lanes` / `turn:lanes` tags are a lead (C) until a document or a dated image agrees. Today's design always has a
+sheet. A past or planned design gets its own sheet at the same standard, or it is not simulated (`story.md` §4).
+Every row graded C or inferred goes to the open questions for a local (`story.md` §8) with the threshold that would
+change the story, and from there to the hand-off report.
 
 ## Depth tiers
 
@@ -84,8 +108,8 @@ The tier thresholds are defaults chosen for this skill, not from the sources; ad
   orders, liquidated-damages clauses.
 - **Data portals**: crash data, traffic count portals, annual ramp / roadway reports (WSDOT's Ramp & Roadway Report
   gave Kirkland measured ramp volumes nobody expected to find).
-- **Local news** (city paper, regional TV, local blogs) and their comment sections; Reddit (city and region subs);
-  Nextdoor only as quoted in news; agency FAQ pages (they list the questions people asked); petitions.
+- **Local news** (city paper, regional TV, local blogs) and their comment sections; local forums (read only); other
+  neighbourhood networks only as quoted in news; agency FAQ pages (they list the questions people asked); petitions.
 
 ## Grading
 
@@ -129,8 +153,8 @@ Optional rows from Kirkland: labour commitments, relationships between contracto
   not copy long passages; do not invent quotes.
 - Turn each complaint into **who waits, where, when**. These become the suspects in `story.md` and later the claim
   cards ("what locals ask").
-- Note the camp behind each complaint (drivers from one direction, residents, cyclists, the agency). A good question
-  later names two camps.
+- Note who says it (drivers from one direction, residents, cyclists, the agency). Camps, where they really exist, are a
+  bonus for the story, not a requirement.
 - If there is no public argument at all, write that; `story.md` then uses a fallback question family.
 
 ## Practical handling
