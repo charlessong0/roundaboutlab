@@ -296,12 +296,12 @@
         "en": "Will it be better when it is finished in 2027?"
       },
       "short": {
-        "zh": "差不多一样：现在已经是两条车道，2027 主要是最终画线。",
-        "en": "About the same: today's roundabouts already have two lanes; 2027 is mostly final striping."
+        "zh": "模型回答不了。它只模拟了和现在一样的下层普通车道。",
+        "en": "The model can't tell. It only covers the same lower-level lanes as today."
       },
       "a": {
-        "zh": "按 Roundabout Lab 的仿真，差不多一样。现在的临时环岛已经是两条车道，2027 年主要是最终画线，所以模型里两者车道相同、结果相同（每车多等 {{PM.final2027.delay}}）。2027 年真正新增的是公交和收费快车道的直连匝道，只有公交车和收费道车辆能用，模型没有模拟。想看 Kirkland Way 加一条右转专用道会怎样，可以在实验室里试。",
-        "en": "In Roundabout Lab's simulation, about the same. Today's interim roundabouts already have two lanes and 2027 is mostly final striping, so the model gives both the same lanes and the same result ({{PM.final2027.delay}} extra per car). What 2027 really adds are direct-access ramps for buses and express toll lanes, which only those vehicles use and the model leaves out. To see what a right-turn bypass on Kirkland Way would do, try it in the Lab."
+        "zh": "模型回答不了。仿真里的 2027 沿用现在的下层普通车道，所以晚高峰的结果一样，平均每车多等 {{PM.final2027.delay}}。这个数字只反映模型里的下层车道。中层的公交站和直通 I-405 快速收费车道的匝道都没模拟。WSDOT 的《路口控制评估》估计，进出 I-405 的立交车流中，高峰方向约 35% 会走中层，反方向约 14%。想看 Kirkland Way 加一条右转专用道会怎样，可以在实验室里试。",
+        "en": "The model can't tell. It uses today's lower-level general-purpose lanes for 2027, so both show {{PM.final2027.delay}} of extra wait per car during the evening rush. That figure covers only those modeled lanes. The model leaves out the middle-level bus station and direct ramps to the I-405 express toll lanes. WSDOT's Intersection Control Evaluation projects that about 35% of interchange traffic to and from I-405's peak direction would use the middle level, compared with about 14% in the opposite direction. Try a Kirkland Way right-turn lane in the Lab."
       },
       "now": null,
       "avg": null,
@@ -396,14 +396,14 @@
       "f": 0.999
     },
     {
-      "says": "y2027: about the same as today",
+      "says": "y2027: modeled lower-level PM delay vs. today (upper bound)",
       "a": "PM.final2027.delay",
       "op": "<",
       "b": "PM.interim2026.delay",
       "f": 1.1
     },
     {
-      "says": "y2027: about the same as today (lower bound)",
+      "says": "y2027: modeled lower-level PM delay vs. today (lower bound)",
       "a": "PM.final2027.delay",
       "op": ">",
       "b": "PM.interim2026.delay",
